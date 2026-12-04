@@ -1,0 +1,49 @@
+name: DARK V111 Historical Data Collection
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'smoke = BTC only; full = 50-market research sample'
+        type: choice
+        options: [smoke, full]
+        default: full
+permissions:
+  contents: read
+concurrency:
+  group: dark-v111-history-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract separate research collector
+        run: unzip -q dark-v111-history.zip -d history-research
+      - name: Run local unit tests
+        working-directory: history-research
+        run: python -m unittest -v
+      - name: Collect public Bithumb candles
+        working-directory: history-research
+        env:
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          limit=50
+          if [ "$SCOPE" = smoke ]; then limit=1; fi
+          python collect.py --limit "$limit" --output ../history-output
+      - name: Upload research data and gap diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v111-history-results
+          path: |
+            history-output/candles.json
+            history-output/coverage.csv
+            history-output/unverified-gaps.csv
+            history-output/summary.json
+            history-output/checkpoints/
+          if-no-files-found: warn
+          retention-days: 7
