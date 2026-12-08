@@ -1,0 +1,37 @@
+name: Dark V116 Bithumb Public API Pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v116-public-api-pilot
+  cancel-in-progress: false
+jobs:
+  public-api-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract pinned r14 development package
+        run: |
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+      - name: Test read-only adapter
+        run: node dark-r14/scanner/tests/test-v116-minute-collector.mjs
+      - name: Collect one actual closed minute for BTC ETH SOL
+        run: |
+          now=$(date +%s)
+          sleep "$((60 - now % 60 + 3))"
+          node dark-r14/scanner/server/minute-collector-v116.mjs dark-api-pilot-output
+      - name: Preserve raw public responses and audit even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v116-api-pilot
+          path: dark-api-pilot-output/
+          if-no-files-found: warn
+          retention-days: 7
