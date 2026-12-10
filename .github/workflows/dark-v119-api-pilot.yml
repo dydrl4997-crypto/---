@@ -1,0 +1,376 @@
+name: Dark V119 Bithumb Live Candidate Pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v80-data
+  cancel-in-progress: false
+jobs:
+  live-candidate-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned r14 and V117 collector
+        shell: bash
+        run: |
+          set -eu
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+          cat > scanner/server/minute-collector-v117.mjs <<'DARK_V117_SOURCE_0'
+          // Read-only public REST adapter. Reuses V84 tape reconciliation; never places orders.
+          import {reconcileTape,normalizeTick} from './flow-v84.mjs';
+          import {writeFile,mkdir,readFile} from 'node:fs/promises';
+          import {pathToFileURL} from 'node:url';
+          const M=60000, safe={ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false};
+          const goodMarket=s=>typeof s==='string'&&/^KRW-[A-Z0-9][A-Z0-9._-]*$/.test(s);
+          const positive=x=>(typeof x==='number'||typeof x==='string'&&x.trim()!=='')&&Number.isFinite(Number(x))&&Number(x)>0;
+          const kst=t=>new Date(t+9*3600000).toISOString().slice(0,19);
+          export function decodeMinute(raw,market,end){
+           if(!Array.isArray(raw)||raw.length>3)throw Error('BAD_CANDLE_RESPONSE');
+           const rows=[];
+           for(const r of raw){
+            if(r.market!==market||Number(r.unit)!==1)throw Error('CANDLE_MARKET_OR_UNIT');
+            const t=Date.parse(String(r.candle_date_time_utc).replace(' ','T')+'Z');
+            if(!Number.isSafeInteger(t)||t%M||t>=end)throw Error('CANDLE_TIME');
+            const fields={open:r.opening_price,high:r.high_price,low:r.low_price,close:r.trade_price,volume:r.candle_acc_trade_volume,turnover:r.candle_acc_trade_price};
+            if(Object.values(fields).some(x=>!positive(x)))throw Error('CANDLE_FIELDS');
+            const b={time:t,end:t+M,...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,Number(v)]))};
+            if(b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close))throw Error('CANDLE_GEOMETRY');
+            if(rows.some(x=>x.time===t))throw Error('CANDLE_DUPLICATE');rows.push(b);
+           }
+           return rows.find(x=>x.end===end)||null;
+          }
+          export async function collectMinute(api,market,end,{now=Date.now,maxPages=4}={}){
+           if(!goodMarket(market)||!Number.isSafeInteger(end)||end%M||!Number.isInteger(maxPages)||maxPages<1||maxPages>12)throw Error('BAD_REQUEST');
+           const raw={candles:null,pages:[]},out={market,end,status:'UNKNOWN',reason:null,packet:null,raw,...safe};
+           const fresh=()=>{if(now()<end||now()>=end+M)throw Error('FUTURE_OR_STALE_SLOT');};
+           try{
+            fresh();raw.candles=await api('v1/candles/minutes/1',{market,to:kst(end),count:3});fresh();
+            const b=decodeMinute(raw.candles,market,end);if(!b)throw Error('EXACT_MINUTE_MISSING');b.observedAt=now();
+            let cursor,stop='PAGE_LIMIT';const ticks=[],prev=new Set(),cursors=new Set();let verified=null;
+            for(let i=0;i<maxPages;i++){
+             fresh();const page=await api('v1/trades/ticks',{market,count:500,...(cursor?{cursor}:{})});raw.pages.push(page);fresh();
+             if(!Array.isArray(page)||page.length>500)throw Error('TRADE_RESPONSE');
+             if(!page.length){stop='EMPTY_PAGE';break;}
+             const norm=page.map(t=>normalizeTick(t,market));
+             if(norm.some(t=>t.ts>now()))throw Error('FUTURE_TRADE');
+             if(norm.some((t,j)=>j&&t.ts>norm[j-1].ts))throw Error('TRADE_TIME_ORDER');
+             // Do not deduplicate within a page by ID. Preserve multiplicity. Cross-page overlap is uncertain.
+             if(norm.some(t=>prev.has(t.id))){stop='CROSS_PAGE_OVERLAP';break;}
+             for(const t of norm)prev.add(t.id);ticks.push(...page);
+             const r=reconcileTape([b],ticks,market);
+             if(r.status==='VERIFIED'){verified=r;stop='RECONCILED';break;}
+             if(norm.at(-1).ts<end-M||page.length<500){stop='INCOMPLETE_TAPE';break;}
+             cursor=norm.at(-1).id;if(cursors.has(cursor)){stop='CURSOR_REPEAT';break;}cursors.add(cursor);
+            }
+            fresh();const receivedAt=now();
+            const tape=verified?{complete:true,symbol:market,start:end-M,end,observedAt:receivedAt,buyTurnover:verified.buyTurnover,sellTurnover:verified.sellTurnover,trades:verified.trades}:null;
+            out.packet={symbol:market,end,receivedAt,bar:b,tape};out.status=verified?'RAW_RECONCILED':'BAR_ONLY';out.reason=stop;out.tapeAudit=verified;return out;
+           }catch(e){out.reason=e.message;return out;}
+          }
+          // Node 22 JSON reviver source is the exact original JSON token. Never stringify an
+          // already-rounded Number to recover an ID. Fail closed if source is unavailable.
+          export function parsePublicJson(text){
+           return JSON.parse(text,(key,value,context)=>{
+            if(key!=='sequential_id')return value;
+            if(typeof value==='string'&&/^\d+$/.test(value))return value;
+            if(typeof value==='number'&&typeof context?.source==='string'&&/^\d+$/.test(context.source))return context.source;
+            throw Error('TRADE_ID_RAW_TOKEN_INVALID_OR_UNAVAILABLE');
+           });
+          }
+          export function publicApi({timeout=4500,pause=150,onResponse=()=>{}}={}){
+           let last=0;return async(path,params)=>{
+            if(!['v1/candles/minutes/1','v1/trades/ticks','v1/market/all'].includes(path))throw Error('ENDPOINT_DENIED');
+            await new Promise(r=>setTimeout(r,Math.max(0,pause-(Date.now()-last))));last=Date.now();
+            const u=new URL('https://api.bithumb.com/'+path);u.search=new URLSearchParams(params).toString();
+            const res=await fetch(u,{signal:AbortSignal.timeout(timeout),redirect:'error',headers:{accept:'application/json'}});
+            const text=await res.text();onResponse({path,params:{...params},receivedAt:Date.now(),status:res.status,body:text});
+            if(!res.ok)throw Error('HTTP_'+res.status);return parsePublicJson(text);
+           };
+          }
+          async function main(){
+           const dest=process.argv[2],planPath=process.argv[3];if(!dest)throw Error('usage: node minute-collector-v117.mjs NEW_DIR [LIVE_MINUTE_PLAN.json]');
+           await mkdir(dest);const rawHttp=[];const api=publicApi({onResponse:r=>rawHttp.push(r)});const startedAt=Date.now();const end=Math.floor(startedAt/M)*M;
+           const report={mode:planPath?'LIVE_PLAN_SINGLE_SLOT':'PUBLIC_API_PILOT_ONLY',startedAt,end,...safe,connection:'UNKNOWN',rows:[],packets:[]};
+           try{const markets=await api('v1/market/all',{isDetails:'true'});if(!Array.isArray(markets)||!markets.some(x=>x.market==='KRW-BTC'))throw Error('MARKET_LIST_UNVERIFIED');report.connection='MARKET_LIST_OK';report.marketCount=markets.filter(x=>goodMarket(x.market)).length;report.marketList=markets;
+            let symbols=['KRW-BTC','KRW-ETH','KRW-SOL'];
+            if(planPath){const plan=JSON.parse(await readFile(planPath,'utf8'));if(Object.keys(safe).some(k=>plan[k]!==false)||plan.status!=='PLANNED_OFFLINE'||end<plan.firstMinuteEnd||end>plan.lastMinuteEnd||!Array.isArray(plan.watch))throw Error('PLAN_NOT_CURRENT_OR_UNSAFE');symbols=plan.watch.map(x=>x.symbol);if(symbols.length!==new Set(symbols).size)throw Error('DUPLICATE_WATCH');}
+            report.expectedSymbols=symbols.length;for(const symbol of symbols){const market=symbol;if(!markets.some(x=>x.market===market)){report.rows.push({market,status:'UNKNOWN',reason:'NOT_IN_MARKET_LIST'});continue;}const row=await collectMinute(api,market,end);report.rows.push(row);if(row.packet)report.packets.push(row.packet);if(row.reason==='HTTP_429'||row.reason==='HTTP_418')break;}
+           }catch(e){report.error=e.message;report.cause=e.cause?.code??null;}
+           report.finishedAt=Date.now();report.rawReconciled=report.rows.filter(r=>r.status==='RAW_RECONCILED').length;report.actualScheduler=false;report.adapterVersion="V117";report.rawHttpResponses=rawHttp.length;
+           await writeFile(dest+'/raw-http.json',JSON.stringify(rawHttp,null,2));await writeFile(dest+'/report.json',JSON.stringify(report,null,2));await writeFile(dest+'/packets.json',JSON.stringify(report.packets));console.log(JSON.stringify({connection:report.connection,rawReconciled:report.rawReconciled,rows:report.rows.length,details:report.rows.map(r=>({market:r.market,status:r.status,reason:r.reason})),error:report.error,cause:report.cause}));
+           if(report.connection!=='MARKET_LIST_OK'||!report.expectedSymbols||report.rawReconciled!==report.expectedSymbols)process.exitCode=2;
+          }
+          if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();
+          DARK_V117_SOURCE_0
+          echo '82a72ad199c7010a288ccfbe1b66931db710dbe0916295411dc78d59592ff9c9  scanner/server/minute-collector-v117.mjs' | sha256sum -c -
+          cat > scanner/tests/test-v117-minute-collector.mjs <<'DARK_V117_SOURCE_1'
+          import assert from 'node:assert/strict';
+          import {collectMinute,decodeMinute,publicApi,parsePublicJson} from '../server/minute-collector-v117.mjs';
+          const end=Date.parse('2026-12-08T11:00:00Z'), market='KRW-BTC', now=()=>end+5000;
+          const candle={market,unit:1,candle_date_time_utc:'2026-12-08T10:59:00',opening_price:100,high_price:101,low_price:100,trade_price:101,candle_acc_trade_volume:3,candle_acc_trade_price:302};
+          const tick=(id,t,p,q,side)=>({market,sequential_id:id,timestamp:t,trade_price:p,trade_volume:q,ask_bid:side});
+          const ticks=[tick('2',end-100,101,2,'BID'),tick('1',end-50000,100,1,'ASK')];
+          const api=(candles=[candle],trades=ticks)=>async path=>path.includes('candles')?candles:trades;
+          let n=0;function pass(s){n++;console.log('PASS '+s)}
+          let r=await collectMinute(api(),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.packet.tape.buyTurnover,202);assert.equal(r.packet.symbol,market);assert.equal(r.ordersEnabled,false);pass('exact bar and raw side reconciliation');
+          r=await collectMinute(api([candle],ticks.slice(0,1)),market,end,{now});assert.equal(r.status,'BAR_ONLY');assert.equal(r.packet.tape,null);pass('incomplete tape not converted to buy flow');
+          r=await collectMinute(api([]),market,end,{now});assert.equal(r.reason,'EXACT_MINUTE_MISSING');assert.equal(r.packet,null);pass('missing candle not synthesized');
+          r=await collectMinute(api([{...candle,candle_date_time_utc:'2026-12-08T11:00:00'}]),market,end,{now});assert.equal(r.reason,'CANDLE_TIME');pass('future candle rejected');
+          r=await collectMinute(api([candle,candle]),market,end,{now});assert.equal(r.reason,'CANDLE_DUPLICATE');pass('duplicate candle rejected');
+          r=await collectMinute(api([{...candle,market:'KRW-ETH'}]),market,end,{now});assert.equal(r.reason,'CANDLE_MARKET_OR_UNIT');pass('wrong symbol rejected');
+          r=await collectMinute(api([candle],[{...ticks[0],ask_bid:'UNKNOWN'},ticks[1]]),market,end,{now});assert.equal(r.status,'UNKNOWN');pass('unknown side rejected');
+          r=await collectMinute(api([candle],[{...ticks[0],timestamp:end+6000},ticks[1]]),market,end,{now});assert.equal(r.reason,'FUTURE_TRADE');pass('future trade rejected');
+          r=await collectMinute(api(),market,end,{now:()=>end+60000});assert.equal(r.reason,'FUTURE_OR_STALE_SLOT');pass('stale minute rejected');
+          r=await collectMinute(api(),market,end,{now:()=>end-1});assert.equal(r.reason,'FUTURE_OR_STALE_SLOT');pass('unclosed minute rejected');
+          r=await collectMinute(async()=>{throw Error('HTTP_429')},market,end,{now});assert.equal(r.reason,'HTTP_429');assert.equal(r.packet,null);pass('rate limit fails closed');
+          r=await collectMinute(api([candle],[ticks[0],{...ticks[1],sequential_id:'2'}]),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.tapeAudit.duplicates,1);pass('same ID multiplicity preserved per V84');
+          const p=Array.from({length:500},(_,i)=>tick(String(i+10),end+1000,100,1,'BID'));let calls=0;
+          r=await collectMinute(async path=>path.includes('candles')?[candle]:++calls===1?p:[p[499]],market,end,{now});assert.equal(r.reason,'CROSS_PAGE_OVERLAP');assert.equal(r.packet.tape,null);pass('cross-page overlap stays unknown');
+          await assert.rejects(publicApi()('v1/orders',{}),/ENDPOINT_DENIED/);pass('private/order endpoint denied');
+          console.log('V117 BASE TESTS '+n);
+          // The new packet is accepted by the unchanged common V114 observation adapter.
+          const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
+          const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');
+          const dir=mkdtempSync(join(tmpdir(),'dark-v116-'));
+          try{
+           const real=await collectMinute(api(),market,end,{now});
+           const plan={status:'PLANNED_OFFLINE',firstMinuteEnd:end,lastMinuteEnd:end,watch:[{symbol:market,support:99,resistance:100.5}],ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false};
+           writeFileSync(join(dir,'plan.json'),JSON.stringify(plan));writeFileSync(join(dir,'packets.json'),JSON.stringify([real.packet]));
+           const x=spawnSync('python3',[new URL('../server/wave-watch-v114.py',import.meta.url).pathname,join(dir,'plan.json'),join(dir,'packets.json'),join(dir,'out.json')],{encoding:'utf8'});assert.equal(x.status,0,x.stderr);
+           const o=JSON.parse(readFileSync(join(dir,'out.json'),'utf8'));assert.equal(o.observedSlots,1);assert.equal(o.rows[0].side,'BUY');assert.equal(o.rows[0].flow,'RECONCILED_INPUT_SUMMARY');assert.equal(o.rows[0].rawTapeVerified,false);assert.equal(o.rows[0].ordersEnabled,false);pass('same packet accepted by unchanged V114 common observation adapter');
+          }finally{rmSync(dir,{recursive:true,force:true});}
+          console.log('V117 BASE TOTAL '+n);
+
+          // Exact lexical ID, including values beyond MAX_SAFE_INTEGER that Number aliases.
+          const a='17967316172960000', b='17967316172960001';
+          const lex=`[{"sequential_id":${a}},{"sequential_id":${b}},{"sequential_id":"${b}","trade_price":101}]`;
+          assert.equal(JSON.parse(lex)[0].sequential_id,JSON.parse(lex)[1].sequential_id);
+          assert.deepEqual(parsePublicJson(lex).map(x=>x.sequential_id),[a,b,b]);
+          assert.equal(parsePublicJson(lex)[2].trade_price,101);pass('large adjacent ID tokens preserved distinctly');
+          assert.equal(parsePublicJson('{"sequential_id":0}').sequential_id,'0');pass('safe integer and string IDs normalized without rounding');
+          for(const bad of ['null','true','1e18','1.5','-1','"x"','{}'])assert.throws(()=>parsePublicJson(`{"sequential_id":${bad}}`),/TRADE_ID_RAW_TOKEN/);pass('malformed ID tokens fail closed');
+          const rawTicks=`[{"market":"${market}","sequential_id":${a},"timestamp":${end-100},"trade_price":101,"trade_volume":2,"ask_bid":"BID"},{"market":"${market}","sequential_id":${b},"timestamp":${end-50000},"trade_price":100,"trade_volume":1,"ask_bid":"ASK"}]`;
+          r=await collectMinute(api([candle],JSON.parse(rawTicks)),market,end,{now});assert.equal(r.status,'UNKNOWN');assert.match(r.reason,/정밀도/);pass('old rounded numeric input still refused');
+          r=await collectMinute(api([candle],parsePublicJson(rawTicks)),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.tapeAudit.duplicates,0);assert.equal(r.packet.tape.buyTurnover,202);pass('exact token parser integrates with unchanged V84 reconciliation');
+          let saved=[],urls=[];const oldFetch=globalThis.fetch;
+          try{
+           // First page is after target minute, second page contains target. Cursor must retain all digits.
+           const page1='['+Array.from({length:500},(_,i)=>`{"market":"${market}","sequential_id":${(17967316200000000n+BigInt(500-i)).toString()},"timestamp":${end+1000},"trade_price":100,"trade_volume":1,"ask_bid":"BID"}`).join(',')+']';
+           globalThis.fetch=async u=>{urls.push(String(u));const url=new URL(u);const payload=url.pathname.includes('candles')?JSON.stringify([candle]):url.searchParams.has('cursor')?rawTicks:page1;return new Response(payload,{status:200});};
+           const adapter=publicApi({pause:0,onResponse:x=>saved.push(x)});
+           r=await collectMinute(adapter,market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(new URL(urls[2]).searchParams.get('cursor'),'17967316200000001');pass('REST cursor preserves exact large ID across pages');
+           assert.equal(saved.length,3);assert.equal(saved[1].body,page1);assert.equal(saved[2].body,rawTicks);pass('original HTTP text preserved before parsing');
+           globalThis.fetch=async()=>new Response('{"sequential_id":1e18}',{status:200});
+           await assert.rejects(adapter('v1/trades/ticks',{market}),/TRADE_ID_RAW_TOKEN/);assert.equal(saved.at(-1).body,'{"sequential_id":1e18}');pass('malformed original response retained for audit');
+           globalThis.fetch=async()=>new Response('rate limited',{status:429});await assert.rejects(adapter('v1/trades/ticks',{market}),/HTTP_429/);assert.equal(saved.at(-1).status,429);pass('HTTP error raw response retained');
+          }finally{globalThis.fetch=oldFetch;}
+          console.log('V117 TOTAL '+n);
+          DARK_V117_SOURCE_1
+          echo 'd6d6eeff0928f8c4ec33cfbe8006d11cd8dbd8d078d90524859cf30d182d7eef  scanner/tests/test-v117-minute-collector.mjs' | sha256sum -c -
+      - name: Test pinned read-only adapters
+        shell: bash
+        run: |
+          node dark-r14/scanner/tests/test-v116-minute-collector.mjs
+          node dark-r14/scanner/tests/test-v117-minute-collector.mjs
+      - name: Install candidate pilot
+        shell: bash
+        run: |
+          set -eu
+          cat > candidate_pilot.py <<'DARK_V119_SOURCE'
+          """V119 bounded live-candidate collection. No entry, orders or alerts.
+          Use the exact V114 plan produced by the pinned common pipeline; no stale substitute.
+          """
+          import json, subprocess, time, sys, statistics, math, importlib.util, re, hashlib
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from decimal import Decimal as D
+          M=60000; Q=900000; OFFSET=4000; CAP=10
+          FLAGS=('ordersEnabled','alertsEnabled','entryOverride','gradeOverride','actualScheduler')
+          SAFE={k:False for k in FLAGS}
+          def ms():return time.time_ns()//1_000_000
+          def load(p):return json.loads(p.read_text())
+          def need(cond,reason):
+              if not cond:raise ValueError(reason)
+          def near(a,b):
+              a,b=D(str(a)),D(str(b));return abs(a-b)<=max(abs(a),abs(b),D('1e-12'))*D('1e-7')
+          def atomic(path,obj):
+              temp=path.with_suffix('.tmp');temp.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False));temp.replace(path)
+          def load_wave(path):
+              spec=importlib.util.spec_from_file_location('pinned_wave',path);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
+          
+          def prepare(source,report,obs,now):
+              t=source['analysisAsOf']; finish=source['finishedAt']; plan=report['minutePlan'];watch=plan['watch']
+              need(type(t)==int and t%Q==0 and type(finish)==int and t<=finish<=now<t+Q,'STALE_SCAN')
+              need(source['status'] in ('OK','PARTIAL') and source['metrics'].get('fullCoverage') is True,'SOURCE_COVERAGE_NOT_CONFIRMED')
+              need(report['asOf']==obs['asOf']==plan['asOf']==t and plan['sourceFinishedAt']==finish and plan['lastMinuteEnd']==t+Q and plan['status']=='PLANNED_OFFLINE','WRONG_PLAN')
+              need(report['mode']=='RESEARCH_ONLY' and obs['scope']=='SOURCE_REPORTED_FULL' and all(report.get(k) is False and obs.get(k) is False for k in ('ordersEnabled','alertsEnabled','entryOverride')) and all(plan.get(k) is False for k in FLAGS),'UNSAFE_PLAN')
+              need(report.get('gradeOverride') is False,'UNSAFE_GRADE')
+              rows=obs['rows']; ix={r['symbol']:r['candidate'] for r in rows}; syms={r['symbol'] for r in source['results']}
+              need(len(syms)==len(source['results'])==len(rows)==len(ix) and syms==set(ix) and source['total']==source['marketCount']==len(syms),'COVERAGE_MISMATCH')
+              need(len({w['symbol'] for w in watch})==len(watch) and {w['symbol'] for w in watch}=={s for s,c in ix.items() if c['watch'] is True},'WATCH_COVERAGE_MISMATCH')
+              for w in watch:
+                  s=w['symbol']; c=ix[s];need(re.fullmatch(r'KRW-[A-Z0-9][A-Z0-9._-]*',s) and w['stage']==c['stage'] and w['stage'] in ('BALANCED_WATCH','SENSITIVE_WATCH') and w['priority']==(1 if w['stage']=='BALANCED_WATCH' else 2),'WATCH_STAGE_MISMATCH')
+                  for k in ('support','resistance'):
+                      need(w[k] is None or type(w[k]) in (int,float) and math.isfinite(w[k]) and w[k]>0,'BAD_LEVEL')
+              # Only a capacity-test sample. Preserve the complete queue, reserve up to two
+              # sensitive-only names to test both lanes, then fill from balanced before sensitive.
+              b=sorted((w for w in watch if w['priority']==1),key=lambda w:w['symbol']);s=sorted((w for w in watch if w['priority']==2),key=lambda w:w['symbol'])
+              reserved=s[:2]; selected=b[:CAP-len(reserved)]+reserved
+              chosen={w['symbol'] for w in selected};selected+=(b+s and [w for w in b+s if w['symbol'] not in chosen][:CAP-len(selected)] or [])
+              selected.sort(key=lambda w:(w['priority'],w['symbol']));chosen={w['symbol'] for w in selected}
+              # First full minute starts strictly after planning; never use the already-running minute.
+              first=max(plan['firstMinuteEnd'],(now//M+2)*M);ends=list(range(first,t+Q+1,M))
+              need(bool(selected),'NO_CURRENT_CANDIDATES');need(bool(ends),'NO_FULL_MINUTE_LEFT')
+              return {**plan,'watch':selected,'firstMinuteEnd':first,'pilotScope':'LIVE_SCAN_CANDIDATE_CAPACITY_ONLY','planReadyAt':now,'allWatchCount':len(watch),'deferredWatch':[w for w in watch if w['symbol'] not in chosen],'plannedEnds':ends,'capacityTarget':CAP}
+          
+          # The V118 independent raw auditor is copied unchanged except for explicit symbol
+          # set and count, and an extra verification of the raw market-list response.
+          def audit_slot(path,end,symbols):
+              """Reject wrong slot/unsafe report; independently compare IDs and tape aggregates for each reported verified row."""
+              r=load(path/'report.json'); raw=load(path/'raw-http.json'); packets=load(path/'packets.json')
+              need(r['adapterVersion']=='V117' and all(r.get(k) is False for k in FLAGS),'UNSAFE_OR_WRONG_ADAPTER')
+              need(r['end']==end and end<=r['startedAt']<=r['finishedAt']<end+M,'WRONG_OR_LATE_SLOT')
+              need(r['rawHttpResponses']==len(raw),'RAW_COUNT_MISMATCH')
+              need(r['packets']==packets==[x['packet'] for x in r['rows'] if x.get('packet') is not None],'PACKETS_MISMATCH')
+              need(r['rawReconciled']==sum(x['status']=='RAW_RECONCILED' for x in r['rows']),'COUNT_MISMATCH')
+              need(len({x['market'] for x in r['rows']})==len(r['rows']) and all(x['market'] in symbols for x in r['rows']),'DUPLICATE_OR_EXTRA_MARKET')
+              if r['connection']=='MARKET_LIST_OK':
+                  listing=[x for x in raw if x['path']=='v1/market/all']
+                  need(len(listing)==1 and listing[0]['status']==200 and json.loads(listing[0]['body'])==r['marketList'],'MARKET_LIST_RAW_MISMATCH')
+              halt=any(x['status'] in (418,429) for x in raw) or r.get('error') in ('HTTP_418','HTTP_429') or any(x.get('reason') in ('HTTP_418','HTTP_429') for x in r['rows'])
+              by={x['market']:x for x in r['rows']}; out=[]
+              for market in symbols:
+                  row=by.get(market,{}); status=row.get('status','MISSING'); reason=row.get('reason') or r.get('error') or 'ROW_NOT_RETURNED'
+                  item={'market':market,'end':end,'status':status,'reason':reason,'delayMs':None,'idsChecked':0}
+                  if status=='RAW_RECONCILED':
+                      try:
+                          need(r['connection']=='MARKET_LIST_OK' and r['expectedSymbols']==len(symbols),'MARKET_LIST_UNVERIFIED')
+                          pkt=row['packet']; b=pkt['bar']; t=pkt['tape']; need(pkt['symbol']==market and pkt['end']==end and end<=pkt['receivedAt']<end+M and b['time']==end-M and b['end']==end and t['complete'] is True and t['symbol']==market and t['start']==end-M and t['end']==end,'PACKET_TIME_OR_MARKET')
+                          responses=[x for x in raw if x['params'].get('market')==market]
+                          candles=[x for x in responses if x['path']=='v1/candles/minutes/1']; pages=[x for x in responses if x['path']=='v1/trades/ticks']
+                          need(len(candles)==1 and len(pages)==len(row['raw']['pages']) and len(pages)>0 and all(x['status']==200 for x in responses),'RAW_RESPONSES_INCOMPLETE')
+                          need(json.loads(candles[0]['body'])==row['raw']['candles'],'CANDLE_RAW_MISMATCH')
+                          c=[x for x in json.loads(candles[0]['body'],parse_float=D) if int(datetime.fromisoformat(x['candle_date_time_utc']).replace(tzinfo=timezone.utc).timestamp()*1000)==end-M]
+                          need(len(c)==1 and c[0]['market']==market and c[0]['unit']==1 and all(near(c[0][a],b[k]) for a,k in [('opening_price','open'),('high_price','high'),('low_price','low'),('trade_price','close'),('candle_acc_trade_volume','volume'),('candle_acc_trade_price','turnover')]),'CANDLE_PACKET_MISMATCH')
+                          target=[]; seen=set(); count=0
+                          for res,stored in zip(pages,row['raw']['pages']):
+                              actual=json.loads(res['body'],parse_float=D); ids=[str(x['sequential_id']) for x in actual]
+                              need(ids==[x['sequential_id'] for x in stored] and all(isinstance(x['sequential_id'],str) for x in stored) and all(i.isascii() and i.isdigit() for i in ids),'ID_RAW_MISMATCH')
+                              need(not seen.intersection(ids),'CROSS_PAGE_OVERLAP'); seen.update(ids); count+=len(ids)
+                              need(all(x['market']==market and x['ask_bid'] in ('ASK','BID') for x in actual),'RAW_TRADE_INVALID')
+                              target.extend(x for x in actual if end-M<=x['timestamp']<end)
+                          need(bool(target),'EMPTY_TARGET_TAPE')
+                          buy=sum(D(x['trade_price'])*D(x['trade_volume']) for x in target if x['ask_bid']=='BID'); sell=sum(D(x['trade_price'])*D(x['trade_volume']) for x in target if x['ask_bid']=='ASK'); vol=sum(D(x['trade_volume']) for x in target)
+                          need(all((near(vol,b['volume']),near(buy+sell,b['turnover']),near(min(x['trade_price'] for x in target),b['low']),near(max(x['trade_price'] for x in target),b['high']),near(buy,t['buyTurnover']),near(sell,t['sellTurnover']),len(target)==t['trades'])),'RAW_TAPE_MISMATCH')
+                          item.update(reason='RAW_RECONCILED_AND_REAUDITED',delayMs=pkt['receivedAt']-end,idsChecked=count)
+                      except (ValueError,KeyError,TypeError,ArithmeticError) as e: item.update(status='AUDIT_FAILED',reason=str(e))
+                  out.append(item)
+              return out,halt
+          
+          def missing(symbols,end,reason):return [dict(market=m,end=end,status='MISSING',reason=reason,delayMs=None,idsChecked=0) for m in symbols]
+          def run(out,collector,plan,wave,clock=ms,sleep=time.sleep,execute=None):
+              out.mkdir(parents=True,exist_ok=False);atomic(out/'plan.json',plan);symbols=tuple(w['symbol'] for w in plan['watch']);ends=plan['plannedEnds'];rows=[];events=[];seen=set();halted=False
+              expected=len(symbols)*len(ends)
+              def checkpoint():
+                  ok=[r for r in rows if r['status']=='RAW_RECONCILED']; delays=[r['delayMs'] for r in ok];n=len(ok)
+                  s={'mode':'V119_BOUNDED_LIVE_CANDIDATE_PILOT','adapter':'V117','asOf':plan['asOf'],'capacityTarget':CAP,'selected':list(symbols),'allWatchCount':plan['allWatchCount'],'deferredCount':len(plan['deferredWatch']),'plannedEnds':ends,'expectedSlots':expected,'recordedSlots':len(rows),'verifiedSlots':n,'unverifiedOrMissing':len(rows)-n,'notYetRecorded':expected-len(rows),'observationRows':len(events),'medianDelayMs':statistics.median(delays) if delays else None,'maxDelayMs':max(delays,default=None),'idsChecked':sum(r['idsChecked'] for r in ok),'passedSelectedScope':n==expected and expected>0 and len(events)==expected,'passedTenCandidateTarget':n==expected and expected>0 and len(events)==expected and len(symbols)==CAP,'rateLimitStopped':halted,'productionScheduler':False,**SAFE,'rows':rows}
+                  atomic(out/'observations.json',events);atomic(out/'summary.json',s);return s
+              checkpoint()
+              def live(path,end,budget):
+                  with (out/f'{end}.log').open('w') as log:return subprocess.run(['node',str(collector),str(path),str((out/'plan.json').resolve())],stdout=log,stderr=subprocess.STDOUT,timeout=budget,check=False).returncode
+              execute=execute or live
+              for end in ends:
+                  if halted:rows.extend(missing(symbols,end,'RATE_LIMIT_STOPPED'));checkpoint();continue
+                  while clock()<end+OFFSET:sleep(min(1,(end+OFFSET-clock())/1000))
+                  now=clock();path=out/str(end);checked=None
+                  if now>=end+M-1000:rows.extend(missing(symbols,end,'MISSED_SCHEDULE'));checkpoint();continue
+                  try:
+                      code=execute(path,end,(end+M-1000-now)/1000);r=load(path/'report.json');need(r.get('mode')=='LIVE_PLAN_SINGLE_SLOT','NOT_LIVE_PLAN_MODE')
+                      checked,halted=audit_slot(path,end,symbols)
+                      if code!=0 and all(x['status']=='RAW_RECONCILED' for x in checked):checked=missing(symbols,end,'COLLECTOR_EXIT_'+str(code))
+                      packets={p['symbol']:p for p in load(path/'packets.json')}
+                      for item in checked:
+                          if item['status']!='RAW_RECONCILED':continue
+                          try:
+                              o=wave.evaluate_minute(plan,packets[item['market']],seen)
+                              need(o['status']=='OBSERVATION_ONLY' and o['flow']=='RECONCILED_INPUT_SUMMARY' and all(o.get(k) is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride')),'WATCH_ADAPTER_REJECTED')
+                              events.append({'rawAudit':'PASSED','observation':o})
+                          except Exception as e:item.update(status='AUDIT_FAILED',reason='WATCH_ADAPTER:'+str(e))
+                      rows.extend(checked)
+                  except subprocess.TimeoutExpired:
+                      rows.extend(missing(symbols,end,'COLLECTOR_TIMEOUT'));halted=True # unknown rate-limit state after killed process
+                  except Exception as e:
+                      rows.extend(missing(symbols,end,'COLLECTOR_OR_AUDIT_ERROR:'+str(e)))
+                      try:halted=any(x['status'] in (418,429) for x in load(path/'raw-http.json'))
+                      except Exception:halted=True
+                  s=checkpoint();print(json.dumps({'end':end,'verifiedSoFar':s['verifiedSlots'],'recorded':s['recordedSlots'],'halted':halted}),flush=True)
+              return checkpoint()
+          
+          def main():
+              source_dir,reports_dir,out,collector,wavefile=map(Path,sys.argv[1:]);out=out.resolve();wave=load_wave(wavefile)
+              source=load(source_dir/'latest.json');report=load(reports_dir/'wave-watch-v114-shadow.json');obs=load(reports_dir/'sync-v111-shadow.json')
+              try:plan=prepare(source,report,obs,ms())
+              except Exception as e:
+                  out.mkdir(parents=True,exist_ok=False);atomic(out/'summary.json',{'mode':'V119_BLOCKED','reason':str(e),'verifiedSlots':0,'passedTenCandidateTarget':False,**SAFE});raise
+              s=run(out,collector.resolve(),plan,wave);print(json.dumps({k:v for k,v in s.items() if k!='rows'}));sys.exit(0 if s['passedTenCandidateTarget'] else 2)
+          if __name__=='__main__':main()
+          DARK_V119_SOURCE
+          echo '29783fc79c0048851ad308b918000166d721902397d82c9f9b8e1a15ebcd4b69  candidate_pilot.py' | sha256sum -c -
+          python3 -m py_compile candidate_pilot.py
+          mkdir -p pilot-evidence
+          sha256sum DARK-SYNC-r14-API-PILOT.zip candidate_pilot.py dark-r14/scanner/server/minute-collector-v117.mjs > pilot-evidence/executed-inputs.sha256
+      - name: Restore previous verified scan cache if available
+        uses: actions/cache/restore@v4
+        with:
+          path: dark-r14/scanner/.dark-cache
+          key: dark-v110-candles-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            dark-v110-candles-
+            dark-v109-candles-
+            dark-v108-candles-
+            dark-v107-candles-
+            dark-v106-candles-
+            dark-v105-candles-
+            dark-v104-candles-
+      - name: Run fresh existing full-market scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dark-r14/scanner
+          # Match the existing scanner's preferred +1 minute start, never reuse an old report.
+          while true; do
+            elapsed=$(( $(date +%s) % 900 ))
+            if (( elapsed >= 60 && elapsed <= 65 )); then break; fi
+            if (( elapsed < 60 )); then delay=$((60-elapsed)); else delay=$((900-elapsed+60)); fi
+            sleep "$delay"
+          done
+          node server/github-v104.mjs | tee ../../pilot-evidence/scan.log
+      - name: Build current candidate plan with the unchanged common pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dark-r14/scanner
+          python3 server/sync-pipeline-v112.py scan-output ../../pilot-evidence/common-reports | tee ../../pilot-evidence/common.log
+      - name: Observe up to ten current candidates until next 15-minute boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 candidate_pilot.py dark-r14/scanner/scan-output pilot-evidence/common-reports pilot-evidence/minutes dark-r14/scanner/server/minute-collector-v117.mjs dark-r14/scanner/server/wave-watch-v114.py | tee pilot-evidence/pilot.log
+      - name: Preserve result evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v119-api-pilot
+          path: |
+            pilot-evidence/
+            dark-r14/scanner/scan-output/
+          retention-days: 7
+          if-no-files-found: warn
