@@ -1,0 +1,145 @@
+name: Dark V119 3m vs 5m Read-only Interval Pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v80-data
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Compare official closed 3m and 5m candles against raw public trades
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > interval_pilot.py <<'PY'
+          import json,time,urllib.request,urllib.parse,urllib.error
+          from pathlib import Path
+          from datetime import datetime,timezone,timedelta
+          from decimal import Decimal as D
+          from collections import Counter
+          M=60000; Q=15*M; KST=timezone(timedelta(hours=9))
+          MARKETS=['KRW-'+s for s in ('2Z','A','A8','AAVE','ADA','AEON','AERO','AI','ALGO','ANIME')]
+          OUT=Path('interval-pilot'); OUT.mkdir()
+          rows=[]; halt=False
+          def ms():return time.time_ns()//1000000
+          def near(a,b):return abs(a-b)<=max(abs(a),abs(b),D('1e-12'))*D('1e-7')
+          def classify(c,ticks,start,end,covered):
+              hit=[x for x in ticks if start<=x['timestamp']<end]
+              if c is None:
+                  if hit:return 'TRADE_WITHOUT_CANDLE',None
+                  if covered and ticks and min(x['timestamp'] for x in ticks)<=start and max(x['timestamp'] for x in ticks)>=end:return 'NO_TRADE_BRACKETED',None
+                  return 'NO_CANDLE_UNCONFIRMED',None
+              if not hit:return 'CANDLE_TAPE_INCOMPLETE',None
+              volume=sum(D(x['trade_volume']) for x in hit)
+              buy=sum(D(x['trade_price'])*D(x['trade_volume']) for x in hit if x['ask_bid']=='BID')
+              sell=sum(D(x['trade_price'])*D(x['trade_volume']) for x in hit if x['ask_bid']=='ASK')
+              prices=[D(x['trade_price']) for x in hit]
+              first=min(x['timestamp'] for x in hit);last=max(x['timestamp'] for x in hit)
+              checks=[near(volume,D(c['candle_acc_trade_volume'])),near(buy+sell,D(c['candle_acc_trade_price'])),near(min(prices),D(c['low_price'])),near(max(prices),D(c['high_price'])),any(near(D(x['trade_price']),D(c['opening_price'])) for x in hit if x['timestamp']==first),any(near(D(x['trade_price']),D(c['trade_price'])) for x in hit if x['timestamp']==last)]
+              if all(checks):return 'RECONCILED',{'buyTurnover':str(buy),'sellTurnover':str(sell),'tradeCount':len(hit)}
+              return 'CANDLE_TAPE_MISMATCH',None
+          def selftest():
+              c={'candle_acc_trade_volume':D(2),'candle_acc_trade_price':D(201),'low_price':100,'high_price':101,'opening_price':100,'trade_price':101}
+              t=[{'timestamp':10,'trade_price':100,'trade_volume':1,'ask_bid':'ASK'},{'timestamp':20,'trade_price':101,'trade_volume':1,'ask_bid':'BID'}]
+              assert classify(c,t,0,30,False)[0]=='RECONCILED'
+              assert classify(c,t[:1],0,30,False)[0]=='CANDLE_TAPE_MISMATCH'
+              assert classify(None,t,0,30,False)[0]=='TRADE_WITHOUT_CANDLE'
+              assert classify(None,t,11,19,True)[0]=='NO_TRADE_BRACKETED'
+              assert classify(None,t,11,19,False)[0]=='NO_CANDLE_UNCONFIRMED'
+          selftest()
+          def request(path,params,folder,tag,deadline):
+              global halt
+              if halt:raise ValueError('RATE_LIMIT_STOPPED')
+              if ms()>deadline-1000:raise ValueError('SLOT_BUDGET')
+              time.sleep(.3)
+              req=urllib.request.Request('https://api.bithumb.com/'+path+'?'+urllib.parse.urlencode(params),headers={'Accept':'application/json','User-Agent':'Dark-readonly-interval-pilot/1'})
+              try:
+                  with urllib.request.urlopen(req,timeout=min(5,max(.5,(deadline-ms())/1000))) as res:body=res.read();status=res.status
+              except urllib.error.HTTPError as e:body=e.read();status=e.code
+              (folder/(tag+'.json')).write_bytes(body)
+              (folder/(tag+'.meta.json')).write_text(json.dumps({'params':params,'status':status,'receivedAt':ms()}))
+              if status in (418,429):halt=True
+              if status!=200:raise ValueError('HTTP_'+str(status))
+              if ms()>=deadline:raise ValueError('SLOT_BUDGET')
+              data=json.loads(body,parse_float=D)
+              if not isinstance(data,list):raise ValueError('BAD_RESPONSE')
+              return data
+          def candle(m,k,end,folder,deadline):
+              to=datetime.fromtimestamp(end/1000,KST).strftime('%Y-%m-%dT%H:%M:%S')
+              d=request('v1/candles/minutes/'+str(k),{'market':m,'count':3,'to':to},folder,'candle-'+str(k),deadline)
+              hits=[];seen=set()
+              if len(d)>3:raise ValueError('BAD_CANDLE_COUNT')
+              for c in d:
+                  t=int(datetime.fromisoformat(c['candle_date_time_utc']).replace(tzinfo=timezone.utc).timestamp()*1000)
+                  if c['market']!=m or c['unit']!=k or t%(k*M) or t>=end or t in seen:raise ValueError('BAD_CANDLE')
+                  seen.add(t)
+                  if any(D(c[f])<=0 for f in ('opening_price','high_price','low_price','trade_price','candle_acc_trade_volume','candle_acc_trade_price')):raise ValueError('BAD_CANDLE_FIELDS')
+                  if t==end-k*M:hits.append(c)
+              return hits[0] if hits else None
+          def tape(m,start,folder,deadline):
+              ticks=[];seen=set();cursor=None;covered=False
+              for i in range(4):
+                  p={'market':m,'count':500}
+                  if cursor is not None:p['cursor']=cursor
+                  d=request('v1/trades/ticks',p,folder,'ticks-'+str(i),deadline)
+                  if len(d)>500:raise ValueError('BAD_TAPE_COUNT')
+                  if not d:break
+                  times=[];ids=[]
+                  for x in d:
+                      ts=x['timestamp'];tid=str(x['sequential_id'])
+                      if x['market']!=m or type(ts)!=int or ts>ms() or not tid.isascii() or not tid.isdigit() or x['ask_bid'] not in ('ASK','BID') or D(x['trade_price'])<=0 or D(x['trade_volume'])<=0:raise ValueError('BAD_TRADE')
+                      times.append(ts);ids.append(tid)
+                  if any(a<b for a,b in zip(times,times[1:])) or seen.intersection(ids) or (ticks and times[0]>ticks[-1]['timestamp']):raise ValueError('PAGE_ORDER_OR_OVERLAP')
+                  ticks.extend(d);seen.update(ids)
+                  if times[-1]<=start:covered=True;break
+                  if len(d)<500:break
+                  if cursor==ids[-1]:raise ValueError('CURSOR_REPEAT')
+                  cursor=ids[-1]
+              return ticks,covered
+          def save(start):
+              groups={}
+              for k in (3,5):
+                  selected=[r for r in rows if r['minutes']==k];counts=Counter(r['status'] for r in selected)
+                  groups[str(k)]={'expected':len(MARKETS)*(15//k),'recorded':len(selected),'counts':dict(counts),'confirmed':counts['RECONCILED']+counts['NO_TRADE_BRACKETED']}
+              (OUT/'summary.json').write_text(json.dumps({'mode':'FIXED_V119_COHORT_LIVE_INTERVAL_TEST','start':start,'end':start+Q,'markets':MARKETS,'ordersEnabled':False,'alertsEnabled':False,'entryOverride':False,'gradeOverride':False,'productionScheduler':False,'rateLimitStopped':halt,'groups':groups,'rows':rows},indent=2))
+          start=(ms()//Q+1)*Q
+          save(start)
+          for i in range(1,16):
+              units=[k for k in (3,5) if i%k==0]
+              if not units:continue
+              end=start+i*M;deadline=end+M-1000
+              while ms()<end+4000 and not halt:time.sleep(min(1,(end+4000-ms())/1000))
+              # Rotate processing order to reduce persistent last-symbol bias.
+              markets=MARKETS[i%len(MARKETS):]+MARKETS[:i%len(MARKETS)]
+              for m in markets:
+                  folder=OUT/str(end)/m;folder.mkdir(parents=True)
+                  cs={};errors={}
+                  for k in units:
+                      try:cs[k]=candle(m,k,end,folder,deadline)
+                      except Exception as e:errors[k]=str(e)
+                  ticks=[];covered=False;terr=None
+                  try:ticks,covered=tape(m,end-max(units)*M,folder,deadline)
+                  except Exception as e:terr=str(e)
+                  for k in units:
+                      st='UNKNOWN';flow=None
+                      if k not in errors and terr is None:
+                          st,flow=classify(cs[k],ticks,end-k*M,end,covered or bool(ticks and min(x['timestamp'] for x in ticks)<=end-k*M))
+                      rows.append({'market':m,'minutes':k,'end':end,'status':st,'error':errors.get(k) or terr,'delayMs':ms()-end,'flow':flow})
+                  save(start)
+              print(json.dumps({'end':end,'units':units,'recorded':len(rows),'halt':halt}),flush=True)
+          print((OUT/'summary.json').read_text())
+          PY
+          python3 -m py_compile interval_pilot.py
+          python3 interval_pilot.py
+      - name: Upload raw responses and comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v119-3m-5m-pilot
+          path: interval-pilot/
+          retention-days: 7
+          if-no-files-found: warn
