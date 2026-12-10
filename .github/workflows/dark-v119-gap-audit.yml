@@ -1,0 +1,107 @@
+name: Dark V119 Historical Gap Audit (35 windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v80-data
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify 35 exact historical windows using public trade API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > gap_audit.py <<'PY'
+          import json, time, urllib.request, urllib.parse, urllib.error
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from collections import Counter
+          KST=timezone(timedelta(hours=9))
+          DAY=datetime(2026,12,10,tzinfo=KST)
+          M=60000
+          BASE=int(DAY.replace(hour=22,minute=6).timestamp()*1000)
+          TARGETS={'2Z':list(range(9)), 'AERO':list(range(9)), 'AAVE':[5,6,7,8], 'A8':[6,7,8], 'ADA':[6,7,8], 'AEON':[6,7,8], 'ANIME':[6,7,8], 'AI':[8]}
+          OUT=Path('gap-audit-v119'); OUT.mkdir()
+          def classify(ticks,start,complete):
+              end=start+M
+              hit=[x for x in ticks if start<=x['timestamp']<end]
+              if hit: return 'TRADE_PRESENT',len(hit)
+              if complete and ticks and min(x['timestamp'] for x in ticks)<=start and max(x['timestamp'] for x in ticks)>=end:
+                  return 'NO_TRADE_BRACKETED',0
+              return 'UNKNOWN',0
+          def selftest():
+              assert classify([{'timestamp':BASE-1},{'timestamp':BASE+M}],BASE,True)==('NO_TRADE_BRACKETED',0)
+              assert classify([{'timestamp':BASE}],BASE,False)==('TRADE_PRESENT',1)
+              assert classify([{'timestamp':BASE-1}],BASE,True)==('UNKNOWN',0)
+              assert classify([{'timestamp':BASE-1},{'timestamp':BASE+M}],BASE,False)==('UNKNOWN',0)
+              assert sum(map(len,TARGETS.values()))==35
+          selftest()
+          now=datetime.now(KST); age=(now.date()-DAY.date()).days
+          cutoff=min(now-timedelta(seconds=2),DAY.replace(hour=23,minute=59,second=59))
+          rows=[]; halt=False
+          def save():
+              counts=dict(Counter(r['status'] for r in rows))
+              result={'source':'V119 artifact; exact 35 unresolved minute windows','targetDateKST':'2026-12-10','expected':35,'recorded':len(rows),'counts':counts,'ordersEnabled':False,'alertsEnabled':False,'productionScheduler':False,'rows':rows}
+              (OUT/'summary.json').write_text(json.dumps(result,indent=2))
+          for sym, offsets in TARGETS.items():
+              market='KRW-'+sym; ticks=[]; seen=set(); cursor=None; complete=False; reason='PAGE_LIMIT'
+              try:
+                  if halt: raise ValueError('RATE_LIMIT_STOPPED')
+                  if age<0 or age>7 or cutoff<DAY.replace(hour=22,minute=15): raise ValueError('DATE_UNAVAILABLE')
+                  # The documented to parameter is KST. Omit daysAgo for today.
+                  for page in range(12):
+                      q={'market':market,'count':500,'to':cutoff.strftime('%H:%M:%S')}
+                      if age: q['daysAgo']=age
+                      if cursor is not None:q['cursor']=cursor
+                      req=urllib.request.Request('https://api.bithumb.com/v1/trades/ticks?'+urllib.parse.urlencode(q),headers={'Accept':'application/json','User-Agent':'Dark-gap-audit/1'})
+                      time.sleep(0.3)
+                      try:
+                          with urllib.request.urlopen(req,timeout=10) as res: body=res.read(); status=res.status
+                      except urllib.error.HTTPError as e:
+                          body=e.read();status=e.code
+                      (OUT/f'{sym}-{page:02d}.json').write_bytes(body)
+                      (OUT/f'{sym}-{page:02d}-meta.json').write_text(json.dumps({'params':q,'status':status,'receivedAt':datetime.now(KST).isoformat()}))
+                      if status in (418,429): halt=True
+                      if status!=200:raise ValueError('HTTP_'+str(status))
+                      data=json.loads(body)
+                      if not isinstance(data,list) or len(data)>500:raise ValueError('BAD_RESPONSE')
+                      if not data:reason='EMPTY_PAGE';break
+                      ids=[]; times=[]
+                      for x in data:
+                          ts=x['timestamp']; rawid=x['sequential_id']; tid=str(rawid)
+                          if x['market']!=market or type(ts)!=int or not tid.isascii() or not tid.isdigit() or ts>int(cutoff.timestamp()*1000):
+                              raise ValueError('MARKET_TIME_OR_ID_INVALID')
+                          utc=datetime.fromtimestamp(ts/1000,timezone.utc)
+                          if x['trade_date_utc']!=utc.strftime('%Y-%m-%d') or x['trade_time_utc']!=utc.strftime('%H:%M:%S'):raise ValueError('TIMESTAMP_MISMATCH')
+                          if x['ask_bid'] not in ('ASK','BID') or x['trade_price']<=0 or x['trade_volume']<=0:raise ValueError('TRADE_INVALID')
+                          ids.append(tid);times.append(ts)
+                      if any(a<b for a,b in zip(times,times[1:])) or seen.intersection(ids) or (ticks and times[0]>ticks[-1]['timestamp']):
+                          raise ValueError('PAGE_ORDER_OR_OVERLAP')
+                      seen.update(ids);ticks.extend(data)
+                      if times[-1]<=BASE+min(offsets)*M:complete=True;reason='LOWER_BOUND_REACHED';break
+                      if len(data)<500:reason='SHORT_PAGE_WITHOUT_LOWER_BOUND';break
+                      if ids[-1]==cursor:raise ValueError('CURSOR_REPEAT')
+                      cursor=ids[-1]
+              except Exception as e: reason=str(e);complete=False
+              for offset in offsets:
+                  start=BASE+offset*M
+                  status,n=classify(ticks,start,complete)
+                  rows.append({'market':market,'startKST':datetime.fromtimestamp(start/1000,KST).isoformat(),'status':status,'tradeCount':n,'reason':reason,'oldestTick':min((x['timestamp'] for x in ticks),default=None),'newestTick':max((x['timestamp'] for x in ticks),default=None)})
+              save()
+          print(json.dumps(dict(Counter(r['status'] for r in rows))))
+          if len(rows)!=35 or any(r['status']=='UNKNOWN' for r in rows):raise SystemExit(2)
+          PY
+          python3 -m py_compile gap_audit.py
+          python3 gap_audit.py
+      - name: Preserve raw evidence and per-window classifications
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v119-gap-audit
+          path: gap-audit-v119/
+          retention-days: 7
+          if-no-files-found: warn
