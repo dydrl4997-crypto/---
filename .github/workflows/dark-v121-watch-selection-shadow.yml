@@ -1,0 +1,762 @@
+name: Dark V121 Watch Selection Shadow
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v80-data
+  cancel-in-progress: false
+jobs:
+  live-candidate-5m-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 43
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned r14 and V117 collector
+        shell: bash
+        run: |
+          set -eu
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+          cat > scanner/server/minute-collector-v117.mjs <<'DARK_V117_SOURCE_0'
+          // Read-only public REST adapter. Reuses V84 tape reconciliation; never places orders.
+          import {reconcileTape,normalizeTick} from './flow-v84.mjs';
+          import {writeFile,mkdir,readFile} from 'node:fs/promises';
+          import {pathToFileURL} from 'node:url';
+          const M=60000, safe={ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false};
+          const goodMarket=s=>typeof s==='string'&&/^KRW-[A-Z0-9][A-Z0-9._-]*$/.test(s);
+          const positive=x=>(typeof x==='number'||typeof x==='string'&&x.trim()!=='')&&Number.isFinite(Number(x))&&Number(x)>0;
+          const kst=t=>new Date(t+9*3600000).toISOString().slice(0,19);
+          export function decodeMinute(raw,market,end){
+           if(!Array.isArray(raw)||raw.length>3)throw Error('BAD_CANDLE_RESPONSE');
+           const rows=[];
+           for(const r of raw){
+            if(r.market!==market||Number(r.unit)!==1)throw Error('CANDLE_MARKET_OR_UNIT');
+            const t=Date.parse(String(r.candle_date_time_utc).replace(' ','T')+'Z');
+            if(!Number.isSafeInteger(t)||t%M||t>=end)throw Error('CANDLE_TIME');
+            const fields={open:r.opening_price,high:r.high_price,low:r.low_price,close:r.trade_price,volume:r.candle_acc_trade_volume,turnover:r.candle_acc_trade_price};
+            if(Object.values(fields).some(x=>!positive(x)))throw Error('CANDLE_FIELDS');
+            const b={time:t,end:t+M,...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,Number(v)]))};
+            if(b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close))throw Error('CANDLE_GEOMETRY');
+            if(rows.some(x=>x.time===t))throw Error('CANDLE_DUPLICATE');rows.push(b);
+           }
+           return rows.find(x=>x.end===end)||null;
+          }
+          export async function collectMinute(api,market,end,{now=Date.now,maxPages=4}={}){
+           if(!goodMarket(market)||!Number.isSafeInteger(end)||end%M||!Number.isInteger(maxPages)||maxPages<1||maxPages>12)throw Error('BAD_REQUEST');
+           const raw={candles:null,pages:[]},out={market,end,status:'UNKNOWN',reason:null,packet:null,raw,...safe};
+           const fresh=()=>{if(now()<end||now()>=end+M)throw Error('FUTURE_OR_STALE_SLOT');};
+           try{
+            fresh();raw.candles=await api('v1/candles/minutes/1',{market,to:kst(end),count:3});fresh();
+            const b=decodeMinute(raw.candles,market,end);if(!b)throw Error('EXACT_MINUTE_MISSING');b.observedAt=now();
+            let cursor,stop='PAGE_LIMIT';const ticks=[],prev=new Set(),cursors=new Set();let verified=null;
+            for(let i=0;i<maxPages;i++){
+             fresh();const page=await api('v1/trades/ticks',{market,count:500,...(cursor?{cursor}:{})});raw.pages.push(page);fresh();
+             if(!Array.isArray(page)||page.length>500)throw Error('TRADE_RESPONSE');
+             if(!page.length){stop='EMPTY_PAGE';break;}
+             const norm=page.map(t=>normalizeTick(t,market));
+             if(norm.some(t=>t.ts>now()))throw Error('FUTURE_TRADE');
+             if(norm.some((t,j)=>j&&t.ts>norm[j-1].ts))throw Error('TRADE_TIME_ORDER');
+             // Do not deduplicate within a page by ID. Preserve multiplicity. Cross-page overlap is uncertain.
+             if(norm.some(t=>prev.has(t.id))){stop='CROSS_PAGE_OVERLAP';break;}
+             for(const t of norm)prev.add(t.id);ticks.push(...page);
+             const r=reconcileTape([b],ticks,market);
+             if(r.status==='VERIFIED'){verified=r;stop='RECONCILED';break;}
+             if(norm.at(-1).ts<end-M||page.length<500){stop='INCOMPLETE_TAPE';break;}
+             cursor=norm.at(-1).id;if(cursors.has(cursor)){stop='CURSOR_REPEAT';break;}cursors.add(cursor);
+            }
+            fresh();const receivedAt=now();
+            const tape=verified?{complete:true,symbol:market,start:end-M,end,observedAt:receivedAt,buyTurnover:verified.buyTurnover,sellTurnover:verified.sellTurnover,trades:verified.trades}:null;
+            out.packet={symbol:market,end,receivedAt,bar:b,tape};out.status=verified?'RAW_RECONCILED':'BAR_ONLY';out.reason=stop;out.tapeAudit=verified;return out;
+           }catch(e){out.reason=e.message;return out;}
+          }
+          // Node 22 JSON reviver source is the exact original JSON token. Never stringify an
+          // already-rounded Number to recover an ID. Fail closed if source is unavailable.
+          export function parsePublicJson(text){
+           return JSON.parse(text,(key,value,context)=>{
+            if(key!=='sequential_id')return value;
+            if(typeof value==='string'&&/^\d+$/.test(value))return value;
+            if(typeof value==='number'&&typeof context?.source==='string'&&/^\d+$/.test(context.source))return context.source;
+            throw Error('TRADE_ID_RAW_TOKEN_INVALID_OR_UNAVAILABLE');
+           });
+          }
+          export function publicApi({timeout=4500,pause=150,onResponse=()=>{}}={}){
+           let last=0;return async(path,params)=>{
+            if(!['v1/candles/minutes/1','v1/trades/ticks','v1/market/all'].includes(path))throw Error('ENDPOINT_DENIED');
+            await new Promise(r=>setTimeout(r,Math.max(0,pause-(Date.now()-last))));last=Date.now();
+            const u=new URL('https://api.bithumb.com/'+path);u.search=new URLSearchParams(params).toString();
+            const res=await fetch(u,{signal:AbortSignal.timeout(timeout),redirect:'error',headers:{accept:'application/json'}});
+            const text=await res.text();onResponse({path,params:{...params},receivedAt:Date.now(),status:res.status,body:text});
+            if(!res.ok)throw Error('HTTP_'+res.status);return parsePublicJson(text);
+           };
+          }
+          async function main(){
+           const dest=process.argv[2],planPath=process.argv[3];if(!dest)throw Error('usage: node minute-collector-v117.mjs NEW_DIR [LIVE_MINUTE_PLAN.json]');
+           await mkdir(dest);const rawHttp=[];const api=publicApi({onResponse:r=>rawHttp.push(r)});const startedAt=Date.now();const end=Math.floor(startedAt/M)*M;
+           const report={mode:planPath?'LIVE_PLAN_SINGLE_SLOT':'PUBLIC_API_PILOT_ONLY',startedAt,end,...safe,connection:'UNKNOWN',rows:[],packets:[]};
+           try{const markets=await api('v1/market/all',{isDetails:'true'});if(!Array.isArray(markets)||!markets.some(x=>x.market==='KRW-BTC'))throw Error('MARKET_LIST_UNVERIFIED');report.connection='MARKET_LIST_OK';report.marketCount=markets.filter(x=>goodMarket(x.market)).length;report.marketList=markets;
+            let symbols=['KRW-BTC','KRW-ETH','KRW-SOL'];
+            if(planPath){const plan=JSON.parse(await readFile(planPath,'utf8'));if(Object.keys(safe).some(k=>plan[k]!==false)||plan.status!=='PLANNED_OFFLINE'||end<plan.firstMinuteEnd||end>plan.lastMinuteEnd||!Array.isArray(plan.watch))throw Error('PLAN_NOT_CURRENT_OR_UNSAFE');symbols=plan.watch.map(x=>x.symbol);if(symbols.length!==new Set(symbols).size)throw Error('DUPLICATE_WATCH');}
+            report.expectedSymbols=symbols.length;for(const symbol of symbols){const market=symbol;if(!markets.some(x=>x.market===market)){report.rows.push({market,status:'UNKNOWN',reason:'NOT_IN_MARKET_LIST'});continue;}const row=await collectMinute(api,market,end);report.rows.push(row);if(row.packet)report.packets.push(row.packet);if(row.reason==='HTTP_429'||row.reason==='HTTP_418')break;}
+           }catch(e){report.error=e.message;report.cause=e.cause?.code??null;}
+           report.finishedAt=Date.now();report.rawReconciled=report.rows.filter(r=>r.status==='RAW_RECONCILED').length;report.actualScheduler=false;report.adapterVersion="V117";report.rawHttpResponses=rawHttp.length;
+           await writeFile(dest+'/raw-http.json',JSON.stringify(rawHttp,null,2));await writeFile(dest+'/report.json',JSON.stringify(report,null,2));await writeFile(dest+'/packets.json',JSON.stringify(report.packets));console.log(JSON.stringify({connection:report.connection,rawReconciled:report.rawReconciled,rows:report.rows.length,details:report.rows.map(r=>({market:r.market,status:r.status,reason:r.reason})),error:report.error,cause:report.cause}));
+           if(report.connection!=='MARKET_LIST_OK'||!report.expectedSymbols||report.rawReconciled!==report.expectedSymbols)process.exitCode=2;
+          }
+          if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();
+          DARK_V117_SOURCE_0
+          echo '82a72ad199c7010a288ccfbe1b66931db710dbe0916295411dc78d59592ff9c9  scanner/server/minute-collector-v117.mjs' | sha256sum -c -
+          cat > scanner/tests/test-v117-minute-collector.mjs <<'DARK_V117_SOURCE_1'
+          import assert from 'node:assert/strict';
+          import {collectMinute,decodeMinute,publicApi,parsePublicJson} from '../server/minute-collector-v117.mjs';
+          const end=Date.parse('2026-12-08T11:00:00Z'), market='KRW-BTC', now=()=>end+5000;
+          const candle={market,unit:1,candle_date_time_utc:'2026-12-08T10:59:00',opening_price:100,high_price:101,low_price:100,trade_price:101,candle_acc_trade_volume:3,candle_acc_trade_price:302};
+          const tick=(id,t,p,q,side)=>({market,sequential_id:id,timestamp:t,trade_price:p,trade_volume:q,ask_bid:side});
+          const ticks=[tick('2',end-100,101,2,'BID'),tick('1',end-50000,100,1,'ASK')];
+          const api=(candles=[candle],trades=ticks)=>async path=>path.includes('candles')?candles:trades;
+          let n=0;function pass(s){n++;console.log('PASS '+s)}
+          let r=await collectMinute(api(),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.packet.tape.buyTurnover,202);assert.equal(r.packet.symbol,market);assert.equal(r.ordersEnabled,false);pass('exact bar and raw side reconciliation');
+          r=await collectMinute(api([candle],ticks.slice(0,1)),market,end,{now});assert.equal(r.status,'BAR_ONLY');assert.equal(r.packet.tape,null);pass('incomplete tape not converted to buy flow');
+          r=await collectMinute(api([]),market,end,{now});assert.equal(r.reason,'EXACT_MINUTE_MISSING');assert.equal(r.packet,null);pass('missing candle not synthesized');
+          r=await collectMinute(api([{...candle,candle_date_time_utc:'2026-12-08T11:00:00'}]),market,end,{now});assert.equal(r.reason,'CANDLE_TIME');pass('future candle rejected');
+          r=await collectMinute(api([candle,candle]),market,end,{now});assert.equal(r.reason,'CANDLE_DUPLICATE');pass('duplicate candle rejected');
+          r=await collectMinute(api([{...candle,market:'KRW-ETH'}]),market,end,{now});assert.equal(r.reason,'CANDLE_MARKET_OR_UNIT');pass('wrong symbol rejected');
+          r=await collectMinute(api([candle],[{...ticks[0],ask_bid:'UNKNOWN'},ticks[1]]),market,end,{now});assert.equal(r.status,'UNKNOWN');pass('unknown side rejected');
+          r=await collectMinute(api([candle],[{...ticks[0],timestamp:end+6000},ticks[1]]),market,end,{now});assert.equal(r.reason,'FUTURE_TRADE');pass('future trade rejected');
+          r=await collectMinute(api(),market,end,{now:()=>end+60000});assert.equal(r.reason,'FUTURE_OR_STALE_SLOT');pass('stale minute rejected');
+          r=await collectMinute(api(),market,end,{now:()=>end-1});assert.equal(r.reason,'FUTURE_OR_STALE_SLOT');pass('unclosed minute rejected');
+          r=await collectMinute(async()=>{throw Error('HTTP_429')},market,end,{now});assert.equal(r.reason,'HTTP_429');assert.equal(r.packet,null);pass('rate limit fails closed');
+          r=await collectMinute(api([candle],[ticks[0],{...ticks[1],sequential_id:'2'}]),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.tapeAudit.duplicates,1);pass('same ID multiplicity preserved per V84');
+          const p=Array.from({length:500},(_,i)=>tick(String(i+10),end+1000,100,1,'BID'));let calls=0;
+          r=await collectMinute(async path=>path.includes('candles')?[candle]:++calls===1?p:[p[499]],market,end,{now});assert.equal(r.reason,'CROSS_PAGE_OVERLAP');assert.equal(r.packet.tape,null);pass('cross-page overlap stays unknown');
+          await assert.rejects(publicApi()('v1/orders',{}),/ENDPOINT_DENIED/);pass('private/order endpoint denied');
+          console.log('V117 BASE TESTS '+n);
+          // The new packet is accepted by the unchanged common V114 observation adapter.
+          const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
+          const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');
+          const dir=mkdtempSync(join(tmpdir(),'dark-v116-'));
+          try{
+           const real=await collectMinute(api(),market,end,{now});
+           const plan={status:'PLANNED_OFFLINE',firstMinuteEnd:end,lastMinuteEnd:end,watch:[{symbol:market,support:99,resistance:100.5}],ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false};
+           writeFileSync(join(dir,'plan.json'),JSON.stringify(plan));writeFileSync(join(dir,'packets.json'),JSON.stringify([real.packet]));
+           const x=spawnSync('python3',[new URL('../server/wave-watch-v114.py',import.meta.url).pathname,join(dir,'plan.json'),join(dir,'packets.json'),join(dir,'out.json')],{encoding:'utf8'});assert.equal(x.status,0,x.stderr);
+           const o=JSON.parse(readFileSync(join(dir,'out.json'),'utf8'));assert.equal(o.observedSlots,1);assert.equal(o.rows[0].side,'BUY');assert.equal(o.rows[0].flow,'RECONCILED_INPUT_SUMMARY');assert.equal(o.rows[0].rawTapeVerified,false);assert.equal(o.rows[0].ordersEnabled,false);pass('same packet accepted by unchanged V114 common observation adapter');
+          }finally{rmSync(dir,{recursive:true,force:true});}
+          console.log('V117 BASE TOTAL '+n);
+
+          // Exact lexical ID, including values beyond MAX_SAFE_INTEGER that Number aliases.
+          const a='17967316172960000', b='17967316172960001';
+          const lex=`[{"sequential_id":${a}},{"sequential_id":${b}},{"sequential_id":"${b}","trade_price":101}]`;
+          assert.equal(JSON.parse(lex)[0].sequential_id,JSON.parse(lex)[1].sequential_id);
+          assert.deepEqual(parsePublicJson(lex).map(x=>x.sequential_id),[a,b,b]);
+          assert.equal(parsePublicJson(lex)[2].trade_price,101);pass('large adjacent ID tokens preserved distinctly');
+          assert.equal(parsePublicJson('{"sequential_id":0}').sequential_id,'0');pass('safe integer and string IDs normalized without rounding');
+          for(const bad of ['null','true','1e18','1.5','-1','"x"','{}'])assert.throws(()=>parsePublicJson(`{"sequential_id":${bad}}`),/TRADE_ID_RAW_TOKEN/);pass('malformed ID tokens fail closed');
+          const rawTicks=`[{"market":"${market}","sequential_id":${a},"timestamp":${end-100},"trade_price":101,"trade_volume":2,"ask_bid":"BID"},{"market":"${market}","sequential_id":${b},"timestamp":${end-50000},"trade_price":100,"trade_volume":1,"ask_bid":"ASK"}]`;
+          r=await collectMinute(api([candle],JSON.parse(rawTicks)),market,end,{now});assert.equal(r.status,'UNKNOWN');assert.match(r.reason,/정밀도/);pass('old rounded numeric input still refused');
+          r=await collectMinute(api([candle],parsePublicJson(rawTicks)),market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(r.tapeAudit.duplicates,0);assert.equal(r.packet.tape.buyTurnover,202);pass('exact token parser integrates with unchanged V84 reconciliation');
+          let saved=[],urls=[];const oldFetch=globalThis.fetch;
+          try{
+           // First page is after target minute, second page contains target. Cursor must retain all digits.
+           const page1='['+Array.from({length:500},(_,i)=>`{"market":"${market}","sequential_id":${(17967316200000000n+BigInt(500-i)).toString()},"timestamp":${end+1000},"trade_price":100,"trade_volume":1,"ask_bid":"BID"}`).join(',')+']';
+           globalThis.fetch=async u=>{urls.push(String(u));const url=new URL(u);const payload=url.pathname.includes('candles')?JSON.stringify([candle]):url.searchParams.has('cursor')?rawTicks:page1;return new Response(payload,{status:200});};
+           const adapter=publicApi({pause:0,onResponse:x=>saved.push(x)});
+           r=await collectMinute(adapter,market,end,{now});assert.equal(r.status,'RAW_RECONCILED');assert.equal(new URL(urls[2]).searchParams.get('cursor'),'17967316200000001');pass('REST cursor preserves exact large ID across pages');
+           assert.equal(saved.length,3);assert.equal(saved[1].body,page1);assert.equal(saved[2].body,rawTicks);pass('original HTTP text preserved before parsing');
+           globalThis.fetch=async()=>new Response('{"sequential_id":1e18}',{status:200});
+           await assert.rejects(adapter('v1/trades/ticks',{market}),/TRADE_ID_RAW_TOKEN/);assert.equal(saved.at(-1).body,'{"sequential_id":1e18}');pass('malformed original response retained for audit');
+           globalThis.fetch=async()=>new Response('rate limited',{status:429});await assert.rejects(adapter('v1/trades/ticks',{market}),/HTTP_429/);assert.equal(saved.at(-1).status,429);pass('HTTP error raw response retained');
+          }finally{globalThis.fetch=oldFetch;}
+          console.log('V117 TOTAL '+n);
+          DARK_V117_SOURCE_1
+          echo 'd6d6eeff0928f8c4ec33cfbe8006d11cd8dbd8d078d90524859cf30d182d7eef  scanner/tests/test-v117-minute-collector.mjs' | sha256sum -c -
+      - name: Test pinned read-only adapters
+        shell: bash
+        run: |
+          node dark-r14/scanner/tests/test-v116-minute-collector.mjs
+          node dark-r14/scanner/tests/test-v117-minute-collector.mjs
+      - name: Install candidate pilot
+        shell: bash
+        run: |
+          set -eu
+          cat > candidate_pilot.py <<'DARK_V119_SOURCE'
+          """V119 bounded live-candidate collection. No entry, orders or alerts.
+          Use the exact V114 plan produced by the pinned common pipeline; no stale substitute.
+          """
+          import json, subprocess, time, sys, statistics, math, importlib.util, re, hashlib
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from decimal import Decimal as D
+          M=60000; Q=900000; OFFSET=4000; CAP=10
+          FLAGS=('ordersEnabled','alertsEnabled','entryOverride','gradeOverride','actualScheduler')
+          SAFE={k:False for k in FLAGS}
+          def ms():return time.time_ns()//1_000_000
+          def load(p):return json.loads(p.read_text())
+          def need(cond,reason):
+              if not cond:raise ValueError(reason)
+          def near(a,b):
+              a,b=D(str(a)),D(str(b));return abs(a-b)<=max(abs(a),abs(b),D('1e-12'))*D('1e-7')
+          def atomic(path,obj):
+              temp=path.with_suffix('.tmp');temp.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False));temp.replace(path)
+          def load_wave(path):
+              spec=importlib.util.spec_from_file_location('pinned_wave',path);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
+          
+          def prepare(source,report,obs,now):
+              t=source['analysisAsOf']; finish=source['finishedAt']; plan=report['minutePlan'];watch=plan['watch']
+              need(type(t)==int and t%Q==0 and type(finish)==int and t<=finish<=now<t+Q,'STALE_SCAN')
+              need(source['status'] in ('OK','PARTIAL') and source['metrics'].get('fullCoverage') is True,'SOURCE_COVERAGE_NOT_CONFIRMED')
+              need(report['asOf']==obs['asOf']==plan['asOf']==t and plan['sourceFinishedAt']==finish and plan['lastMinuteEnd']==t+Q and plan['status']=='PLANNED_OFFLINE','WRONG_PLAN')
+              need(report['mode']=='RESEARCH_ONLY' and obs['scope']=='SOURCE_REPORTED_FULL' and all(report.get(k) is False and obs.get(k) is False for k in ('ordersEnabled','alertsEnabled','entryOverride')) and all(plan.get(k) is False for k in FLAGS),'UNSAFE_PLAN')
+              need(report.get('gradeOverride') is False,'UNSAFE_GRADE')
+              rows=obs['rows']; ix={r['symbol']:r['candidate'] for r in rows}; syms={r['symbol'] for r in source['results']}
+              need(len(syms)==len(source['results'])==len(rows)==len(ix) and syms==set(ix) and source['total']==source['marketCount']==len(syms),'COVERAGE_MISMATCH')
+              need(len({w['symbol'] for w in watch})==len(watch) and {w['symbol'] for w in watch}=={s for s,c in ix.items() if c['watch'] is True},'WATCH_COVERAGE_MISMATCH')
+              for w in watch:
+                  s=w['symbol']; c=ix[s];need(re.fullmatch(r'KRW-[A-Z0-9][A-Z0-9._-]*',s) and w['stage']==c['stage'] and w['stage'] in ('BALANCED_WATCH','SENSITIVE_WATCH') and w['priority']==(1 if w['stage']=='BALANCED_WATCH' else 2),'WATCH_STAGE_MISMATCH')
+                  for k in ('support','resistance'):
+                      need(w[k] is None or type(w[k]) in (int,float) and math.isfinite(w[k]) and w[k]>0,'BAD_LEVEL')
+              # Only a capacity-test sample. Preserve the complete queue, reserve up to two
+              # sensitive-only names to test both lanes, then fill from balanced before sensitive.
+              b=sorted((w for w in watch if w['priority']==1),key=lambda w:w['symbol']);s=sorted((w for w in watch if w['priority']==2),key=lambda w:w['symbol'])
+              reserved=s[:2]; selected=b[:CAP-len(reserved)]+reserved
+              chosen={w['symbol'] for w in selected};selected+=(b+s and [w for w in b+s if w['symbol'] not in chosen][:CAP-len(selected)] or [])
+              selected.sort(key=lambda w:(w['priority'],w['symbol']));chosen={w['symbol'] for w in selected}
+              # First full minute starts strictly after planning; never use the already-running minute.
+              first=max(plan['firstMinuteEnd'],(now//M+2)*M);ends=list(range(first,t+Q+1,M))
+              need(bool(selected),'NO_CURRENT_CANDIDATES');need(bool(ends),'NO_FULL_MINUTE_LEFT')
+              return {**plan,'watch':selected,'firstMinuteEnd':first,'pilotScope':'LIVE_SCAN_CANDIDATE_CAPACITY_ONLY','planReadyAt':now,'allWatchCount':len(watch),'deferredWatch':[w for w in watch if w['symbol'] not in chosen],'plannedEnds':ends,'capacityTarget':CAP}
+          
+          # The V118 independent raw auditor is copied unchanged except for explicit symbol
+          # set and count, and an extra verification of the raw market-list response.
+          def audit_slot(path,end,symbols):
+              """Reject wrong slot/unsafe report; independently compare IDs and tape aggregates for each reported verified row."""
+              r=load(path/'report.json'); raw=load(path/'raw-http.json'); packets=load(path/'packets.json')
+              need(r['adapterVersion']=='V117' and all(r.get(k) is False for k in FLAGS),'UNSAFE_OR_WRONG_ADAPTER')
+              need(r['end']==end and end<=r['startedAt']<=r['finishedAt']<end+M,'WRONG_OR_LATE_SLOT')
+              need(r['rawHttpResponses']==len(raw),'RAW_COUNT_MISMATCH')
+              need(r['packets']==packets==[x['packet'] for x in r['rows'] if x.get('packet') is not None],'PACKETS_MISMATCH')
+              need(r['rawReconciled']==sum(x['status']=='RAW_RECONCILED' for x in r['rows']),'COUNT_MISMATCH')
+              need(len({x['market'] for x in r['rows']})==len(r['rows']) and all(x['market'] in symbols for x in r['rows']),'DUPLICATE_OR_EXTRA_MARKET')
+              if r['connection']=='MARKET_LIST_OK':
+                  listing=[x for x in raw if x['path']=='v1/market/all']
+                  need(len(listing)==1 and listing[0]['status']==200 and json.loads(listing[0]['body'])==r['marketList'],'MARKET_LIST_RAW_MISMATCH')
+              halt=any(x['status'] in (418,429) for x in raw) or r.get('error') in ('HTTP_418','HTTP_429') or any(x.get('reason') in ('HTTP_418','HTTP_429') for x in r['rows'])
+              by={x['market']:x for x in r['rows']}; out=[]
+              for market in symbols:
+                  row=by.get(market,{}); status=row.get('status','MISSING'); reason=row.get('reason') or r.get('error') or 'ROW_NOT_RETURNED'
+                  item={'market':market,'end':end,'status':status,'reason':reason,'delayMs':None,'idsChecked':0}
+                  if status=='RAW_RECONCILED':
+                      try:
+                          need(r['connection']=='MARKET_LIST_OK' and r['expectedSymbols']==len(symbols),'MARKET_LIST_UNVERIFIED')
+                          pkt=row['packet']; b=pkt['bar']; t=pkt['tape']; need(pkt['symbol']==market and pkt['end']==end and end<=pkt['receivedAt']<end+M and b['time']==end-M and b['end']==end and t['complete'] is True and t['symbol']==market and t['start']==end-M and t['end']==end,'PACKET_TIME_OR_MARKET')
+                          responses=[x for x in raw if x['params'].get('market')==market]
+                          candles=[x for x in responses if x['path']=='v1/candles/minutes/1']; pages=[x for x in responses if x['path']=='v1/trades/ticks']
+                          need(len(candles)==1 and len(pages)==len(row['raw']['pages']) and len(pages)>0 and all(x['status']==200 for x in responses),'RAW_RESPONSES_INCOMPLETE')
+                          need(json.loads(candles[0]['body'])==row['raw']['candles'],'CANDLE_RAW_MISMATCH')
+                          c=[x for x in json.loads(candles[0]['body'],parse_float=D) if int(datetime.fromisoformat(x['candle_date_time_utc']).replace(tzinfo=timezone.utc).timestamp()*1000)==end-M]
+                          need(len(c)==1 and c[0]['market']==market and c[0]['unit']==1 and all(near(c[0][a],b[k]) for a,k in [('opening_price','open'),('high_price','high'),('low_price','low'),('trade_price','close'),('candle_acc_trade_volume','volume'),('candle_acc_trade_price','turnover')]),'CANDLE_PACKET_MISMATCH')
+                          target=[]; seen=set(); count=0
+                          for res,stored in zip(pages,row['raw']['pages']):
+                              actual=json.loads(res['body'],parse_float=D); ids=[str(x['sequential_id']) for x in actual]
+                              need(ids==[x['sequential_id'] for x in stored] and all(isinstance(x['sequential_id'],str) for x in stored) and all(i.isascii() and i.isdigit() for i in ids),'ID_RAW_MISMATCH')
+                              need(not seen.intersection(ids),'CROSS_PAGE_OVERLAP'); seen.update(ids); count+=len(ids)
+                              need(all(x['market']==market and x['ask_bid'] in ('ASK','BID') for x in actual),'RAW_TRADE_INVALID')
+                              target.extend(x for x in actual if end-M<=x['timestamp']<end)
+                          need(bool(target),'EMPTY_TARGET_TAPE')
+                          buy=sum(D(x['trade_price'])*D(x['trade_volume']) for x in target if x['ask_bid']=='BID'); sell=sum(D(x['trade_price'])*D(x['trade_volume']) for x in target if x['ask_bid']=='ASK'); vol=sum(D(x['trade_volume']) for x in target)
+                          need(all((near(vol,b['volume']),near(buy+sell,b['turnover']),near(min(x['trade_price'] for x in target),b['low']),near(max(x['trade_price'] for x in target),b['high']),near(buy,t['buyTurnover']),near(sell,t['sellTurnover']),len(target)==t['trades'])),'RAW_TAPE_MISMATCH')
+                          item.update(reason='RAW_RECONCILED_AND_REAUDITED',delayMs=pkt['receivedAt']-end,idsChecked=count)
+                      except (ValueError,KeyError,TypeError,ArithmeticError) as e: item.update(status='AUDIT_FAILED',reason=str(e))
+                  out.append(item)
+              return out,halt
+          
+          def missing(symbols,end,reason):return [dict(market=m,end=end,status='MISSING',reason=reason,delayMs=None,idsChecked=0) for m in symbols]
+          def run(out,collector,plan,wave,clock=ms,sleep=time.sleep,execute=None):
+              out.mkdir(parents=True,exist_ok=False);atomic(out/'plan.json',plan);symbols=tuple(w['symbol'] for w in plan['watch']);ends=plan['plannedEnds'];rows=[];events=[];seen=set();halted=False
+              expected=len(symbols)*len(ends)
+              def checkpoint():
+                  ok=[r for r in rows if r['status']=='RAW_RECONCILED']; delays=[r['delayMs'] for r in ok];n=len(ok)
+                  s={'mode':'V119_BOUNDED_LIVE_CANDIDATE_PILOT','adapter':'V117','asOf':plan['asOf'],'capacityTarget':CAP,'selected':list(symbols),'allWatchCount':plan['allWatchCount'],'deferredCount':len(plan['deferredWatch']),'plannedEnds':ends,'expectedSlots':expected,'recordedSlots':len(rows),'verifiedSlots':n,'unverifiedOrMissing':len(rows)-n,'notYetRecorded':expected-len(rows),'observationRows':len(events),'medianDelayMs':statistics.median(delays) if delays else None,'maxDelayMs':max(delays,default=None),'idsChecked':sum(r['idsChecked'] for r in ok),'passedSelectedScope':n==expected and expected>0 and len(events)==expected,'passedTenCandidateTarget':n==expected and expected>0 and len(events)==expected and len(symbols)==CAP,'rateLimitStopped':halted,'productionScheduler':False,**SAFE,'rows':rows}
+                  atomic(out/'observations.json',events);atomic(out/'summary.json',s);return s
+              checkpoint()
+              def live(path,end,budget):
+                  with (out/f'{end}.log').open('w') as log:return subprocess.run(['node',str(collector),str(path),str((out/'plan.json').resolve())],stdout=log,stderr=subprocess.STDOUT,timeout=budget,check=False).returncode
+              execute=execute or live
+              for end in ends:
+                  if halted:rows.extend(missing(symbols,end,'RATE_LIMIT_STOPPED'));checkpoint();continue
+                  while clock()<end+OFFSET:sleep(min(1,(end+OFFSET-clock())/1000))
+                  now=clock();path=out/str(end);checked=None
+                  if now>=end+M-1000:rows.extend(missing(symbols,end,'MISSED_SCHEDULE'));checkpoint();continue
+                  try:
+                      code=execute(path,end,(end+M-1000-now)/1000);r=load(path/'report.json');need(r.get('mode')=='LIVE_PLAN_SINGLE_SLOT','NOT_LIVE_PLAN_MODE')
+                      checked,halted=audit_slot(path,end,symbols)
+                      if code!=0 and all(x['status']=='RAW_RECONCILED' for x in checked):checked=missing(symbols,end,'COLLECTOR_EXIT_'+str(code))
+                      packets={p['symbol']:p for p in load(path/'packets.json')}
+                      for item in checked:
+                          if item['status']!='RAW_RECONCILED':continue
+                          try:
+                              o=wave.evaluate_minute(plan,packets[item['market']],seen)
+                              need(o['status']=='OBSERVATION_ONLY' and o['flow']=='RECONCILED_INPUT_SUMMARY' and all(o.get(k) is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride')),'WATCH_ADAPTER_REJECTED')
+                              events.append({'rawAudit':'PASSED','observation':o})
+                          except Exception as e:item.update(status='AUDIT_FAILED',reason='WATCH_ADAPTER:'+str(e))
+                      rows.extend(checked)
+                  except subprocess.TimeoutExpired:
+                      rows.extend(missing(symbols,end,'COLLECTOR_TIMEOUT'));halted=True # unknown rate-limit state after killed process
+                  except Exception as e:
+                      rows.extend(missing(symbols,end,'COLLECTOR_OR_AUDIT_ERROR:'+str(e)))
+                      try:halted=any(x['status'] in (418,429) for x in load(path/'raw-http.json'))
+                      except Exception:halted=True
+                  s=checkpoint();print(json.dumps({'end':end,'verifiedSoFar':s['verifiedSlots'],'recorded':s['recordedSlots'],'halted':halted}),flush=True)
+              return checkpoint()
+          
+          def main():
+              source_dir,reports_dir,out,collector,wavefile=map(Path,sys.argv[1:]);out=out.resolve();wave=load_wave(wavefile)
+              source=load(source_dir/'latest.json');report=load(reports_dir/'wave-watch-v114-shadow.json');obs=load(reports_dir/'sync-v111-shadow.json')
+              try:plan=prepare(source,report,obs,ms())
+              except Exception as e:
+                  out.mkdir(parents=True,exist_ok=False);atomic(out/'summary.json',{'mode':'V119_BLOCKED','reason':str(e),'verifiedSlots':0,'passedTenCandidateTarget':False,**SAFE});raise
+              s=run(out,collector.resolve(),plan,wave);print(json.dumps({k:v for k,v in s.items() if k!='rows'}));sys.exit(0 if s['passedTenCandidateTarget'] else 2)
+          if __name__=='__main__':main()
+          DARK_V119_SOURCE
+          echo '29783fc79c0048851ad308b918000166d721902397d82c9f9b8e1a15ebcd4b69  candidate_pilot.py' | sha256sum -c -
+          python3 -m py_compile candidate_pilot.py
+          mkdir -p pilot-evidence
+          sha256sum DARK-SYNC-r14-API-PILOT.zip candidate_pilot.py dark-r14/scanner/server/minute-collector-v117.mjs > pilot-evidence/executed-inputs.sha256
+      - name: Install and test V120 read-only 5m collector
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > candidate_5m_v120.py <<'DARK_V120_PY'
+          import json,time,urllib.request,urllib.parse,urllib.error
+          from pathlib import Path
+          from datetime import datetime,timezone,timedelta
+          from decimal import Decimal as D
+          from collections import Counter
+          M=60000; Q=15*M; KST=timezone(timedelta(hours=9))
+          halt=False
+          def ms():return time.time_ns()//1000000
+          def near(a,b):return abs(a-b)<=max(abs(a),abs(b),D('1e-12'))*D('1e-7')
+          def classify(c,ticks,start,end,covered):
+              hit=[x for x in ticks if start<=x['timestamp']<end]
+              if c is None:
+                  if hit:return 'TRADE_WITHOUT_CANDLE',None
+                  if covered and ticks and min(x['timestamp'] for x in ticks)<=start and max(x['timestamp'] for x in ticks)>=end:return 'NO_TRADE_BRACKETED',None
+                  return 'NO_CANDLE_UNCONFIRMED',None
+              if not hit:return 'CANDLE_TAPE_INCOMPLETE',None
+              volume=sum(D(x['trade_volume']) for x in hit)
+              buy=sum(D(x['trade_price'])*D(x['trade_volume']) for x in hit if x['ask_bid']=='BID')
+              sell=sum(D(x['trade_price'])*D(x['trade_volume']) for x in hit if x['ask_bid']=='ASK')
+              prices=[D(x['trade_price']) for x in hit]
+              first=min(x['timestamp'] for x in hit);last=max(x['timestamp'] for x in hit)
+              checks=[near(volume,D(c['candle_acc_trade_volume'])),near(buy+sell,D(c['candle_acc_trade_price'])),near(min(prices),D(c['low_price'])),near(max(prices),D(c['high_price'])),any(near(D(x['trade_price']),D(c['opening_price'])) for x in hit if x['timestamp']==first),any(near(D(x['trade_price']),D(c['trade_price'])) for x in hit if x['timestamp']==last)]
+              if all(checks):return 'RECONCILED',{'buyTurnover':str(buy),'sellTurnover':str(sell),'tradeCount':len(hit)}
+              return 'CANDLE_TAPE_MISMATCH',None
+          def selftest():
+              c={'candle_acc_trade_volume':D(2),'candle_acc_trade_price':D(201),'low_price':100,'high_price':101,'opening_price':100,'trade_price':101}
+              t=[{'timestamp':10,'trade_price':100,'trade_volume':1,'ask_bid':'ASK'},{'timestamp':20,'trade_price':101,'trade_volume':1,'ask_bid':'BID'}]
+              assert classify(c,t,0,30,False)[0]=='RECONCILED'
+              assert classify(c,t[:1],0,30,False)[0]=='CANDLE_TAPE_MISMATCH'
+              assert classify(None,t,0,30,False)[0]=='TRADE_WITHOUT_CANDLE'
+              assert classify(None,t,11,19,True)[0]=='NO_TRADE_BRACKETED'
+              assert classify(None,t,11,19,False)[0]=='NO_CANDLE_UNCONFIRMED'
+          selftest()
+          def request(path,params,folder,tag,deadline):
+              global halt
+              if path not in ('v1/candles/minutes/5','v1/trades/ticks'):raise ValueError('ENDPOINT_DENIED')
+              if halt:raise ValueError('RATE_LIMIT_STOPPED')
+              if ms()>deadline-1000:raise ValueError('SLOT_BUDGET')
+              time.sleep(.3)
+              req=urllib.request.Request('https://api.bithumb.com/'+path+'?'+urllib.parse.urlencode(params),headers={'Accept':'application/json','User-Agent':'Dark-readonly-interval-pilot/1'})
+              try:
+                  with urllib.request.urlopen(req,timeout=min(5,max(.5,(deadline-ms())/1000))) as res:body=res.read();status=res.status
+              except urllib.error.HTTPError as e:body=e.read();status=e.code
+              (folder/(tag+'.json')).write_bytes(body)
+              (folder/(tag+'.meta.json')).write_text(json.dumps({'params':params,'status':status,'receivedAt':ms()}))
+              if status in (418,429):halt=True
+              if status!=200:raise ValueError('HTTP_'+str(status))
+              if ms()>=deadline:raise ValueError('SLOT_BUDGET')
+              data=json.loads(body,parse_float=D)
+              if not isinstance(data,list):raise ValueError('BAD_RESPONSE')
+              return data
+          def candle(m,k,end,folder,deadline):
+              to=datetime.fromtimestamp(end/1000,KST).strftime('%Y-%m-%dT%H:%M:%S')
+              d=request('v1/candles/minutes/'+str(k),{'market':m,'count':3,'to':to},folder,'candle-'+str(k),deadline)
+              hits=[];seen=set()
+              if len(d)>3:raise ValueError('BAD_CANDLE_COUNT')
+              for c in d:
+                  t=int(datetime.fromisoformat(c['candle_date_time_utc']).replace(tzinfo=timezone.utc).timestamp()*1000)
+                  if c['market']!=m or c['unit']!=k or t%(k*M) or t>=end or t in seen:raise ValueError('BAD_CANDLE')
+                  seen.add(t)
+                  if any(D(c[f])<=0 for f in ('opening_price','high_price','low_price','trade_price','candle_acc_trade_volume','candle_acc_trade_price')):raise ValueError('BAD_CANDLE_FIELDS')
+                  if t==end-k*M:hits.append(c)
+              return hits[0] if hits else None
+          def tape(m,start,folder,deadline):
+              ticks=[];seen=set();cursor=None;covered=False
+              for i in range(4):
+                  p={'market':m,'count':500}
+                  if cursor is not None:p['cursor']=cursor
+                  d=request('v1/trades/ticks',p,folder,'ticks-'+str(i),deadline)
+                  if len(d)>500:raise ValueError('BAD_TAPE_COUNT')
+                  if not d:break
+                  times=[];ids=[]
+                  for x in d:
+                      ts=x['timestamp'];tid=str(x['sequential_id'])
+                      if x['market']!=m or type(ts)!=int or ts>ms() or not tid.isascii() or not tid.isdigit() or x['ask_bid'] not in ('ASK','BID') or D(x['trade_price'])<=0 or D(x['trade_volume'])<=0:raise ValueError('BAD_TRADE')
+                      times.append(ts);ids.append(tid)
+                  if any(a<b for a,b in zip(times,times[1:])) or seen.intersection(ids) or (ticks and times[0]>ticks[-1]['timestamp']):raise ValueError('PAGE_ORDER_OR_OVERLAP')
+                  ticks.extend(d);seen.update(ids)
+                  if times[-1]<=start:covered=True;break
+                  if len(d)<500:break
+                  if cursor==ids[-1]:raise ValueError('CURSOR_REPEAT')
+                  cursor=ids[-1]
+              return ticks,covered
+          
+          # V120: approved r2 5m observation only. V119 candidate selection stays unchanged.
+          import sys, math
+          import candidate_pilot as original
+          STEP=5*M
+          SAFE=dict(ordersEnabled=False,alertsEnabled=False,entryOverride=False,gradeOverride=False,productionScheduler=False,actualScheduler=False)
+          def need(ok,reason):
+              if not ok:raise ValueError(reason)
+          def ends_for(now,asof):
+              first=(now//STEP+2)*STEP
+              return list(range(first,asof+Q+1,STEP))
+          def observe(c,w):
+              if c is None:return None
+              lo,hi,close=(D(c[k]) for k in ('low_price','high_price','trade_price'))
+              s=w.get('support');r=w.get('resistance')
+              return {'support':s,'resistance':r,'supportTouched':None if s is None else lo<=D(str(s))<=hi,'closeBelowSupport':None if s is None else close<D(str(s)),'resistanceTouched':None if r is None else lo<=D(str(r))<=hi,'closeAboveResistance':None if r is None else close>D(str(r)),'close':str(close),'turnover':str(c['candle_acc_trade_price']),'mode':'OBSERVATION_ONLY'}
+          def gap_evidence(ticks,start,end,covered):
+              # A positive trade is evidence even without complete range coverage.
+              # No-trade requires a validated page chain bracketing both bounds.
+              return classify(None,ticks,start,end,covered)[0]
+          def update_prior(rows,market,ticks,covered,observed,ref):
+              if not ticks:return
+              oldest=min(x['timestamp'] for x in ticks)
+              for row in rows:
+                  if row['market']!=market or row['initialStatus']!='NO_CANDLE_UNCONFIRMED' or row['finalStatus']!='NO_CANDLE_UNCONFIRMED':continue
+                  if observed<=row['initialObservedAt']:continue
+                  st=gap_evidence(ticks,row['start'],row['end'],covered or oldest<=row['start'])
+                  if st in ('NO_TRADE_BRACKETED','TRADE_WITHOUT_CANDLE'):
+                      row.update(finalStatus=st,finalObservedAt=observed,posthocEvidence=ref)
+          def make_row(m,end,st,at,error=None,flow=None,obs=None):
+              return dict(market=m,start=end-STEP,end=end,minutes=5,initialStatus=st,finalStatus=st,initialObservedAt=at,finalObservedAt=at,posthocEvidence=None,error=error,flow=flow,observation=obs)
+          # V120.1: a quiet market need not produce a later trade to corroborate a gap.
+          # Two independently requested latest pages and a fresh exact-window candle check
+          # support absence under the documented REST contract, not absolute exchange completeness.
+          def latest_page(folder,m,end):
+              p=folder/'ticks-0.json';meta=original.load(folder/'ticks-0.meta.json')
+              if meta['status']!=200 or meta['params']!={'market':m,'count':500} or meta['receivedAt']<end:return None
+              data=json.loads(p.read_text(),parse_float=D)
+              if not isinstance(data,list) or not data or len(data)>500:return None
+              ts=[x['timestamp'] for x in data]
+              if any(type(t)!=int or t>meta['receivedAt'] for t in ts) or any(a<b for a,b in zip(ts,ts[1:])):return None
+              if any(x['market']!=m or x['ask_bid'] not in ('ASK','BID') or D(x['trade_price'])<=0 or D(x['trade_volume'])<=0 or not str(x['sequential_id']).isascii() or not str(x['sequential_id']).isdigit() for x in data):return None
+              return data,meta['receivedAt']
+          def quiet_supported(first,second,start,end,candle_absent):
+              if not candle_absent or first is None or second is None:return False
+              a,ta=first;b,tb=second
+              if not a or not b or not(end<=ta<tb):return False
+              return max(x['timestamp'] for x in a)<start and max(x['timestamp'] for x in b)<start and a[0]==b[0]
+          def final_gap_audit(out,rows,save):
+              # Group pending gaps by market. Reuse one recent trade query for all of its gaps.
+              pending={m:[r for r in rows if r['market']==m and r['finalStatus']=='NO_CANDLE_UNCONFIRMED'] for m in sorted({r['market'] for r in rows if r['finalStatus']=='NO_CANDLE_UNCONFIRMED'})}
+              deadline=ms()+120000
+              for m,group in pending.items():
+                  if halt or ms()>=deadline:break
+                  folder=out/'final-gap-audit'/m;folder.mkdir(parents=True,exist_ok=False)
+                  try:
+                      ticks,covered=tape(m,min(r['start'] for r in group),folder,deadline)
+                      second=latest_page(folder,m,max(r['end'] for r in group))
+                  except Exception as e:
+                      original.atomic(folder/'error.json',{'reason':str(e)});continue
+                  for r in group:
+                      try:
+                          initial=out/str(r['end'])/m
+                          first=latest_page(initial,m,r['end'])
+                          check=folder/str(r['end']);check.mkdir()
+                          c=candle(m,5,r['end'],check,deadline)
+                          at=ms();st=gap_evidence(ticks,r['start'],r['end'],covered or bool(ticks and min(x['timestamp'] for x in ticks)<=r['start']))
+                          # A newly visible official candle is a discrepancy, not a normal gap.
+                          if c is not None:
+                              st='LATE_CANDLE_FOUND'
+                          elif st=='NO_CANDLE_UNCONFIRMED' and quiet_supported(first,second,r['start'],r['end'],True):
+                              st='NO_TRADE_LATEST_CORROBORATED'
+                          if st!='NO_CANDLE_UNCONFIRMED':
+                              r.update(finalStatus=st,finalObservedAt=at,posthocEvidence=str(folder.relative_to(out)),gapRecheckCandle=str(check.relative_to(out)))
+                      except Exception as e:
+                          r['gapRecheckError']=str(e)
+                      save()
+          def selftest_v120():
+              base=15*M
+              assert ends_for(base+1*M,base)==[base+10*M,base+15*M]
+              assert ends_for(base+6*M,base)==[base+15*M]
+              assert ends_for(base+10*M,base)==[]
+              assert ends_for(base+5*M,base)==[base+15*M]
+              a=make_row('KRW-X',base+STEP,'NO_CANDLE_UNCONFIRMED',base+STEP+100)
+              b=make_row('KRW-Y',base+STEP,'NO_CANDLE_UNCONFIRMED',base+STEP+100)
+              p=[{'timestamp':base-1},{'timestamp':base+STEP+1}]
+              update_prior([a,b],'KRW-X',p,True,base+STEP+100,'same')
+              assert a['finalStatus']=='NO_CANDLE_UNCONFIRMED'
+              update_prior([a,b],'KRW-X',p,True,base+STEP+200,'later')
+              assert a['initialStatus']=='NO_CANDLE_UNCONFIRMED' and a['finalStatus']=='NO_TRADE_BRACKETED' and a['flow'] is None and b['finalStatus']=='NO_CANDLE_UNCONFIRMED'
+              update_prior([a],'KRW-X',[{'timestamp':base+1}],False,base+STEP+300,'do-not-repeat')
+              assert a['posthocEvidence']=='later'
+              update_prior([b],'KRW-Y',[{'timestamp':base+1}],False,base+STEP+300,'trade')
+              assert b['finalStatus']=='TRADE_WITHOUT_CANDLE'
+              c=make_row('KRW-X',base+STEP,'UNKNOWN',base+STEP+100)
+              update_prior([c],'KRW-X',p,True,base+STEP+200,'later')
+              assert c['finalStatus']=='UNKNOWN'
+              assert gap_evidence([{'timestamp':base+STEP}],base,base+STEP,True)=='NO_CANDLE_UNCONFIRMED'
+              assert gap_evidence([{'timestamp':base}],base,base+STEP,False)=='TRADE_WITHOUT_CANDLE'
+              old=[{'timestamp':base-1,'sequential_id':'1'}]
+              assert quiet_supported((old,base+STEP+1),(old,base+STEP+2),base,base+STEP,True)
+              assert not quiet_supported((old,base+STEP+1),(old,base+STEP+1),base,base+STEP,True)
+              assert not quiet_supported((old,base+STEP+1),([{'timestamp':base,'sequential_id':'2'}],base+STEP+2),base,base+STEP,True)
+              assert not quiet_supported((old,base+STEP+1),(old,base+STEP+2),base,base+STEP,False)
+              assert not quiet_supported(None,(old,base+STEP+2),base,base+STEP,True)
+              print('V120.1 regression checks passed')
+          def main():
+              global halt
+              source_dir,reports_dir,out=map(Path,sys.argv[1:])
+              out.mkdir(parents=True,exist_ok=False)
+              try:
+                  src=original.load(source_dir/'latest.json')
+                  report=original.load(reports_dir/'wave-watch-v114-shadow.json')
+                  obs=original.load(reports_dir/'sync-v111-shadow.json')
+                  now=ms()
+                  plan=original.prepare(src,report,obs,now)
+                  ends=ends_for(now,plan['asOf'])
+                  need(bool(ends),'NO_FULL_5M_WINDOW_LEFT')
+                  # Keep original plan as evidence; use separate 5m schedule.
+                  original.atomic(out/'source-plan.json',plan)
+              except Exception as e:
+                  original.atomic(out/'summary.json',{'mode':'V120_BLOCKED','reason':str(e),**SAFE});raise
+              watch=plan['watch'];markets=[w['symbol'] for w in watch];rows=[]
+              original.atomic(out/'schedule.json',{'asOf':plan['asOf'],'plannedEnds':ends,'watch':watch,'planReadyAt':now,**SAFE})
+              expected=len(markets)*len(ends)
+              def save():
+                  first=Counter(r['initialStatus'] for r in rows);final=Counter(r['finalStatus'] for r in rows)
+                  ok=lambda c:c['RECONCILED']+c['NO_TRADE_BRACKETED']+c['NO_TRADE_LATEST_CORROBORATED']
+                  complete=len(rows)==expected and ok(final)==expected and expected>0
+                  original.atomic(out/'summary.json',{'mode':'V1201_LIVE_CANDIDATE_5M_READ_ONLY','criterion':'DARK-MASTER-2026-12-10-r2','asOf':plan['asOf'],'selected':markets,'allWatchCount':plan['allWatchCount'],'deferredCount':len(plan['deferredWatch']),'plannedEnds':ends,'expected':expected,'recorded':len(rows),'initialCounts':dict(first),'finalCounts':dict(final),'initialConfirmed':ok(first),'finalConfirmed':ok(final),'latestNoTradeCorroborated':final['NO_TRADE_LATEST_CORROBORATED'],'strictBracketOrReconciled':final['NO_TRADE_BRACKETED']+final['RECONCILED'],'posthocConfirmed':ok(final)-ok(first),'repairQueue':[{'market':r['market'],'start':r['start'],'end':r['end'],'evidence':r['posthocEvidence']} for r in rows if r['finalStatus'] in ('TRADE_WITHOUT_CANDLE','LATE_CANDLE_FOUND')],'unresolved':[{'market':r['market'],'start':r['start'],'end':r['end'],'status':r['finalStatus']} for r in rows if r['finalStatus'] not in ('RECONCILED','NO_TRADE_BRACKETED','NO_TRADE_LATEST_CORROBORATED','TRADE_WITHOUT_CANDLE','LATE_CANDLE_FOUND')],'passedSelectedScope':complete,'passedTenCandidateTarget':complete and len(markets)==10,'rateLimitStopped':halt,**SAFE,'rows':rows})
+                  return complete
+              save()
+              for i,end in enumerate(ends):
+                  deadline=end+M-1000
+                  while ms()<end+4000 and not halt:time.sleep(min(1,(end+4000-ms())/1000))
+                  for w in watch[i%len(watch):]+watch[:i%len(watch)]:
+                      m=w['symbol'];folder=out/str(end)/m;folder.mkdir(parents=True)
+                      if halt or ms()>=deadline:
+                          rows.append(make_row(m,end,'UNKNOWN',ms(),'RATE_LIMIT_STOPPED' if halt else 'SLOT_BUDGET'));save();continue
+                      c=None;ce=None;te=None;ticks=[];covered=False
+                      try:c=candle(m,5,end,folder,deadline)
+                      except Exception as e:ce=str(e)
+                      try:ticks,covered=tape(m,end-STEP,folder,deadline)
+                      except Exception as e:te=str(e)
+                      at=ms();st='UNKNOWN';flow=None;ob=None
+                      if ce is None and te is None:
+                          st,flow=classify(c,ticks,end-STEP,end,covered)
+                          if st=='RECONCILED':ob=observe(c,w)
+                      elif ce is None and c is None:
+                          st='NO_CANDLE_UNCONFIRMED'
+                      if te is None:
+                          update_prior(rows,m,ticks,covered,at,str(folder.relative_to(out)))
+                      rows.append(make_row(m,end,st,at,ce or te,flow,ob))
+                      save()
+                  print(json.dumps({'end':end,'recorded':len(rows),'halt':halt}),flush=True)
+              final_gap_audit(out,rows,save)
+              complete=save()
+              s=original.load(out/'summary.json');print(json.dumps({k:v for k,v in s.items() if k not in ('rows','repairQueue','unresolved')}))
+              sys.exit(0 if complete and len(markets)==10 else 2)
+          if __name__=='__main__':
+              selftest_v120()
+              if sys.argv[1:]!=['--selftest']:main()
+          DARK_V120_PY
+          python3 -m py_compile candidate_5m_v120.py
+          python3 candidate_5m_v120.py --selftest
+          sha256sum candidate_5m_v120.py >> pilot-evidence/executed-inputs.sha256
+          echo 'DARK-MASTER-2026-12-10-r2; original V119 and interval sources pinned by reviewed Git blobs' > pilot-evidence/criteria.txt
+      - name: Restore previous verified scan cache if available
+        uses: actions/cache/restore@v4
+        with:
+          path: dark-r14/scanner/.dark-cache
+          key: dark-v110-candles-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            dark-v110-candles-
+            dark-v109-candles-
+            dark-v108-candles-
+            dark-v107-candles-
+            dark-v106-candles-
+            dark-v105-candles-
+            dark-v104-candles-
+      - name: Run fresh existing full-market scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dark-r14/scanner
+          # Match the existing scanner's preferred +1 minute start, never reuse an old report.
+          while true; do
+            elapsed=$(( $(date +%s) % 900 ))
+            if (( elapsed >= 60 && elapsed <= 65 )); then break; fi
+            if (( elapsed < 60 )); then delay=$((60-elapsed)); else delay=$((900-elapsed+60)); fi
+            sleep "$delay"
+          done
+          node server/github-v104.mjs | tee ../../pilot-evidence/scan.log
+      - name: Build current candidate plan with the unchanged common pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dark-r14/scanner
+          python3 server/sync-pipeline-v112.py scan-output ../../pilot-evidence/common-reports | tee ../../pilot-evidence/common.log
+      - name: Compare V121 research watch selection to V120.1 on the same scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > watch_v121.py <<'DARK_V121_SOURCE'
+          """V121 shadow candidate research. No entry, grade, order or alert changes."""
+          import argparse, collections, hashlib, json, math, zipfile
+          from pathlib import Path
+          Q=900000; H=3600000; CAP=10
+          SAFE=dict(ordersEnabled=False,alertsEnabled=False,entryOverride=False,gradeOverride=False,productionScheduler=False)
+          STAGES={'DISCOVERED':1,'PREPARING':2,'READY':3}
+          PERIODS={'PULLBACK':(12,48),'SURGE_PULLBACK':(6,24),'REBOUND':(12,48),'MOMENTUM':(6,24),'BREAKOUT_RESEARCH':(12,48)}
+          def positive(x):return type(x) in (int,float) and math.isfinite(x) and x>0
+          def require(ok,reason):
+              if not ok:raise ValueError(reason)
+          def index(rows):
+              d={r['symbol']:r for r in rows};require(len(d)==len(rows),'DUPLICATE_SYMBOL');return d
+          def levels(bars,t,price):
+              # Research geometry: 2+2 confirmed hourly pivots, 48-hour window, no wave dependency.
+              end=t//H*H; b=[x for x in bars if x['end']<=end][-48:]
+              if len(b)<24 or b[-1]['end']!=end:return None
+              if any(x['end']-x['time']!=H or x['end']%H or not all(positive(x[k]) for k in ('open','close','low','high','volume','turnover')) or not x['low']<=min(x['open'],x['close'])<=max(x['open'],x['close'])<=x['high'] for x in b):return None
+              if any(a['end']!=c['time'] for a,c in zip(b,b[1:])):return None
+              lows=[];highs=[]
+              for i in range(2,len(b)-2):
+                  x=b[i]; neighbors=b[i-2:i]+b[i+1:i+3]; later=b[i+1:]; at=b[i+2]['end']
+                  if x['low']<price and all(x['low']<=a['low'] for a in neighbors) and any(x['low']<a['low'] for a in neighbors) and all(a['close']>=x['low'] for a in later):lows.append((x['low'],at,x['end']))
+                  if x['high']>price and all(x['high']>=a['high'] for a in neighbors) and any(x['high']>a['high'] for a in neighbors) and all(a['close']<=x['high'] for a in later):highs.append((x['high'],at,x['end']))
+              if not lows or not highs:return None
+              s=max(lows);r=min(highs,key=lambda x:(x[0],-x[1]));return dict(support=s[0],resistance=r[0],supportConfirmedAt=s[1],resistanceConfirmedAt=r[1],supportEnd=s[2],resistanceEnd=r[2],basis='V121_1H_CONFIRMED_PIVOTS',distance=(price-s[0])/price,space=(r[0]-price)/price)
+          def foundation(branch,row,sync,typ,price):
+              st=branch.get('state'); sig=branch.get('signals',[]); ids={x['id'] for x in sig}; c=branch.get('context',{}); e=branch.get('evidence',{}); tr=branch.get('trend',{})
+              if typ=='SURGE_PULLBACK':
+                  s=row.get('surge') or {};day=sync.get('day') or {}
+                  if day.get('hit') is True and day.get('coverage')=='RECONCILED' and row.get('day7Invalidated') is False and s.get('discovered') is True and s.get('stage') in ('첫 눌림','2차 상승 준비','2차 상승 확정') and s.get('chasing') is False and positive(s.get('low')) and positive(s.get('peak')) and s['low']<=price<s['peak'] and positive(s.get('depthPct')):
+                      return {'strategy':typ,'stage':'PREPARING' if s['stage']!='첫 눌림' else 'DISCOVERED','profile':'legacy-surge','basis':s['stage'],'activity':s.get('volumeRecovery') is True}
+                  return None
+              if st not in STAGES:return None
+              if typ=='PULLBACK':
+                  ok=tr.get('up') is True and tr.get('eligible') is True and any(positive(x.get('level')) and x['level']<=price and x.get('id') not in ('P12','P13') for x in sig)
+              elif typ=='REBOUND':
+                  ok=c.get('hadDecline') is True and c.get('fourHourCollapse') is False and c.get('slowSellCandleProxy') is True and (c.get('defended') is True or bool(ids&{'R01','R04','R05','R07'}))
+              elif typ=='MOMENTUM':
+                  ok=c.get('hourBearish') is False and c.get('fourHourBearish') is False and bool(ids&{'M01','M02','M03','M04','M06'})
+              elif typ=='BREAKOUT_RESEARCH':
+                  ok=c.get('hourBearish') is False and c.get('fourHourBearish') is False and e.get('breakout15') is False and bool(ids&{'M01','M04'}) and any(positive(x.get('level')) and price<=x['level'] for x in sig if x['id'] in ('M01','M04'))
+              else:ok=False
+              if ok:return {'strategy':typ,'stage':st,'profile':branch.get('profile'),'basis':sorted(ids),'activity':e.get('volumeRecovery') is True or e.get('earlyTurnover') is True or e.get('leading') is True}
+              return None
+          def evaluate(src,obs,wave,context,pull,reb,mom,candles):
+              t=src['analysisAsOf']; require(type(t)==int and t%Q==0,'BAD_CUTOFF');require(src['status'] in ('OK','PARTIAL') and src['metrics']['fullCoverage'] is True,'SOURCE_NOT_FULL')
+              sources=index(src['results']);o=index(obs['rows']);cx=index(context['rows']);require(set(sources)==set(o)==set(cx) and len(sources)==src['total']==src['marketCount'],'COVERAGE')
+              for d in (obs,wave,context,pull,reb,mom):require(d['asOf']==t and d.get('ordersEnabled') is False and d.get('alertsEnabled') is False,'UNSAFE_OR_STALE_REPORT')
+              branch={k:{p:index(d['profiles'][p]['rows']) for p in ('balanced','sensitive')} for k,d in [('PULLBACK',pull),('REBOUND',reb),('MOMENTUM',mom)]}
+              require(all(set(x)==set(sources) for d in branch.values() for x in d.values()),'BRANCH_COVERAGE')
+              watch=wave['minutePlan']['watch'];require({w['symbol'] for w in watch}=={s for s,r in o.items() if r['candidate']['watch'] is True},'WATCH_COVERAGE')
+              b=sorted((w for w in watch if w['priority']==1),key=lambda w:w['symbol']);s=sorted((w for w in watch if w['priority']==2),key=lambda w:w['symbol']);base=b[:CAP-len(s[:2])]+s[:2];used={w['symbol'] for w in base};base += [w for w in b+s if w['symbol'] not in used][:CAP-len(base)]
+              rows=[]
+              for sym,r in sources.items():
+                  ref=r.get('referencePrice') or {};price=ref.get('price');reject=[];quality=r.get('dataStatus');liq=r.get('liquidityProfile') or {};turn=r.get('turnover24h');f=[];g=None
+                  if quality not in ('OK','QUALIFIED','PARTIAL'):reject.append('ANALYSIS_DATA_INSUFFICIENT')
+                  if r.get('marketWarning')!='NONE':reject.append('MARKET_WARNING_OR_UNKNOWN')
+                  if not (ref.get('asOf')==t and ref.get('candleEnd')==t and ref.get('status')=='CLOSED_CANDLE' and ref.get('sourceVerified') is True and positive(price)):reject.append('PRICE_NOT_CURRENT_CONFIRMED')
+                  if not reject:
+                      health={x['tf']:x for x in r.get('dataHealth',[])}.get('1h',{})
+                      if health.get('sourceFresh') is True and health.get('latest') is True and health.get('recentReconciled') is True:g=levels(candles.get('markets',{}).get(sym,{}).get('1h',[]),t,price)
+                      for typ,d in branch.items():
+                          for p in ('balanced','sensitive'):
+                              x=foundation(d[p][sym],r,o[sym],typ,price)
+                              if x:f.append(x);break
+                      for p in ('balanced','sensitive'):
+                          x=foundation(branch['MOMENTUM'][p][sym],r,o[sym],'BREAKOUT_RESEARCH',price)
+                          if x:f.append(x);break
+                      x=foundation({},r,o[sym],'SURGE_PULLBACK',price)
+                      if x:f.append(x)
+                  if not f:reject.append('NO_STRATEGY_FOUNDATION')
+                  if g is None:reject.append('NO_VALID_INDEPENDENT_LEVEL_PAIR')
+                  active=positive(turn) and turn>=300000000 and liq.get('active') is True
+                  if not active:reject.append('LIQUIDITY_PRIORITY_NOT_MET')
+                  # Active exceptions remain in initial pool, not this strict comparison lane.
+                  tape=(r.get('flow') or {}).get('tape') or {};verified=tape.get('status')=='VERIFIED' and tape.get('complete') is True and tape.get('end')==t and positive(tape.get('trades'))
+                  # No score or grade. Sort by foundation stage, activity, verified flow availability, then liquidity.
+                  rank=[max((STAGES[x['stage']] for x in f),default=0),int(any(x['activity'] for x in f)),int(verified),turn if positive(turn) else 0]
+                  rows.append(dict(symbol=sym,koreanName=r.get('koreanName'),oldWatch=o[sym]['candidate']['watch'],dataStatus=quality,turnover24h=turn,active=active,price=price,geometry=g,foundations=f,flowVerified=verified,rank=rank,reasons=reject,status='ELIGIBLE' if not reject else 'INITIAL_OR_DEFERRED'))
+              eligible=sorted((r for r in rows if r['status']=='ELIGIBLE'),key=lambda r:tuple(r['rank']),reverse=True)
+              selected=eligible[:CAP];cutoff=selected[-1]['rank'] if len(selected)==CAP else None
+              # Do not arbitrarily choose among exactly tied boundary ranks.
+              if cutoff is not None and any(r['rank']==cutoff for r in eligible[CAP:]):selected=[r for r in selected if r['rank']!=cutoff]
+              return dict(version='V121.0',criterion='DARK-MASTER-2026-12-11-r3-research',asOf=t,scope='SHADOW_COMPARISON_ONLY',**SAFE,marketCount=len(rows),oldWatchCount=len(watch),oldSelected=base,eligibleCount=len(eligible),selected=selected,reasonCounts=dict(collections.Counter(x for r in rows for x in r['reasons'])),rows=rows)
+          def transition(previous,now,foundation_state,structure_state,strategy):
+              """Pure lifecycle prototype. Times are hypothesis, not approved production TTL."""
+              basic,maximum=PERIODS[strategy]; born=previous['firstSeen'] if previous else now
+              require(now>=born and (not previous or now>=previous['lastChecked']),'TIME_REVERSED')
+              age=(now-born)/H
+              if previous and previous['state'] in ('EXPIRED','INVALIDATED'):state=previous['state']
+              elif structure_state=='BROKEN':state='INVALIDATED'
+              elif age>=maximum:state='EXPIRED'
+              elif structure_state!='VALID' or foundation_state!='PRESENT':state='PAUSED'
+              elif age>=basic:state='EXTENDED'
+              else:state='ACTIVE'
+              return dict(state=state,firstSeen=born,lastChecked=now,strategy=strategy,ageHours=age)
+          def selftest():
+              assert transition(None,0,'PRESENT','VALID','PULLBACK')['state']=='ACTIVE'
+              a=transition(None,0,'PRESENT','VALID','SURGE_PULLBACK')
+              assert transition(a,6*H,'PRESENT','VALID','SURGE_PULLBACK')['state']=='EXTENDED'
+              assert transition(a,24*H,'PRESENT','VALID','SURGE_PULLBACK')['state']=='EXPIRED'
+              assert transition(a,H,'PRESENT','UNKNOWN','SURGE_PULLBACK')['state']=='PAUSED'
+              assert transition(a,H,'PRESENT','BROKEN','SURGE_PULLBACK')['state']=='INVALIDATED'
+              assert transition(transition(a,H,'PRESENT','BROKEN','SURGE_PULLBACK'),2*H,'PRESENT','VALID','SURGE_PULLBACK')['state']=='INVALIDATED'
+              assert foundation({'state':'WATCH_RISK'}, {}, {}, 'REBOUND',1) is None
+              assert foundation({}, {'surge':{'discovered':True}}, {'day':{'hit':True}}, 'SURGE_PULLBACK',1) is None
+              assert levels([],0,1) is None
+              bars=[dict(time=i*H,end=(i+1)*H,open=10,close=10,low=9,high=11,volume=1,turnover=10) for i in range(30)]
+              bars[10]['low']=8;bars[15]['high']=12
+              g=levels(bars,30*H,10);assert g and g['supportConfirmedAt']<=30*H and g['resistanceConfirmedAt']<=30*H
+              assert levels(bars[:20]+bars[21:],30*H,10) is None
+              assert levels(bars,31*H,10) is None
+              print('V121: 12 regression assertions passed')
+          def run(load,output,input_hash):
+              p='pilot-evidence/common-reports/'; s='dark-r14/scanner/scan-output/'
+              report=evaluate(load(s+'latest.json'),*[load(p+n+'-shadow.json') for n in ('sync-v111','wave-watch-v114','context-v113','pullback-v901','rebound-v911','momentum-v92')],load(s+'candles.json'))
+              report['inputSHA256']=input_hash;report['scriptSHA256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest();Path(output).write_text(json.dumps(report,ensure_ascii=False,indent=2));return report
+          def main():
+              ap=argparse.ArgumentParser();ap.add_argument('--zip');ap.add_argument('--root');ap.add_argument('--out',default='v121-report.json');a=ap.parse_args();selftest()
+              if a.zip:
+                  with zipfile.ZipFile(a.zip) as z:report=run(lambda n:json.loads(z.read(n)),a.out,hashlib.sha256(Path(a.zip).read_bytes()).hexdigest())
+              elif a.root:
+                  root=Path(a.root);report=run(lambda n:json.loads((root/n).read_bytes()),a.out,None)
+              else:return
+              print(json.dumps({k:v for k,v in report.items() if k not in ('rows','oldSelected','selected')},ensure_ascii=False));print(json.dumps(report['selected'],ensure_ascii=False))
+          if __name__=='__main__':main()
+          DARK_V121_SOURCE
+          echo 'aa7a13bb1b8a13439da99724a990a14142c7f89df8f15d5f54c7c24e406e4692  watch_v121.py' | sha256sum -c -
+          python3 -m py_compile watch_v121.py
+          sha256sum watch_v121.py dark-r14/scanner/scan-output/latest.json dark-r14/scanner/scan-output/candles.json pilot-evidence/common-reports/*-shadow.json >> pilot-evidence/executed-inputs.sha256
+          python3 watch_v121.py --root . --out pilot-evidence/v121-report.json | tee pilot-evidence/v121.log
+      - name: Preserve result evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v121-watch-selection-shadow
+          path: |
+            pilot-evidence/
+            dark-r14/scanner/scan-output/
+          retention-days: 7
+          if-no-files-found: warn
