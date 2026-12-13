@@ -1,0 +1,6 @@
+[build]
+  publish = "deploy/r10-connection/site"
+  functions = "deploy/r10-connection/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
