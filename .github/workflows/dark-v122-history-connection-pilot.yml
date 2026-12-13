@@ -1,0 +1,143 @@
+name: Dark V122 History Connection Pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v80-data
+  cancel-in-progress: false
+jobs:
+  history-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read-only history collector
+        shell: bash
+        run: |
+          set -eu
+          cat > history-pilot.py <<'DARK_PY'
+          import datetime as dt, json, math, pathlib, re, socket, time, urllib.error, urllib.parse, urllib.request
+          KST = dt.timezone(dt.timedelta(hours=9))
+          UTC = dt.timezone.utc
+          START = int(dt.datetime(2026,11,11,tzinfo=KST).timestamp())
+          END = int(dt.datetime(2026,12,11,tzinfo=KST).timestamp())
+          FIELDS = dict(open='opening_price',high='high_price',low='low_price',close='trade_price',volume='candle_acc_trade_volume',turnover='candle_acc_trade_price')
+          def stamp(s,zone):
+              d=dt.datetime.fromisoformat(s)
+              if d.tzinfo is not None: raise ValueError('unexpected timezone in exchange field')
+              return int(d.replace(tzinfo=zone).timestamp())
+          def decode(page,market,unit,cursor):
+              if not isinstance(page,list) or len(page)>200: raise ValueError('bad page')
+              out=[]
+              for row in page:
+                  if row['market']!=market or row['unit']!=unit: raise ValueError('market/unit mismatch')
+                  t=stamp(row['candle_date_time_utc'],UTC)
+                  if t!=stamp(row['candle_date_time_kst'],KST) or t% (unit*60) or t>=cursor: raise ValueError('time/cursor mismatch')
+                  b={k:row[v] for k,v in FIELDS.items()}
+                  if any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in b.values()): raise ValueError('invalid candle value')
+                  if not b['low']<=min(b['open'],b['close'])<=max(b['open'],b['close'])<=b['high']: raise ValueError('OHLC mismatch')
+                  if out and t>=out[-1]['time']//1000: raise ValueError('duplicate or out of order')
+                  out.append(dict(time=t*1000,end=(t+unit*60)*1000,**b))
+              return out
+          def collect(api,market,unit,start=START,end=END):
+              cursor=end; bars={}; state='PAGE_LIMIT'; pages=0; error=None
+              for i in range(40):
+                  try:
+                      page=decode(api('v1/candles/minutes/'+str(unit),dict(market=market,count=200,to=dt.datetime.fromtimestamp(cursor,KST).strftime('%Y-%m-%dT%H:%M:%S'))),market,unit,cursor)
+                      pages+=1
+                      if not page: state='EMPTY_BEFORE_BOUNDARY'; break
+                      for b in page:
+                          t=b['time']//1000
+                          if start<=t<end:
+                              if t in bars: raise ValueError('overlap')
+                              bars[t]=b
+                      cursor=page[-1]['time']//1000
+                      if cursor<=start: state='BOUNDARY_REACHED'; break
+                  except Exception as e:
+                      state='ERROR'; error=type(e).__name__+': '+str(e); break
+              expected=(end-start)//(unit*60)
+              return dict(market=market,unit=unit,state=state,error=error,pages=pages,expected=expected,actual=len(bars),unverifiedSlots=expected-len(bars),nextCursorKst=dt.datetime.fromtimestamp(cursor,KST).isoformat(),bars=[bars[t] for t in sorted(bars)])
+          def selftest():
+              def row(t,market='KRW-BTC',unit=15):
+                  return dict(market=market,unit=unit,candle_date_time_utc=dt.datetime.fromtimestamp(t,UTC).strftime('%Y-%m-%dT%H:%M:%S'),candle_date_time_kst=dt.datetime.fromtimestamp(t,KST).strftime('%Y-%m-%dT%H:%M:%S'),opening_price=100,high_price=102,low_price=99,trade_price=101,candle_acc_trade_volume=2,candle_acc_trade_price=201)
+              end=END; start=end-900*4
+              pages=iter([[row(end-900),row(end-1800)],[row(end-3600)]])
+              r=collect(lambda *a:next(pages),'KRW-BTC',15,start,end)
+              assert (r['state'],r['actual'],r['unverifiedSlots'])==('BOUNDARY_REACHED',3,1)
+              for bad in [[row(end)],[row(end-900),row(end-900)],[row(end-900,'KRW-ETH')],[dict(row(end-900),high_price=90)],[dict(row(end-900),unit=60)]]:
+                  try: decode(bad,'KRW-BTC',15,end)
+                  except ValueError: pass
+                  else: raise AssertionError('bad page accepted')
+              r=collect(lambda *a:[],'KRW-BTC',15,start,end)
+              assert r['state']=='EMPTY_BEFORE_BOUNDARY' and r['actual']==0
+              print('7 offline contract cases passed')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          def main():
+              dest=pathlib.Path('history-evidence');dest.mkdir(exist_ok=True)
+              report=dict(mode='READ_ONLY_HISTORY_PILOT',startKst=dt.datetime.fromtimestamp(START,KST).isoformat(),endKst=dt.datetime.fromtimestamp(END,KST).isoformat(),connection='UNKNOWN',rows=[],orders=False,alerts=False,grades=False,productionIntegration=False)
+              calls=0
+              opener=urllib.request.build_opener(NoRedirect)
+              def api(path,params):
+                  nonlocal calls
+                  if path not in ('v1/market/all','v1/candles/minutes/15','v1/candles/minutes/60'):raise ValueError('endpoint denied')
+                  for attempt in range(3):
+                      time.sleep(.6); calls+=1
+                      record=dict(path=path,params=params,attempt=attempt+1)
+                      try:
+                          req=urllib.request.Request('https://api.bithumb.com/'+path+'?'+urllib.parse.urlencode(params),headers={'Accept':'application/json','User-Agent':'DARK-history-pilot/1'})
+                          with opener.open(req,timeout=12) as res:
+                              raw=res.read(2000001);record.update(status=res.status,body=raw.decode('utf-8',errors='replace'))
+                          if len(raw)>2000000:raise ValueError('response too large')
+                          return json.loads(raw)
+                      except urllib.error.HTTPError as e:
+                          record.update(status=e.code,body=e.read(20000).decode('utf-8',errors='replace'))
+                          if e.code not in (429,500,502,503,504) or attempt==2:raise
+                          retry=e.headers.get('Retry-After')
+                          if retry and (not retry.isdigit() or int(retry)>30):raise
+                          time.sleep(max(2**(attempt+1),int(retry or 0)))
+                      except (urllib.error.URLError,TimeoutError) as e:
+                          record['error']=repr(e)
+                          if attempt==2:raise
+                          time.sleep(2**(attempt+1))
+                      finally:
+                          (dest/('request-%05d.json'%calls)).write_text(json.dumps(record,ensure_ascii=False))
+              try:
+                  selftest()
+                  socket.getaddrinfo('api.bithumb.com',443)
+                  report['connection']='DNS_OK'
+                  markets=api('v1/market/all',{'isDetails':'true'})
+                  if not isinstance(markets,list):raise ValueError('invalid market list')
+                  names={r['market'] for r in markets}
+                  if 'KRW-BTC' not in names:raise ValueError('market list unverified')
+                  report['connection']='MARKET_LIST_OK'
+                  report['krwCount']=sum(x.startswith('KRW-') for x in names)
+                  for market in ('KRW-BTC','KRW-ETH','KRW-SOL','KRW-ALGO','KRW-FHE'):
+                      for unit in (15,60):
+                          if market not in names:
+                              report['rows'].append(dict(market=market,unit=unit,state='NOT_IN_CURRENT_LIST'));continue
+                          r=collect(api,market,unit)
+                          bars=r.pop('bars')
+                          (dest/(market+'-'+str(unit)+'.json')).write_text(json.dumps(bars,ensure_ascii=False))
+                          report['rows'].append(r)
+                          if r['state']=='ERROR':raise RuntimeError(r['error'])
+              except Exception as e:
+                  report['error']=type(e).__name__+': '+str(e)
+              finally:
+                  report['requests']=calls
+                  report['pass']=report['connection']=='MARKET_LIST_OK' and len(report['rows'])==10 and all(r['state']=='BOUNDARY_REACHED' for r in report['rows'])
+                  (dest/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+                  print(json.dumps(report,ensure_ascii=False,indent=2))
+              if not report['pass']:raise SystemExit(2)
+          if __name__=='__main__':main()
+          DARK_PY
+          python3 history-pilot.py
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-v122-history-connection-evidence
+          path: |
+            history-evidence/
+            history-pilot.py
+          retention-days: 30
