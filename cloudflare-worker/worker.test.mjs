@@ -1,11 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import worker from './worker.mjs';
-const call = (path, method = 'GET') => worker.fetch(new Request('https://pilot.example' + path, { method }));
-for (const path of ['/', '/health']) test('GET ' + path, async () => {
-  const r = await call(path); const b = await r.json();
-  assert.equal(r.status, 200); assert.equal(b.status, 'ok'); assert.equal(b.service, 'dark-trading-lab'); assert.equal(b.market_data, 'not_connected'); assert.equal(b.trading, 'disabled'); assert.ok(Number.isFinite(Date.parse(b.checked_at)));
-  assert.equal(r.headers.get('cache-control'), 'no-store'); assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
-});
-test('unknown route', async () => { const r = await call('/trade'); assert.equal(r.status, 404); assert.equal((await r.json()).error, 'NOT_FOUND'); });
-for (const method of ['POST', 'PUT', 'DELETE', 'HEAD', 'OPTIONS']) test('reject ' + method, async () => { const r = await call('/health', method); assert.equal(r.status, 405); assert.equal(r.headers.get('allow'), 'GET'); });
+import test from 'node:test';import assert from 'node:assert/strict';import worker from './worker.mjs';
+const call=(path,method='GET')=>worker.fetch(new Request('https://pilot.example'+path,{method}));
+for(const path of ['/','/health'])test('legacy '+path,async()=>{const r=await call(path);const b=await r.json();assert.equal(r.status,200);assert.equal(b.status,'ok');assert.equal(b.version,'0.1.0');assert.equal(b.service,'dark-trading-lab');assert.equal(b.stage,'connectivity-pilot');assert.equal(b.market_data,'not_connected');assert.equal(b.trading,'disabled');assert.ok(Number.isFinite(Date.parse(b.checked_at)));assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('x-content-type-options'),'nosniff');});
+test('unknown route',async()=>{const r=await call('/trade');assert.equal(r.status,404);assert.equal((await r.json()).error,'NOT_FOUND');});
+for(const method of ['POST','PUT','DELETE','HEAD','OPTIONS'])test('reject '+method,async()=>{const r=await call('/health',method);assert.equal(r.status,405);assert.equal(r.headers.get('allow'),'GET');});
+test('dashboard HTML and safe headers',async()=>{const r=await call('/dashboard');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/text\/html/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);const h=await r.text();assert.match(h,/DARK TRADING LAB/);assert.match(h,/수동 재검색 \(미연결\)/);assert.match(h,/미검색/);assert.match(h,/fetch\('\/api\/status'/);assert.match(h,/setInterval\(refresh,60000\)/);});
+test('status honest and no synthetic counts',async()=>{const r=await call('/api/status');const d=await r.json();assert.equal(d.server,'ok');assert.equal(d.market_data,'not_connected');assert.equal(d.scan.state,'not_configured');assert.equal(d.scan.counts,null);assert.equal(d.scan.last_completed_at,null);assert.equal(d.scan.next_run_at,null);assert.equal(d.trading,'disabled');});
+for(const path of ['/dashboard','/api/status'])test('no write '+path,async()=>assert.equal((await call(path,'POST')).status,405));
