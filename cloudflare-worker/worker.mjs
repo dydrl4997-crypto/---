@@ -2,7 +2,7 @@ const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-cont
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 }
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 const MARKET_NAMES = {'KRW-BTC':'비트코인 (BTC)','KRW-ETH':'이더리움 (ETH)','KRW-SOL':'솔라나 (SOL)'};
 const formatTime = d => new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'}).format(d);
 const formatPrice = n => new Intl.NumberFormat('ko-KR',{maximumFractionDigits:8}).format(n)+'원';
@@ -25,17 +25,14 @@ export async function readTicker(fetcher = fetch, now = Date.now()) {
 
 // Per-isolate brief reuse; this is not persistent storage or a guaranteed global cache.
 export function createTickerReader(fetcher = fetch, clock = Date.now) {
-  let entry, pending;
+  let entry;
   return async function () {
     const now=clock();
     if(entry && now<entry.until && (entry.value.status!=='ok' || entry.value.quotes.every(q=>now-q.timestamp<=120000))) return entry.value;
-    if(pending) return pending;
-    pending=(async()=>{
-      const value=await readTicker(fetcher,now);
-      entry={value,until:clock()+(value.status==='ok'?15000:30000)};
-      return value;
-    })();
-    try { return await pending; } finally { pending=undefined; }
+    // Do not share in-flight fetches across Cloudflare request contexts.
+    const value=await readTicker(fetcher,now);
+    entry={value,until:clock()+(value.status==='ok'?15000:30000)};
+    return value;
   };
 }
 function dashboard(now, ticker) {
