@@ -21,10 +21,18 @@ export async function collectSample(market,fetcher=fetch,now=Date.now()){
   if(r.status===429) limited=true;
   if(r.status>=300&&r.status<400)return fail('UPSTREAM_REDIRECT',{http_status:r.status});
   if(!r.ok)return fail('HTTP_'+r.status,{http_status:r.status});
-  let rows;
-  try{rows=await r.json();}catch{return fail('INVALID_JSON',{http_status:r.status});}
+  let rows, recovered_ids=0;
+  try{
+   // A JSON int64 can exceed JavaScript's exact integer range. Preserve its original token.
+   rows=JSON.parse(await r.text(),(key,value,context)=>{
+    if(key==='sequential_id'&&typeof value==='number'&&!Number.isSafeInteger(value)&&typeof context?.source==='string'&&/^\d+$/.test(context.source)){
+     recovered_ids++;return context.source;
+    }
+    return value;
+   });
+  }catch{return fail('INVALID_JSON',{http_status:r.status});}
   if(!Array.isArray(rows)||!rows.length||rows.length>max)return fail('EMPTY_OR_INVALID_COUNT',{http_status:r.status,received:Array.isArray(rows)?rows.length:null});
-  return {status:'ok',http_status:r.status,rows};
+  return {status:'ok',http_status:r.status,rows,recovered_ids};
  };
  const candles={};
  for(const unit of units){
@@ -46,13 +54,25 @@ export async function collectSample(market,fetcher=fetch,now=Date.now()){
  let trades=t;
  if(t.status==='ok'){
   const times=t.rows.map(x=>epoch(x?.timestamp));
-  const valid=t.rows.every((x,i)=>x&&x.market===market&&['ASK','BID'].includes(x.ask_bid)&&positive(x.trade_price)&&positive(x.trade_volume)&&Number.isSafeInteger(times[i])&&times[i]>0&&times[i]<=now+60000&&(Number.isSafeInteger(x.sequential_id)&&x.sequential_id>0||typeof x.sequential_id==='string'&&/^\d+$/.test(x.sequential_id)));
-  const unique=new Set(t.rows.map(x=>String(x?.sequential_id))).size;
-  if(!valid||unique!==t.rows.length)trades=fail('INVALID_OR_DUPLICATE_TRADE',{http_status:t.http_status,received:t.rows.length});
+  const idOK=x=>Number.isSafeInteger(x)&&x>0||typeof x==='string'&&/^\d+$/.test(x)&&!/^0+$/.test(x);
+  const issues={invalid_row:0,market:0,direction:0,price:0,volume:0,timestamp:0,id:0,unsafe_numeric_id:0,duplicate_id:0};
+  const ids=new Set();
+  t.rows.forEach((x,i)=>{
+   if(!x||typeof x!=='object'){issues.invalid_row++;return;}
+   if(x.market!==market)issues.market++;
+   if(!['ASK','BID'].includes(x.ask_bid))issues.direction++;
+   if(!positive(x.trade_price))issues.price++;
+   if(!positive(x.trade_volume))issues.volume++;
+   if(!Number.isSafeInteger(times[i])||times[i]<=0||times[i]>now+60000)issues.timestamp++;
+   if(!idOK(x.sequential_id)){issues.id++;if(typeof x.sequential_id==='number'&&!Number.isSafeInteger(x.sequential_id))issues.unsafe_numeric_id++;}
+   else{const id=String(x.sequential_id).replace(/^0+/,'');if(ids.has(id))issues.duplicate_id++;ids.add(id);}
+  });
+  const unique=ids.size;
+  if(Object.values(issues).some(n=>n>0))trades=fail('INVALID_OR_DUPLICATE_TRADE',{http_status:t.http_status,received:t.rows.length,issues,lossless_ids_recovered:t.recovered_ids});
   else{
    const latest=Math.max(...times),oldest=Math.min(...times);
    const fresh=now-latest<=120000;
-   trades={status:t.rows.length===100&&fresh?'sample_only':'incomplete',http_status:t.http_status,received:t.rows.length,unique,latest_utc:new Date(latest).toISOString(),oldest_utc:new Date(oldest).toISOString(),fresh,bid_count:t.rows.filter(x=>x.ask_bid==='BID').length,ask_count:t.rows.filter(x=>x.ask_bid==='ASK').length,coverage:'not_reconciled'};
+   trades={status:t.rows.length===100&&fresh?'sample_only':'incomplete',http_status:t.http_status,received:t.rows.length,unique,lossless_ids_recovered:t.recovered_ids,latest_utc:new Date(latest).toISOString(),oldest_utc:new Date(oldest).toISOString(),fresh,bid_count:t.rows.filter(x=>x.ask_bid==='BID').length,ask_count:t.rows.filter(x=>x.ask_bid==='ASK').length,coverage:'not_reconciled'};
   }
  }
  const pass=Object.values(candles).every(x=>x.status==='sample_ok')&&trades.status==='sample_only';
