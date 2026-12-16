@@ -1,0 +1,34 @@
+name: DARK market sample one-shot verification
+on:
+  push:
+    branches: [dark-candle-trade-pilot]
+    paths: ['.github/workflows/dark-market-sample-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run sample and regression tests
+        run: node --test cloudflare-worker/worker.test.mjs cloudflare-worker/market-sample.test.mjs
+      - name: One-time Bithumb public API sample from runner
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { collectSample, MARKETS } from './cloudflare-worker/market-sample.mjs';
+          let ok=true;
+          for(const market of MARKETS){
+            const result=await collectSample(market);
+            console.log(JSON.stringify(result));
+            if(result.status!=='sample_ok')ok=false;
+            if(result.candles[15]?.reason==='HTTP_429'||Object.values(result.candles).some(x=>x.reason==='HTTP_429')||result.trades.reason==='HTTP_429')break;
+          }
+          if(!ok)process.exitCode=1;
+          NODE
