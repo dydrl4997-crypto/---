@@ -18,3 +18,7 @@ Local verification: Node 22.16.0, node --test worker.test.mjs (8 passed), node -
 - v0.2.2 adds request-driven quote cards, Korean coin names, exchange response timestamps, a manual refresh link, fail-closed display and short per-isolate request reuse (15s success, 30s failure). No automatic polling or persistent storage. The /health market_data field remains not_connected for the full scanner pipeline; ticker capability is separately marked on_demand_pilot.
 - Local Node v24.24.0: syntax check and 22/22 offline tests passed; committed worker/test content matched local. Code commit 08518ef1b379c4ea4f3a86abe5b4dce6877c52ba. Live v0.2.2 deployment and browser smoke verification pending at time of this record.
 - No main changes, orders, alerts, paid changes, private API keys or permission changes. Next: candle/trade samples, gap validation, storage, existing scanner integration.
+
+## v0.2.3 runtime compatibility hardening
+
+Replaced cross-request in-flight promise sharing with reuse of completed plain public ticker values only; concurrent cold requests have independent fetches. This avoids cross-request I/O context risk identified in Cloudflare's official best practices and errors documentation. Per-isolate reuse is opportunistic, not a global guarantee. Node 24.24.0 syntax and 23/23 offline tests passed. Worker and test bytes verified against GitHub; code commit f9a93b237a7d7f1be4376f90eaf451841a582516. Actual deployment verification pending. No additional fees or permissions requested.
