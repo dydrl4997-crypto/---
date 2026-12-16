@@ -22,3 +22,7 @@ Local verification: Node 22.16.0, node --test worker.test.mjs (8 passed), node -
 ## v0.2.3 runtime compatibility hardening
 
 Replaced cross-request in-flight promise sharing with reuse of completed plain public ticker values only; concurrent cold requests have independent fetches. This avoids cross-request I/O context risk identified in Cloudflare's official best practices and errors documentation. Per-isolate reuse is opportunistic, not a global guarantee. Node 24.24.0 syntax and 23/23 offline tests passed. Worker and test bytes verified against GitHub; code commit f9a93b237a7d7f1be4376f90eaf451841a582516. Actual deployment verification pending. No additional fees or permissions requested.
+
+## v0.2.4 live incident follow-up
+
+At 17:36 KST v0.2.2 rendered all three ticker cards but failed closed (GET /api/ticker returned HTTP 503, FETCH_OR_VALIDATION_FAILED); the root cause is not yet established. Direct upstream browser access returned 403 in that browser only, not proof of exchange outage. v0.2.4 preserves the existing 120-second freshness guard and adds reason codes, affected market and timestamp age when applicable, distinguishes transport/timeout/redirect/HTTP/JSON/schema failures, and requests no-cache upstream. Node 24.24.0: 25/25 offline tests and syntax check passed; verified committed source and test bytes. Code commit 80231e3133a656cc0822524e8cc0eb5c9af662d6. Live deployment confirmation pending at record time.
