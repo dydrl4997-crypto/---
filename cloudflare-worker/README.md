@@ -11,3 +11,10 @@ Local verification: Node 22.16.0, node --test worker.test.mjs (8 passed), node -
 - Set production branch to `dark-cloudflare-pilot` and save; root directory must be `cloudflare-worker`.
 - Do not retry historical `main` builds: Cloudflare retries their original branch and commit. A fresh push on the configured production branch should trigger a new build.
 - 2026-12-15 re-verification: Node v22.16.0, 8/8 tests passed, syntax check passed. Local worker and test Git blob hashes match the committed files (04e9d88a41ad5f7c76ff2a5f0ec45093459ea12c and 3fe1ed4e5a26c3126fb505d4559d26f47c8b8cd0). No runtime code changes. Remote deployment remains unverified.
+
+## 2026-12-16 KST — v0.2.2 ticker dashboard
+
+- v0.2.1 live GET /api/ticker returned status ok and BTC/ETH/SOL KRW quotes in direct browser verification. v0.2.1 dashboard was reachable at 17:35 KST.
+- v0.2.2 adds request-driven quote cards, Korean coin names, exchange response timestamps, a manual refresh link, fail-closed display and short per-isolate request reuse (15s success, 30s failure). No automatic polling or persistent storage. The /health market_data field remains not_connected for the full scanner pipeline; ticker capability is separately marked on_demand_pilot.
+- Local Node v24.24.0: syntax check and 22/22 offline tests passed; committed worker/test content matched local. Code commit 08518ef1b379c4ea4f3a86abe5b4dce6877c52ba. Live v0.2.2 deployment and browser smoke verification pending at time of this record.
+- No main changes, orders, alerts, paid changes, private API keys or permission changes. Next: candle/trade samples, gap validation, storage, existing scanner integration.
