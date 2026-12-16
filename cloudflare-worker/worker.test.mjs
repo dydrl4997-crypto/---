@@ -59,3 +59,18 @@ test('concurrent cold requests do not share in-flight fetches',async()=>{
  const result=await Promise.all([reader(),reader()]);
  assert.equal(count,2); assert.ok(result.every(r=>r.status==='ok'));
 });
+
+test('diagnostic separates stale from future and transport errors',async()=>{
+ const stale=await readTicker(mock(sample.map(x=>({...x,timestamp:now-121000}))),now);
+ assert.equal(stale.reason,'STALE_TIMESTAMP');assert.equal(stale.market,'KRW-BTC');assert.equal(stale.age_seconds,121);
+ assert.equal((await readTicker(mock(sample.map(x=>({...x,timestamp:now+61000}))),now)).reason,'FUTURE_TIMESTAMP');
+ assert.equal((await readTicker(async()=>{throw Error('failure')},now)).reason,'FETCH_ERROR');
+ assert.equal((await readTicker(async()=>new Response('',{status:302}),now)).reason,'UPSTREAM_REDIRECT');
+ assert.equal((await readTicker(async()=>new Response('not json'),now)).reason,'INVALID_JSON');
+});
+test('dashboard exposes safe diagnostic without injecting untrusted data',async()=>{
+ const html=await(await tickerCall(createWorker(async()=>({status:'unavailable',reason:'STALE_TIMESTAMP',market:'KRW-SOL',age_seconds:160,quotes:[]})))).text();
+ assert.ok(html.includes('STALE_TIMESTAMP'));assert.ok(html.includes('160초 차이'));
+ const unsafe=await(await tickerCall(createWorker(async()=>({status:'unavailable',reason:'<script>bad</script>',market:'<script>bad</script>',quotes:[]})))).text();
+ assert.ok(!unsafe.includes('<script>'));
+});
