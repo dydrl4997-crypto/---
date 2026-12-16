@@ -43,3 +43,21 @@ test('unknown market no request',async()=>{const count={n:0};assert.equal((await
 test('completed reuse only, market-specific',async()=>{const count={n:0};let time=now;const read=createSampleReader(mock('ok',count),()=>time);await read(market);assert.equal((await read(market)).reused,true);assert.equal(count.n,5);time+=61000;assert.equal((await read(market)).reused,false);assert.equal(count.n,10);});
 test('no upstream on health, invalid market, or POST; ticker unchanged',async()=>{let calls=0;const w=createWorker(async()=>({status:'ok',quotes:[]}),async()=>{calls++;return {status:'sample_ok',scanner_ready:false}});const req=(p,m='GET')=>w.fetch(new Request('https://pilot.example'+p,{method:m}));assert.equal((await req('/api/market-sample')).status,400);assert.equal((await req('/api/market-sample?market=KRW-BTC&market=KRW-ETH')).status,400);assert.equal((await req('/api/market-sample?market=KRW-BTC','POST')).status,405);assert.equal((await req('/health')).status,200);assert.equal((await req('/api/ticker')).status,200);assert.equal(calls,0);assert.equal((await req('/api/market-sample?market=KRW-BTC')).status,200);assert.equal(calls,1);});
 test('incomplete route fails closed',async()=>{const w=createWorker(undefined,async()=>({status:'sample_incomplete',scanner_ready:false}));assert.equal((await w.fetch(new Request('https://pilot.example/api/market-sample?market=KRW-BTC'))).status,503);});
+
+// Exact large IDs must remain distinct despite IEEE-754 rounding.
+test('lossless int64 IDs from original JSON token',async()=>{
+ const base=mock();
+ const f=async url=>{
+  if(url.includes('/candles/'))return base(url);
+  const text=Array.from({length:100},(_,i)=>JSON.stringify({market,ask_bid:'BID',trade_price:100,trade_volume:1,timestamp:now,sequential_id:'REPLACE'}).replace('"REPLACE"',String(9007199254740992n+BigInt(i)))).join(',');
+  return new Response('['+text+']');
+ };
+ const r=await collectSample(market,f,now);
+ assert.equal(r.trades.status,'sample_only');
+ assert.equal(r.trades.unique,100);
+ assert.equal(r.trades.lossless_ids_recovered,100);
+});
+test('invalid trade field diagnostics are distinct',async()=>{
+ const r=await collectSample(market,mock('duplicate'),now);
+ assert.equal(r.trades.issues.duplicate_id,1);assert.equal(r.trades.issues.id,0);
+});
