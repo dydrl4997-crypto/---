@@ -3,7 +3,7 @@ const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-cont
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 }
-const VERSION = '0.2.5';
+const VERSION = '0.2.6';
 const MARKET_NAMES = {'KRW-BTC':'비트코인 (BTC)','KRW-ETH':'이더리움 (ETH)','KRW-SOL':'솔라나 (SOL)'};
 const formatTime = d => new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'}).format(d);
 const formatPrice = n => new Intl.NumberFormat('ko-KR',{maximumFractionDigits:8}).format(n)+'원';
