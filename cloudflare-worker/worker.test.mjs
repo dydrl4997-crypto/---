@@ -40,9 +40,9 @@ test('ticker endpoint fails closed',async()=>{
  const r=await tickerCall(createWorker(async()=>({status:'unavailable',quotes:[]})),'/api/ticker');
  assert.equal(r.status,503);assert.equal((await r.json()).quotes.length,0);
 });
-test('reader coalesces requests and briefly reuses a verified result',async()=>{
+test('reader briefly reuses completed verified data',async()=>{
  let count=0, time=now;const reader=createTickerReader(async()=>{count++;return new Response(JSON.stringify(sample));},()=>time);
- await Promise.all([reader(),reader(),reader()]);assert.equal(count,1);
+ await reader();await reader();await reader();assert.equal(count,1);
  time+=10000;await reader();assert.equal(count,1);
  time+=6000;await reader();assert.equal(count,2);
 });
@@ -52,4 +52,10 @@ test('reader backs off on failure, then retries',async()=>{
 });
 test('ticker rejects duplicate, invalid, and future rows',async()=>{
  for(const rows of [[sample[0],sample[0],sample[2]],sample.map(x=>({...x,trade_price:0})),sample.map(x=>({...x,timestamp:now+61000}))]) assert.equal((await readTicker(mock(rows),now)).status,'unavailable');
+});
+
+test('concurrent cold requests do not share in-flight fetches',async()=>{
+ let count=0;const reader=createTickerReader(async()=>{count++;return new Response(JSON.stringify(sample));},()=>now);
+ const result=await Promise.all([reader(),reader()]);
+ assert.equal(count,2); assert.ok(result.every(r=>r.status==='ok'));
 });
