@@ -1,0 +1,15 @@
+{
+  "name": "dark-storage-pilot",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "PILOT_DB",
+      "database_name": "dark-storage-pilot",
+      "database_id": "REPLACE_WITH_NEW_ISOLATED_DATABASE_UUID",
+      "migrations_dir": "../integration/storage"
+    }
+  ]
+}
