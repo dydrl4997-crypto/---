@@ -1,0 +1,32 @@
+{
+  "schema": "dark-shadow-integration-v1",
+  "mode": "HISTORICAL_REPLAY",
+  "source_as_of": 1796306400000,
+  "source_finished_at": 1796306670159,
+  "generated_at": 1797477767258,
+  "source_status": "PARTIAL",
+  "coverage": 487,
+  "reports_verified": 13,
+  "universe_reported_full": true,
+  "source_complete": false,
+  "grade_counts": {
+    "UNRATED": 51,
+    "B": 1
+  },
+  "market_regime": "MIXED",
+  "planned_watch_count": 58,
+  "position_input_status": "NO_POSITION_INPUT",
+  "source_hashes": {
+    "snapshot": "564ddd54c6e5eaf0483eb3de293c7f8b7cbec21f364180b1e15d845b24bcd87c",
+    "cache": "7b7c8a92acf3e30e32f8cbc84719c794cc362ba33f7e893af849c83eab55a5ef",
+    "original": "13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152"
+  },
+  "scanner_ready": false,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "entryOverride": false,
+  "gradeOverride": false,
+  "live_storage": "not_connected",
+  "live_scheduler": "not_connected",
+  "live_dashboard_publication": "not_connected"
+}
