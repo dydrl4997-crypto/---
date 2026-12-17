@@ -121,3 +121,15 @@ export async function collectMinutePilot(api,market,end,{now=Date.now,maxPages=4
   return {...result,status:result.bar?'BAR_ONLY':'UNKNOWN',reason:e.message,tape:null};
  }
 }
+
+// Short reuse only, per isolate; no cross-request promises or global limit.
+export function createMinutePilotReader(api=publicApi(),clock=Date.now){
+ const cache=new Map();
+ return async market=>{
+  const now=clock(),end=Math.floor(now/60000)*60000,prior=cache.get(market);
+  if(prior&&now<prior.until&&(prior.value.end===end||['HTTP_429','HTTP_418'].includes(prior.value.reason)))return {...prior.value,reused:true};
+  const value=await collectMinutePilot(api,market,end,{now:clock});
+  if(ALLOWED.has(market))cache.set(market,{value,until:clock()+(['HTTP_429','HTTP_418'].includes(value.reason)?60000:30000)});
+  return {...value,reused:false};
+ };
+}
