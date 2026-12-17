@@ -1,0 +1,8 @@
+# DARK live storage integration — bounded research pilot
+- Date: 2026-12-18 KST. Local integration verified; real Cloudflare execution is a separate gate.
+- Existing Bithumb public 1-minute candle/trade collector, validation and D1 ledger reused. Only BTC, ETH, SOL are allowed; one market, one fixed minute per invocation.
+- The private POST endpoint is disabled absent a valid fixed end, market and temporary secret; rejects after the first 45 s of the minute. A unique D1 cycle reservation blocks duplicate or concurrent invocation before any upstream requests. No market data submitted by caller. Bounded to 5 exchange requests and 25 SQL statements per invocation.
+- Keep both public Worker and preview URLs disabled; no routes, cron, auto trading, alerts or scanner activation. Never publish credentials. Do not attach to the production Worker.
+- Remote preflight: verify account free plan and quotas; verify isolated D1 binding/schema/fixture; configure temporary secret PILOT_LIVE_TOKEN, fixed PILOT_LIVE_END_MS (UTC epoch ms, exact minute boundary) and PILOT_LIVE_MARKET. Invoke only via authenticated dashboard HTTP preview POST /api/storage-collect with x-dark-pilot-token. First run one market (SOL), not parallel across three.
+- Confirm HTTP output plus separate D1 SQL readback for the same mode/end/market; distinguish UNKNOWN, BAR_ONLY, RAW_RECONCILED. Only RAW_RECONCILED verifies actual complete per-minute trade totals. Retain actual research rows, not in FIXTURE. Remove activation/token after the test. Never relabel incomplete, stale, or synthetic data.
+- Tests: 7 new integration cases; 158 passing local test executions including previous proof and ledger suites (SQLite adapter, NOT remote D1). No external requests in local tests. 
