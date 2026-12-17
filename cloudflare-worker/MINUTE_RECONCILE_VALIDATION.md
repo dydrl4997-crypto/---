@@ -1,0 +1,11 @@
+# 2026-12-17 — 1-minute tape reconciliation pilot
+Sources recovered: DARK-SYNC-r14-API-PILOT.zip Git blob 182f374fdb6bc68de51799ecdf322838c7ae4af9, SHA256 13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152, all ZIP members passed CRC tests. flow-v84.mjs SHA256 8a634ff6f57222d54a8bc3daab2d6bb2796197a34bd42916f4565c958fd2e8db; V116 minute collector SHA256 a8b55311a0e6a694b5c5394bdceb2248c631e6bbf2b3a0bdfa912fd13b2d5c11. V87 original gapTape also inspected. V117 original workflow source SHA256 4589e4ca4da00b2ed9b48c9a8d9f98327cb33be296d920eba1791ca8562adb49; saved actual V117 pilot ZIP SHA256 605098d07284753b075ccc5900fdc4237669b0accfeb7706568e9f8e2d1941bf, all ZIP CRC tests passed. These checks fingerprint acquired copies; no original published SHA256 baseline was available. V117 archived report showed 3/3 RAW_RECONCILED, no actual scheduler or orders. Raw HTTP data remain in existing private source archive.
+Historical raw response replay using new module with recorded receive times; exact minute end 2026-12-08 21:40 KST; 500 rows per market. No synthetic reconstruction or network calls in replay.
+
+| Market | Sample rows | Repeated ID occurrences | Same normalized row repeats | Different payload repeats | Target minute trades | Target ID repeats | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| KRW-BTC | 500 | 148 | 0 | 148 | 92 | 48 | RAW_RECONCILED |
+| KRW-ETH | 500 | 18 | 0 | 18 | 27 | 6 | RAW_RECONCILED |
+| KRW-SOL | 500 | 25 | 1 | 24 | 24 | 2 | RAW_RECONCILED |
+
+All target minute checks passed (volume, turnover, low, high, opening/closing price compatibility, last trade timestamp, lower-boundary coverage). Identical normalized rows are not proof of duplicate executions; never delete based on ID alone or identical payload. V84 tolerance preserved (relative 1e-7). V87 chronological/page overlap guards, V117 exact token parser adapted; additional strict boundary and endpoint-order checks. Current module is read-only, allowlisted three markets, max four 500-row trade pages plus one candle request per invocation, no schedule or scanner/grade/orders. Node v24.24.0: 72/72 tests (27 added + 45 unchanged). Live runner and Cloudflare compatibility still pending at this point. No formal integration or trade signal claim.
