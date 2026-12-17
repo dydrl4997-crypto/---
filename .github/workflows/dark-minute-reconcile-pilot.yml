@@ -1,0 +1,35 @@
+name: DARK minute reconciliation one-shot
+on:
+  push:
+    branches: [dark-minute-reconcile-pilot]
+    paths: ['.github/workflows/dark-minute-reconcile-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run regression and reconciliation tests
+        run: node --test cloudflare-worker/*.test.mjs
+      - name: Read-only one-minute audit from runner
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { collectMinutePilot, publicApi } from './cloudflare-worker/trade-reconcile.mjs';
+          let ok=true;
+          for(const market of ['KRW-BTC','KRW-ETH','KRW-SOL']){
+            const now=Date.now(),end=Math.floor(now/60000)*60000;
+            const result=await collectMinutePilot(publicApi(),market,end);
+            console.log(JSON.stringify(result));
+            if(result.status!=='RAW_RECONCILED')ok=false;
+            if(['HTTP_429','HTTP_418'].includes(result.reason))break;
+          }
+          if(!ok)process.exitCode=1;
+          NODE
