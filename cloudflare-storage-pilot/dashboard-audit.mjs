@@ -8,6 +8,7 @@ const markets=watch=>{
  if(!Array.isArray(watch)||watch.length<1||watch.length>3||watch.some(m=>!ALLOWED.has(m))||new Set(watch).size!==watch.length)throw Error('INVALID_WATCH_SCOPE');
  return [...watch].sort();
 };
+/** @param {any} db @param {{mode?: string, clock?: () => number}} [options] */
 function createPilotStore(db,{mode,clock=Date.now}={}){
  if(!['FIXTURE','READ_ONLY_PILOT'].includes(mode)||!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw Error('STORAGE_BINDING_OR_MODE_REQUIRED');
  const now=()=>{const n=clock();if(!Number.isSafeInteger(n)||n<=0)throw Error('INVALID_CLOCK');return n;};
