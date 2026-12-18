@@ -1,9 +1,6 @@
 name: Dark V121 Watch Selection Shadow
 on:
   workflow_dispatch:
-  push:
-    branches: [dark-live-integration-once]
-    paths: [operational/trigger.txt]
 permissions:
   contents: read
 concurrency:
@@ -34,6 +31,8 @@ jobs:
           elapsed=$(( $(date +%s) % 900 ))
           if (( elapsed < 45 )); then sleep "$((45-elapsed))"; elif (( elapsed > 300 )); then sleep "$((900-elapsed+45))"; fi
           node operational/run-full.mjs dark-r14/scanner live-evidence/source
+      - name: Refresh public quotes after full candle analysis
+        run: node operational/refresh-quotes.mjs dark-r14/scanner live-evidence/source
       - name: Apply unchanged strategy and risk pipeline
         run: python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports
       - name: Prepare safe, complete-market publication
@@ -53,6 +52,7 @@ jobs:
           path: |
             live-evidence/source/scope.json
             live-evidence/source/latest.json
+            live-evidence/source/candidate-evidence-v110.json
             live-evidence/reports/strategy-v108-shadow.json
           retention-days: 3
           if-no-files-found: warn
