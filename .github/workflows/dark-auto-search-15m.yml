@@ -1,23 +1,24 @@
 name: Dark Auto Search 15m (read-only)
 on:
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    - cron: '1,16,31,46 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths: [.github/workflows/dark-auto-search-15m.yml]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: dark-live-integration-once
   cancel-in-progress: false
 env:
-  SCANNER_COMMIT: b4fb2e00888d95c46922aa43d7abadddea51ae95
+  SCANNER_COMMIT: 8caa3681bb6e881ba1f7a5423b32d8b3a5b0323e
 jobs:
   full-market:
     if: github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 11
+    timeout-minutes: 25
     outputs:
       ready: ${{ steps.prepare.outputs.ready }}
     env:
@@ -46,15 +47,25 @@ jobs:
           slot=now//900000*900000
           prior=Path('published/operational/latest.json')
           old=json.loads(prior.read_text()) if prior.exists() else {}
-          if old.get('asOf',0)>=slot:
-              status='SKIP_ALREADY_PUBLISHED'
-          elif now-slot>300000:
-              status='SKIP_LATE_SLOT'
-          else:
-              status='RUN'
-          print('DARK_AUTO_SLOT',status,slot)
+          # A delayed GitHub cron event must not quietly lose a scan. Select the
+          # next safe boundary, then execute only one current closed-candle slot.
+          if old.get('asOf',0)>=slot or now-slot>180000:
+              slot+=900000
+          status='RUN'
+          print('DARK_AUTO_SLOT',status,slot,'waitMs',max(0,slot+60000-now))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              f.write('run='+('true' if status=='RUN' else 'false')+'\n')
+              f.write('run=true\n')
+              f.write('slot='+str(slot)+'\n')
+              receipt=old.get('stateReceipt')
+              if receipt:
+                  assert receipt['runId']==old['runId'] and receipt['asOf']==old['asOf']
+                  assert receipt['schema']=='dark-continuity-v1'
+                  import re
+                  assert re.fullmatch(r'[0-9]+',receipt['runId'])
+                  assert re.fullmatch(r'[a-f0-9]{64}',receipt['sha256'])
+                  assert receipt['cacheKey']=='dark-continuity-v1-'+receipt['sha256']
+                  f.write('prior_run='+receipt['runId']+'\n')
+                  f.write('cache_key='+receipt['cacheKey']+'\n')
           PY
       - uses: actions/setup-node@v4
         if: steps.guard.outputs.run == 'true'
@@ -69,14 +80,59 @@ jobs:
           unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           cd dark-r14
           python3 verify-r14.py --verify-only
+      - name: Run continuity regression gate
+        working-directory: scanner-code/operational
+        run: node test-continuity.mjs ../dark-r14/scanner
+      - name: Restore last committed state from exact backup cache
+        if: steps.guard.outputs.prior_run != ''
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: ${{ steps.guard.outputs.cache_key }}
+      - name: Stage restored cache without touching new output
+        if: steps.restore.outputs.cache-hit == 'true'
+        id: cachecheck
+        run: |
+          mkdir -p state-input
+          mv scanner-code/live-evidence/web/state.json.gz state-input/state.json.gz
+          rmdir scanner-code/live-evidence/web scanner-code/live-evidence || true
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path('state-input/state.json.gz')
+          receipt=json.loads(Path('published/operational/latest.json').read_text())['stateReceipt']
+          ok=p.stat().st_size==receipt['bytes'] and hashlib.sha256(p.read_bytes()).hexdigest()==receipt['sha256']
+          if not ok: p.unlink()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('valid='+str(ok).lower()+'\n')
+          PY
+      - name: Restore exact prior artifact if cache unavailable or corrupted
+        if: steps.guard.outputs.prior_run != '' && steps.cachecheck.outputs.valid != 'true' 
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ steps.guard.outputs.prior_run }}
+        run: |
+          mkdir -p state-input
+          gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D state-input
+          test -s state-input/state.json.gz
       - name: Actual all-KRW closed candle scan
         if: steps.guard.outputs.run == 'true'
         working-directory: scanner-code
+        env:
+          TARGET_SLOT: ${{ steps.guard.outputs.slot }}
         shell: bash
         run: |
-          elapsed=$(( $(date +%s) % 900 ))
-          if (( elapsed < 45 )); then sleep "$((45-elapsed))"; fi
-          node operational/run-full.mjs dark-r14/scanner live-evidence/source
+          python3 - <<'PY'
+          import os,time
+          slot=int(os.environ['TARGET_SLOT'])
+          delay=max(0,(slot+60000-time.time()*1000)/1000)
+          assert delay<=900,'unsafe wait'
+          time.sleep(delay)
+          now=int(time.time()*1000)
+          assert slot<=now<=slot+300000,'target missed; no stale analysis'
+          PY
+          node operational/run-full-continuity.mjs dark-r14/scanner live-evidence/source ../published/operational/latest.json ../state-input/state.json.gz operational/bootstrap-operations.json
       - name: Refresh actual ticker quotes before research scoring
         if: steps.guard.outputs.run == 'true'
         working-directory: scanner-code
@@ -84,13 +140,17 @@ jobs:
       - name: Run unchanged research strategy and risk gates
         if: steps.guard.outputs.run == 'true'
         working-directory: scanner-code
-        run: python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports
+        run: |
+          previous=()
+          if test -s live-evidence/source/previous-tracking.json; then previous=(--previous live-evidence/source/previous-tracking.json); fi
+          python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports "${previous[@]}"
       - name: Prepare validated compact publication
         if: steps.guard.outputs.run == 'true'
         id: prepare
         working-directory: scanner-code
         run: |
           node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+          node operational/seal-continuity.mjs live-evidence/source live-evidence/reports live-evidence/web
           python3 - <<'PY'
           import os,json,time
           from pathlib import Path
@@ -102,17 +162,33 @@ jobs:
           r['workflowEvent']=os.environ['GITHUB_EVENT_NAME']
           p.write_text(json.dumps(r,ensure_ascii=False,separators=(',',':')))
           assert p.stat().st_size<=1500000
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready=true\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready=true\n');f.write('cache_key='+r['stateReceipt']['cacheKey']+'\n')
           print('DARK_AUTO_READY',r['runId'],r['detailScope'],r['asOf'],r['workflowEvent'])
           PY
-      - name: Transfer only the compact report
+      - name: Transfer report and bounded verified continuity state
         if: steps.prepare.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: dark-auto-publication
-          path: scanner-code/live-evidence/web/latest.json
+          path: |
+            scanner-code/live-evidence/web/latest.json
+            scanner-code/live-evidence/web/state.json.gz
           retention-days: 1
           if-no-files-found: error
+      - name: Create exact independent recovery cache
+        if: steps.prepare.outputs.ready == 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: ${{ steps.prepare.outputs.cache_key }}
+      - name: Save conflict quarantine evidence
+        if: failure() && hashFiles('scanner-code/live-evidence/source/conflicts.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-candle-conflict-quarantine
+          path: scanner-code/live-evidence/source/conflicts.json
+          retention-days: 7
       - name: Summarize failed scan without uploading raw market history
         if: failure()
         shell: bash
@@ -148,7 +224,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json,os,time
+          import json,os,time,hashlib,gzip
           from pathlib import Path
           p=Path('delivered/latest.json')
           assert p.stat().st_size<=1500000
@@ -164,6 +240,13 @@ jobs:
           assert all(b['entryAllowed'] is False for x in r['rows'] for b in x['branches'])
           assert r['asOf']<=r['finishedAt']<r['asOf']+900000
           assert time.time()*1000<r['asOf']+900000, 'Result expired before publication'
+          receipt=r['stateReceipt'];state=Path('delivered/state.json.gz').read_bytes()
+          assert receipt['schema']=='dark-continuity-v1' and receipt['runId']==r['runId'] and receipt['asOf']==r['asOf']
+          assert len(state)==receipt['bytes']<=18*1024*1024 and hashlib.sha256(state).hexdigest()==receipt['sha256']
+          with gzip.open('delivered/state.json.gz','rb') as f: decoded=f.read(150*1024*1024+1)
+          assert len(decoded)<=150*1024*1024
+          d=json.loads(decoded)
+          assert d['runId']==r['runId'] and d['asOf']==r['asOf'] and d['schema']==receipt['schema']
           prior=Path('operational/latest.json')
           if prior.exists() and json.loads(prior.read_text())['asOf']>=r['asOf']:
               print('DARK_AUTO_SKIP already published same or newer slot')
