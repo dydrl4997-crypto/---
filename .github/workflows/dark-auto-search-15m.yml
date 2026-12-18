@@ -13,7 +13,7 @@ concurrency:
   group: dark-live-integration-once
   cancel-in-progress: false
 env:
-  SCANNER_COMMIT: 8caa3681bb6e881ba1f7a5423b32d8b3a5b0323e
+  SCANNER_COMMIT: ccb6816cdd84933c81622e06edfbe4eafe897cd3
 jobs:
   full-market:
     if: github.ref == 'refs/heads/main' && github.event.repository.private == false
@@ -83,6 +83,13 @@ jobs:
       - name: Run continuity regression gate
         working-directory: scanner-code/operational
         run: node test-continuity.mjs ../dark-r14/scanner
+      - name: P1 research regression gate
+        id: p1gate
+        continue-on-error: true
+        working-directory: scanner-code/operational
+        run: |
+          python3 test-p1-strategy.py
+          node test-p1-five-gate.mjs
       - name: Restore last committed state from exact backup cache
         if: steps.guard.outputs.prior_run != ''
         id: restore
@@ -144,12 +151,28 @@ jobs:
           previous=()
           if test -s live-evidence/source/previous-tracking.json; then previous=(--previous live-evidence/source/previous-tracking.json); fi
           python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports "${previous[@]}"
+      - name: Restore strategy and B/B+ observation without changing the main decision
+        id: p1
+        if: steps.guard.outputs.run == 'true' && steps.p1gate.outcome == 'success'
+        working-directory: scanner-code
+        continue-on-error: true
+        run: |
+          python3 operational/p1-strategy-continuity.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+          node operational/p1-five-minute.mjs dark-r14/scanner live-evidence/reports
       - name: Prepare validated compact publication
         if: steps.guard.outputs.run == 'true'
         id: prepare
         working-directory: scanner-code
+        env:
+          P1_OK: ${{ steps.p1.outcome }}
         run: |
           node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+          if [ "$P1_OK" = success ] && node operational/publish-p1.mjs live-evidence/reports live-evidence/web; then
+            echo 'P1 research overlay published without changing baseline grades'
+          else
+            python3 operational/restore-p1-on-failure.py live-evidence/source live-evidence/reports
+            echo 'P1 research overlay unavailable; prior P1 history preserved, baseline continues'
+          fi
           node operational/seal-continuity.mjs live-evidence/source live-evidence/reports live-evidence/web
           python3 - <<'PY'
           import os,json,time
@@ -238,6 +261,11 @@ jobs:
           assert r['detailScope']==r['tickerCoverage']==r['tickerUniverse']==r['primaryCompleted']==len(r['rows'])
           assert r['detailScope']>0 and len({x['symbol'] for x in r['rows']})==r['detailScope']
           assert all(b['entryAllowed'] is False for x in r['rows'] for b in x['branches'])
+          if 'p1' in r:
+              p1=r['p1']
+              assert p1['schema']=='dark-p1-research-v1' and p1['asOf']==r['asOf'] and p1['scope']==r['detailScope']
+              assert all(p1[k] is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride'))
+              assert all(b.get('research',{}).get('currentGrade') in (None,b['grade']) for x in r['rows'] for b in x['branches'])
           assert r['asOf']<=r['finishedAt']<r['asOf']+900000
           assert time.time()*1000<r['asOf']+900000, 'Result expired before publication'
           receipt=r['stateReceipt'];state=Path('delivered/state.json.gz').read_bytes()
@@ -247,6 +275,7 @@ jobs:
           assert len(decoded)<=150*1024*1024
           d=json.loads(decoded)
           assert d['runId']==r['runId'] and d['asOf']==r['asOf'] and d['schema']==receipt['schema']
+          if 'p1' in r: assert d['tracking']['p1']['asOf']==r['asOf']
           prior=Path('operational/latest.json')
           if prior.exists() and json.loads(prior.read_text())['asOf']>=r['asOf']:
               print('DARK_AUTO_SKIP already published same or newer slot')
