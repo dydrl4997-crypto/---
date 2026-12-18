@@ -38,9 +38,10 @@ function render(d,result,url,sample){
  const summary='<div class="stats">'+card('전체 원화 시세',d.tickerCoverage+' / '+d.tickerUniverse)+card(sample?'표본 분석':'전체 상세 조회',d.detailScope+'개')+card('정상·조건부',d.valid)+card('부분·미검증',d.partial+d.invalid)+'</div>';
  const eventLabel=d.workflowEvent==='schedule'?'예약 자동검색':d.workflowEvent==='push'?'초기 자동 기동':d.workflowEvent==='workflow_dispatch'?'수동 실행':'이전 연구 실행';
  const extra=!(sample||!n(d.quoteRequested)||!n(d.quoteFresh))?' · 현재가 재확인 '+esc(d.quoteFresh)+' / '+esc(d.quoteRequested):'';
- const scheduled=sample?'':'<p class="note">예약 설정: 매시 02·17·32·47분 (KST, 지연 가능) · 최근 게시 방식: '+esc(eventLabel)+'</p>';
+ const scheduled=sample?'':'<p class="note">예약 설정: 매시 01·16·31·46분 (KST, 지연 가능) · 최근 게시 방식: '+esc(eventLabel)+'</p>';
+ const continuity=sample?'':d.stateReceipt&&d.continuity&&n(d.continuity.priorQueue)&&n(d.continuity.nextQueue)&&n(d.continuity.cacheHits)&&n(d.continuity.missedSlots)?'<p class="note">복구 상태: '+esc(d.continuity.mode==='RESTORED'?'이전 검증 저장본 이어받음':'기존 복구 목록 초기 연결')+' · 재검사 '+esc(d.continuity.priorQueue)+' → '+esc(d.continuity.nextQueue)+'건 · 재사용 프레임 '+esc(d.continuity.cacheHits)+'개 · 이전 기준 이후 미기록 슬롯 '+esc(d.continuity.missedSlots)+'개</p>':'<p class="note">이 검색 결과의 연속 저장 상태는 미확인입니다.</p>';
  const freshness=result.status==='RECENT_RUN'?'최근 확정봉 검색 결과':'이전 검색 결과 · 현재 신호 아님';
- return '<p>'+esc(sample?'초기 연결 시험 · 제한된 표본':'빗썸 원화시장 · 확정봉 분석')+'</p><div class="status '+(result.status==='RECENT_RUN'&&!sample?'fresh':'')+'">'+esc((sample?'표본 · ':'')+freshness+(result.transport==='GITHUB_CONTENTS'?' · GitHub 대체 경로':' · GitHub 직접 조회'))+'</div>'+summary+'<p class="note">데이터 기준 '+esc(at(d.asOf))+' KST · 실행 '+esc(d.runId)+' · '+esc(d.sourceStatus)+(sample?'':' · 조회 '+esc(d.requests)+'회 / 오류 '+esc(d.requestErrors)+'회 / '+esc(Math.round(d.elapsedMs/1000))+'초')+extra+'<br>조회 범위와 데이터 품질은 별도이며 미검증은 매수 후보가 아닙니다.</p>'+scheduled+'<h2>종목 및 전략 검색</h2>'+form+'<p>'+filtered.length+'종목 · '+page+' / '+pages+'페이지</p>'+(cards||'<p>검색 조건과 일치하는 종목이 없습니다.</p>')+'<div class="pager">'+(page>1?'<a href="'+href(page-1)+'">이전</a>':'')+'<span>'+page+' / '+pages+'</span>'+(page<pages?'<a href="'+href(page+1)+'">다음</a>':'')+'</div>';
+ return '<p>'+esc(sample?'초기 연결 시험 · 제한된 표본':'빗썸 원화시장 · 확정봉 분석')+'</p><div class="status '+(result.status==='RECENT_RUN'&&!sample?'fresh':'')+'">'+esc((sample?'표본 · ':'')+freshness+(result.transport==='GITHUB_CONTENTS'?' · GitHub 대체 경로':' · GitHub 직접 조회'))+'</div>'+summary+'<p class="note">데이터 기준 '+esc(at(d.asOf))+' KST · 실행 '+esc(d.runId)+' · '+esc(d.sourceStatus)+(sample?'':' · 조회 '+esc(d.requests)+'회 / 오류 '+esc(d.requestErrors)+'회 / '+esc(Math.round(d.elapsedMs/1000))+'초')+extra+'<br>조회 범위와 데이터 품질은 별도이며 미검증은 매수 후보가 아닙니다.</p>'+scheduled+continuity+'<h2>종목 및 전략 검색</h2>'+form+'<p>'+filtered.length+'종목 · '+page+' / '+pages+'페이지</p>'+(cards||'<p>검색 조건과 일치하는 종목이 없습니다.</p>')+'<div class="pager">'+(page>1?'<a href="'+href(page-1)+'">이전</a>':'')+'<span>'+page+' / '+pages+'</span>'+(page<pages?'<a href="'+href(page+1)+'">다음</a>':'')+'</div>';
 }
 export function createDashboard(fetcher=fetch,clock=Date.now){
  async function load(sample){
@@ -63,7 +64,7 @@ export function createDashboard(fetcher=fetch,clock=Date.now){
  return {async fetch(request){
   const u=new URL(request.url),p=u.pathname;
   if(request.method!=='GET')return response({error:'METHOD_NOT_ALLOWED'},405,true);
-  if(p==='/health')return response({status:'OK',mode:'READ_ONLY_RESEARCH',schedulerConfigured:true,scheduledMinutes:[2,17,32,47],ordersEnabled:false,alertsEnabled:false},200,true);
+  if(p==='/health')return response({status:'OK',mode:'READ_ONLY_RESEARCH',schedulerConfigured:true,scheduledMinutes:[1,16,31,46],ordersEnabled:false,alertsEnabled:false},200,true);
   if(!['/','/dashboard','/sample','/api/integration-result','/api/sample-result'].includes(p))return response({error:'NOT_FOUND'},404,true);
   const sample=p==='/sample'||p==='/api/sample-result',r=await load(sample);
   if(p.startsWith('/api/'))return response(r,r.report?200:503,true);
