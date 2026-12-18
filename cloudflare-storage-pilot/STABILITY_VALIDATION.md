@@ -23,3 +23,8 @@ D1 Free current published allowance: 100k written rows and 5M read rows per day,
 4. Existing 16 static editor diagnostics remain untriaged; Node syntax/test success does not clear Cloudflare editor diagnostics.
 5. Restricted GitHub-to-Cloudflare automatic deployment not active; broad account edit token was not granted. Main unchanged.
 6. Final scanner safety gate: use only verified evidence, confirm 15-minute closed-candle/1h trend analysis integration, then run shadow-mode acceptance and independent review. No trading, alert or scheduler activation until user approves.
+
+## Independent remote read-only audit completed after branch creation
+- Cloudflare D1 console SELECT with LEFT JOIN, json_extract and turnover comparison: prior real SOL minute retains RAW_RECONCILED / RECONCILED, exactly 1 attempt, 8 trades, TOTALS_MATCH. Fixture BTC reconciled (2 synthetic trades), ETH BAR_ONLY, SOL PENDING, unchanged.
+- Separate aggregate SQL with json_each checked every registered cycle: FIXTURE 1 cycle / 3 planned / 3 stored / 0 orphan / 0 missing planned slots; READ_ONLY_PILOT 1 cycle / 1 planned / 1 stored / 0 orphan / 0 missing planned slots. Fixture gaps were intentionally simulated; these results do not establish completeness outside the registered time scope.
+- Only SELECTs executed, no remote writes, no new exchange requests. This is manual inspection of existing database, not execution of the new recovery-audit module by Cloudflare.
