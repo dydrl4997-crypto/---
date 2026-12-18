@@ -8,3 +8,9 @@
 - Dashboard: https://dark-scan-integration-pilot.dydrl4997.workers.dev/dashboard
 - Workflow: https://github.com/dydrl4997-crypto/---/actions/workflows/dark-auto-search-15m.yml
 - First automatic activation triggered by workflow-file commit: run 50316212446. Separately, pre-existing blank .github/workflows/dark-v911-test.yml registered a failure with no jobs on the same push. File untouched; unrelated to new scheduler, review/delete only with owner approval.
+
+## Activation result: 2026-12-18 23:30 KST closed-candle slot
+- Initial push-trigger run 50316212446: both scan (155206851886) and publish (155210427376) succeeded. Report published automatically in commit 6506322 prefix (23:37:24 KST).
+- 489/489 markets; 1956 primary frame attempts; 64 normal/qualified, 229 partial, 196 invalid. 2949 scan requests, 0 request errors; scan elapsed 300.915s. 60/60 selected flow checks verified. Final quotes: all 489 requested via 11 API calls, 55 fresh and 434 stale under existing freshness rules, 0 request errors. Research grades: 163 unrated branches, 1 C branch; entry blocked by design. 116 markets meet rolling 24h 300m KRW filter.
+- Raw GitHub returned prior 23:15 report initially after publication; the Worker correctly labeled it historical. Updated Worker bypasses fetch cache for full-market reports, adds minute-versioned URL, checks GitHub Contents alternative when raw result is historical, and returns newest verified report or labeled historical fallback. Deployed active version 0803844f, SHA256 61acd31b96d90a83a39281ab65ef63b72b838fc913cb5fc5a91d986de17d369d. Browser verified actual 23:30 report, same run ID, 55/489 fresh quotes and 116 results under liquidity filter.
+- The cron configuration was verified in main, but as of 23:39 KST no independent schedule-event run was returned by GitHub. Initial push-trigger run is real, not proof of uninterrupted recurring execution. Next scheduled slot and continuous operation need further observation.
