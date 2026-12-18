@@ -44,16 +44,21 @@ function render(d,result,url,sample){
 }
 export function createDashboard(fetcher=fetch,clock=Date.now){
  async function load(sample){
-  const path=sample?SAMPLE:PATH,failures=[];
-  for(const [u,transport] of [[ROOT+path,'GITHUB_RAW'],[API+path+BRANCH,'GITHUB_CONTENTS']]){
-   try{const res=await fetcher(u,{headers:{accept:transport==='GITHUB_RAW'?'application/json':'application/vnd.github.raw+json','user-agent':'DARK-LAB-integration'},redirect:'follow',signal:AbortSignal.timeout(6000)});
+  const path=sample?SAMPLE:PATH,failures=[];let best=null;
+  const version=String(Math.floor(clock()/60000));
+  const rawUrl=ROOT+path+(sample?'':'?dark_refresh='+version);
+  const apiUrl=API+path+BRANCH+(sample?'':'&dark_refresh='+version);
+  for(const [u,transport] of [[rawUrl,'GITHUB_RAW'],[apiUrl,'GITHUB_CONTENTS']]){
+   try{const res=await fetcher(u,{headers:{accept:transport==='GITHUB_RAW'?'application/json':'application/vnd.github.raw+json','user-agent':'DARK-LAB-integration','cache-control':'no-cache'},redirect:'follow',...(sample?{}:{cache:'no-store'}),signal:AbortSignal.timeout(6000)});
     if(!res.ok){failures.push(transport+'_HTTP_'+res.status);continue;}
     const raw=await res.text();if(raw.length>2100000){failures.push('REPORT_TOO_LARGE');continue;}
     let d=JSON.parse(raw);if(d.encoding==='base64'&&typeof d.content==='string')d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
     const now=clock();if(!validate(d,now,sample)){failures.push(transport+'_UNVERIFIED');continue;}
-    return {status:now>=d.asOf+900000?'HISTORICAL_RUN':'RECENT_RUN',transport,report:d};
+    const result={status:now>=d.asOf+900000?'HISTORICAL_RUN':'RECENT_RUN',transport,report:d};
+    if(!best||d.asOf>best.report.asOf)best=result;
+    if(sample||result.status==='RECENT_RUN')return best;
    }catch(e){failures.push(transport+'_'+(e?.name==='TimeoutError'?'TIMEOUT':'FETCH_OR_FORMAT_ERROR'));}
-  }return {status:'UNAVAILABLE',failures};
+  }return best??{status:'UNAVAILABLE',failures};
  }
  return {async fetch(request){
   const u=new URL(request.url),p=u.pathname;
