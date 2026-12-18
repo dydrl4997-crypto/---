@@ -1,9 +1,6 @@
 name: Dark V121 Watch Selection Shadow
 on:
   workflow_dispatch:
-  push:
-    branches: [dark-live-integration-once]
-    paths: [live-integration/trigger-once.txt]
 permissions:
   contents: read
 concurrency:

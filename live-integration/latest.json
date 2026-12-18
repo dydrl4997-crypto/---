@@ -1,0 +1,220 @@
+{
+  "schema": "dark-live-integration-v1",
+  "mode": "LIVE_SAMPLE_RESEARCH",
+  "source": "BITHUMB_PUBLIC_REST",
+  "runId": "50310961601",
+  "commit": "6afd2b7831c46740eba788930a3eb0f79f6477ab",
+  "asOf": 1797602400000,
+  "finishedAt": 1797602594891,
+  "generatedAt": 1797602595214,
+  "tickerUniverse": 489,
+  "tickerCoverage": 489,
+  "detailScope": 5,
+  "sourceStatus": "OK",
+  "sourceComplete": true,
+  "fullMarketAnalysis": false,
+  "valid": 5,
+  "partial": 0,
+  "invalid": 0,
+  "grades": {
+    "C": 1,
+    "UNRATED": 3
+  },
+  "rows": [
+    {
+      "symbol": "KRW-USDT",
+      "name": "테더",
+      "dataStatus": "OK",
+      "branches": [
+        {
+          "kind": "PULLBACK",
+          "state": "SEPARATE_MARKET",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "REBOUND",
+          "state": "SEPARATE_MARKET",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "MOMENTUM",
+          "state": "SEPARATE_MARKET",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        }
+      ]
+    },
+    {
+      "symbol": "KRW-BTC",
+      "name": "비트코인",
+      "dataStatus": "OK",
+      "branches": [
+        {
+          "kind": "PULLBACK",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "REBOUND",
+          "state": "WATCH_RISK",
+          "grade": "C",
+          "score": 50,
+          "hard": [
+            "NET_RR_BELOW_1_5",
+            "STRICT_REBOUND_STRUCTURE_MISSING"
+          ],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "MOMENTUM",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        }
+      ]
+    },
+    {
+      "symbol": "KRW-ETH",
+      "name": "이더리움",
+      "dataStatus": "OK",
+      "branches": [
+        {
+          "kind": "PULLBACK",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "REBOUND",
+          "state": "WATCH_RISK",
+          "grade": null,
+          "score": 27,
+          "hard": [
+            "CLOSED_TRIGGER_MISSING",
+            "NET_RR_BELOW_1_5",
+            "STRICT_REBOUND_STRUCTURE_MISSING"
+          ],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "MOMENTUM",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        }
+      ]
+    },
+    {
+      "symbol": "KRW-XRP",
+      "name": "엑스알피[리플]",
+      "dataStatus": "OK",
+      "branches": [
+        {
+          "kind": "PULLBACK",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "REBOUND",
+          "state": "DISCOVERED",
+          "grade": null,
+          "score": null,
+          "hard": [
+            "ACTIVITY_FLOOR_MISSING",
+            "CLOSED_TRIGGER_MISSING",
+            "NET_RR_BELOW_1_5",
+            "STRICT_REBOUND_STRUCTURE_MISSING"
+          ],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "MOMENTUM",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        }
+      ]
+    },
+    {
+      "symbol": "KRW-SOL",
+      "name": "솔라나",
+      "dataStatus": "OK",
+      "branches": [
+        {
+          "kind": "PULLBACK",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "REBOUND",
+          "state": "WATCH_RISK",
+          "grade": null,
+          "score": null,
+          "hard": [
+            "CLOSED_TRIGGER_MISSING",
+            "NET_RR_BELOW_1_5",
+            "STRICT_REBOUND_STRUCTURE_MISSING",
+            "VERIFIED_SELL_PRESSURE"
+          ],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        },
+        {
+          "kind": "MOMENTUM",
+          "state": "NO_SETUP",
+          "grade": null,
+          "score": null,
+          "hard": [],
+          "mode": "RESEARCH_ONLY",
+          "entryAllowed": false
+        }
+      ]
+    }
+  ],
+  "hashes": {
+    "snapshot": "5eb2f67a71cddb2a0e8cb8941d29a0b6968a7a36e3453ed565a0207075ae6de6",
+    "strategy": "b09abc9ef0390e6992f1db40b07cf0f07c78a9cb2f20dfeb89de77a617841e05"
+  },
+  "scanner_ready": false,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "entryAllowed": false
+}
