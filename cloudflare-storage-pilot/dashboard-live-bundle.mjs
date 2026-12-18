@@ -329,32 +329,6 @@ function createMinutePilotReader(api=publicApi(),clock=Date.now){
 
 return {publicApi,collectMinutePilot};
 })();
-const {runPilotCycle}=(()=>{
-// Internal one-shot orchestration. Not an HTTP handler, cron or deployed Worker entrypoint.
-
-const safe={scanner_ready:false,ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false};
-async function runPilotCycle({store,plan,end,api,clock=Date.now}){
- if(typeof api!=='function'||typeof store?.register!=='function'||typeof store?.claim!=='function'||typeof store?.record!=='function')throw Error('INTERNAL_BINDINGS_REQUIRED');
- await store.register(plan,end);
- const rows=[];
- for(const {symbol:market} of plan.watch){
-  const claim=await store.claim(market,end);
-  if(claim.status!=='CLAIMED'){
-   rows.push({market,status:claim.status,reason:claim.reason,requests:0});
-   if(['RATE_HOLD','INVALID_OR_STALE_CLAIM'].includes(claim.reason))break;
-   continue;
-  }
-  const result=await collectMinutePilot(api,market,end,{now:clock,maxPages:4});
-  // If storage fails, propagate the error; do not collect remaining markets.
-  const receipt=await store.record(result,{attempt:claim.attempt});
-  rows.push({market,status:receipt.status,reason:receipt.reason,requests:result.requests});
-  if(receipt.status==='BLOCKED'||['HTTP_429','HTTP_418'].includes(result.reason))break;
- }
- return {mode:'ONE_SHOT_RESEARCH',rows,...safe};
-}
-
-return {runPilotCycle};
-})();
 const proofWorker=(()=>{
 // Isolated Cloudflare remote proof. ONLY read operations, no public write path.
 
@@ -414,11 +388,19 @@ return createProofWorker();
 
 
 
-
 const M=60000, WATCH=new Set(['KRW-BTC','KRW-ETH','KRW-SOL']);
 const safe={scanner_ready:false,ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false,actualScheduler:false};
 const reply=(body,status=200)=>new Response(JSON.stringify({...body,...safe}),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const mode='READ_ONLY_PILOT';
+const BAR_KEYS=['time','end','open','high','low','close','volume','turnover','last'];
+const TAPE_KEYS=['buyTurnover','sellTurnover','trades'];
+function exactPayload(json,expected,keys) {
+ if(typeof json!=='string'||!expected)return false;
+ try {
+  const v=JSON.parse(json);
+  return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k)&&Number.isFinite(expected[k])&&v[k]===expected[k]);
+ }catch{return false;}
+}
 function liveConfig(env,n) {
  const end=Number(env?.PILOT_LIVE_END_MS),market=env?.PILOT_LIVE_MARKET,token=env?.PILOT_LIVE_TOKEN;
  if(typeof env?.PILOT_LIVE_END_MS!=='string'||!/^\d{13}$/.test(env.PILOT_LIVE_END_MS)||!Number.isSafeInteger(end)||end%M||
@@ -452,22 +434,34 @@ export function createLiveWorker({clock=Date.now,api=publicApi(),proof=proofWork
   const query=async(sql,...p)=>(await measured.batch([measured.prepare(sql).bind(...p)]))[0];
   const usage=()=>({...use,rows_read:complete?use.rows_read:null,rows_written:complete?use.rows_written:null});
   try {
-   // Reject any pre-existing cycle for this minute, rather than overwriting or retrying.
-   const reservation=await query('INSERT INTO pilot_cycle(mode,end_ms,watch_json,registered_at) VALUES(?,?,?,?) ON CONFLICT(mode,end_ms) DO NOTHING',mode,end,JSON.stringify([market]),n);
-   if(reservation.meta?.changes!==1)return reply({status:'CYCLE_ALREADY_RESERVED_OR_UNVERIFIED',end,market,usage:usage()},409);
-   const plan={status:'PLANNED_OFFLINE',firstMinuteEnd:end,lastMinuteEnd:end,watch:[{symbol:market}],actualScheduler:false,marketCollection:false,...safe};
+   // One atomic batch; a duplicate primary key rolls the entire batch back.
+   // Never claim an earlier orphan or reuse an uncertain reservation.
+   try {
+    const reserved=await measured.batch([
+     measured.prepare('INSERT INTO pilot_cycle(mode,end_ms,watch_json,registered_at) VALUES(?,?,?,?)').bind(mode,end,JSON.stringify([market]),n),
+     measured.prepare("INSERT INTO pilot_slot(mode,end_ms,market,state,reason) VALUES(?,?,?,'PENDING','AWAITING_DATA')").bind(mode,end,market)
+    ]);
+    if(reserved.some(r=>r.meta?.changes!==1))throw Error('RESERVATION_UNVERIFIED');
+   }catch(e){
+    const existing=(await query('SELECT end_ms FROM pilot_cycle WHERE mode=? AND end_ms=?',mode,end)).results;
+    if(existing.length===1)return reply({status:'CYCLE_ALREADY_RESERVED_OR_UNVERIFIED',end,market,usage:usage()},409);
+    throw e;
+   }
    const store=createPilotStore(measured,{mode,clock});
-   const r=await runPilotCycle({store,plan,end,clock,api:async(path,params)=>{
+   const claim=await store.claim(market,end);
+   if(claim.status!=='CLAIMED'||claim.attempt!==1)return reply({status:'CLAIM_NOT_VERIFIED',market,end,observation:claim,db_verified:false,usage:usage()},409);
+   const result=await collectMinutePilot(async(path,params)=>{
     if(use.upstream_requests>=5)throw Error('UPSTREAM_BUDGET');
     if(params.market!==market)throw Error('MARKET_SCOPE');
     use.upstream_requests++;
     return api(path,params);
-   }});
-   const out=r.rows[0];
+   },market,end,{now:clock,maxPages:4});
+   const receipt=await store.record(result,{attempt:claim.attempt});
+   const out={market,status:receipt.status,reason:receipt.reason,requests:result.requests};
    const data=(await query('SELECT state,reason,received_at,bar_json,tape_json,attempts FROM pilot_slot WHERE mode=? AND end_ms=? AND market=?',mode,end,market)).results;
    const row=data.length===1?data[0]:null;
-   const persisted=!!(out&&row&&['RAW_RECONCILED','BAR_ONLY','UNKNOWN'].includes(out.status)&&row.state===out.status&&row.reason===out.reason&&row.attempts===1&&Number.isSafeInteger(row.received_at)&&row.received_at>=end&&row.received_at<end+M&&
-    (row.state==='UNKNOWN'?row.bar_json===null&&row.tape_json===null:typeof row.bar_json==='string'&&(row.state==='RAW_RECONCILED'?typeof row.tape_json==='string':row.tape_json===null)));
+   const persisted=!!(row&&receipt.changed===true&&['RAW_RECONCILED','BAR_ONLY','UNKNOWN'].includes(out.status)&&row.state===out.status&&row.state===result.status&&row.reason===out.reason&&row.reason===result.reason&&row.attempts===1&&Number.isSafeInteger(row.received_at)&&row.received_at>=end&&row.received_at<end+M&&
+    (row.state==='UNKNOWN'?row.bar_json===null&&row.tape_json===null&&result.bar===null&&result.tape===null:exactPayload(row.bar_json,result.bar,BAR_KEYS)&&(row.state==='RAW_RECONCILED'?exactPayload(row.tape_json,result.tape,TAPE_KEYS):row.tape_json===null&&result.tape===null)));
    return reply({status:persisted?'PERSISTED_READBACK':'NOT_VERIFIED',market,end,mode,observation:out??null,db_verified:persisted,bar_saved:persisted&&row.bar_json!==null,tape_saved:persisted&&row.tape_json!==null,usage:usage(),usage_measured:complete},persisted?200:409);
   }catch{
    return reply({status:'STORAGE_OR_COLLECTION_UNAVAILABLE',market,end,mode,db_verified:false,usage:usage(),usage_measured:complete},503);

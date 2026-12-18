@@ -15,6 +15,5 @@ s='// Generated from the checked DARK pilot modules; default inactive.\n'
 s+=wrap('integration/shadow-bridge.mjs',['observationPacket'])
 s+=wrap('integration/storage/pilot-store.mjs',['createPilotStore'])
 s+=wrap('cloudflare-worker/trade-reconcile.mjs',['publicApi','collectMinutePilot'])
-s+=wrap('integration/storage/run-pilot-cycle.mjs',['runPilotCycle'])
 s+='const proofWorker=(()=>{\n'+proof+'\n})();\n'+live
 (root/'cloudflare-storage-pilot/dashboard-live-bundle.mjs').write_text(s)
