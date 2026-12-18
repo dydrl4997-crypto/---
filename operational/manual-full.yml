@@ -1,0 +1,99 @@
+name: Dark V121 Watch Selection Shadow
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-live-integration-once
+  cancel-in-progress: false
+jobs:
+  full-market-research:
+    if: github.ref == 'refs/heads/dark-live-integration-once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original r14 package
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+      - name: Scan actual entire KRW market (closed candles only)
+        run: |
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 45 )); then sleep "$((45-elapsed))"; elif (( elapsed > 300 )); then sleep "$((900-elapsed+45))"; fi
+          node operational/run-full.mjs dark-r14/scanner live-evidence/source
+      - name: Apply unchanged strategy and risk pipeline
+        run: python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports
+      - name: Prepare safe, complete-market publication
+        run: node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+      - name: Upload publication payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-full-publication
+          path: live-evidence/web/latest.json
+          retention-days: 2
+          if-no-files-found: error
+      - name: Preserve bounded diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-full-diagnostics
+          path: |
+            live-evidence/source/scope.json
+            live-evidence/source/latest.json
+            live-evidence/reports/strategy-v108-shadow.json
+          retention-days: 3
+          if-no-files-found: warn
+  publish:
+    if: github.ref == 'refs/heads/dark-live-integration-once'
+    needs: full-market-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+      - uses: actions/download-artifact@v4
+        with:
+          name: dark-full-publication
+          path: delivered
+      - name: Publish this run only to isolated integration branch
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RUN: ${{ github.run_id }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          p=Path('delivered/latest.json')
+          assert p.stat().st_size<=1_500_000
+          r=json.loads(p.read_text())
+          assert r['schema']=='dark-live-operational-v1' and r['mode']=='LIVE_FULL_RESEARCH'
+          assert r['runId']==os.environ['EXPECTED_RUN'] and r['commit']==os.environ['EXPECTED_SHA']
+          assert r['fullMarketAnalysis'] is True and r['scanner_ready'] is False
+          assert all(r[k] is False for k in ('ordersEnabled','alertsEnabled','entryAllowed'))
+          assert r['detailScope']==r['tickerCoverage']==r['tickerUniverse']==r['primaryCompleted']==len(r['rows'])
+          assert r['asOf']<=r['finishedAt']<r['asOf']+900000
+          assert time.time()*1000<r['asOf']+900000, 'Result expired before publication'
+          prior=Path('operational/latest.json')
+          if prior.exists(): assert json.loads(prior.read_text())['asOf']<r['asOf'], 'Refusing non-newer slot'
+          prior.write_bytes(p.read_bytes())
+          print('DARK_AUTO_PUBLISH',r['runId'],r['detailScope'],r['asOf'])
+          PY
+          git config user.name 'dark-research-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add operational/latest.json
+          git commit -m "Publish verified read-only full market run $EXPECTED_RUN"
+          git push origin HEAD:refs/heads/dark-live-integration-once
