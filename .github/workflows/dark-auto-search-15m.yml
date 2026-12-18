@@ -1,0 +1,179 @@
+name: Dark Auto Search 15m (read-only)
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/dark-auto-search-15m.yml]
+permissions:
+  contents: read
+concurrency:
+  group: dark-live-integration-once
+  cancel-in-progress: false
+env:
+  SCANNER_COMMIT: b4fb2e00888d95c46922aa43d7abadddea51ae95
+jobs:
+  full-market:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 11
+    outputs:
+      ready: ${{ steps.prepare.outputs.ready }}
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Check out reviewed and pinned scanner only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SCANNER_COMMIT }}
+          path: scanner-code
+          persist-credentials: false
+      - name: Read current published slot
+        uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+          path: published
+          persist-credentials: false
+      - name: Check current slot and duplicate guard
+        id: guard
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          now=int(time.time()*1000)
+          slot=now//900000*900000
+          prior=Path('published/operational/latest.json')
+          old=json.loads(prior.read_text()) if prior.exists() else {}
+          if old.get('asOf',0)>=slot:
+              status='SKIP_ALREADY_PUBLISHED'
+          elif now-slot>300000:
+              status='SKIP_LATE_SLOT'
+          else:
+              status='RUN'
+          print('DARK_AUTO_SLOT',status,slot)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('run='+('true' if status=='RUN' else 'false')+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.run == 'true'
+        with:
+          node-version: '22'
+      - name: Verify original package and prepare scanner
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: |
+          test "$(git rev-parse HEAD)" = "$SCANNER_COMMIT"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+      - name: Actual all-KRW closed candle scan
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 45 )); then sleep "$((45-elapsed))"; fi
+          node operational/run-full.mjs dark-r14/scanner live-evidence/source
+      - name: Refresh actual ticker quotes before research scoring
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: node operational/refresh-quotes.mjs dark-r14/scanner live-evidence/source
+      - name: Run unchanged research strategy and risk gates
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports
+      - name: Prepare validated compact publication
+        if: steps.guard.outputs.run == 'true'
+        id: prepare
+        working-directory: scanner-code
+        run: |
+          node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+          python3 - <<'PY'
+          import os,json,time
+          from pathlib import Path
+          p=Path('live-evidence/web/latest.json')
+          r=json.loads(p.read_text())
+          assert r['asOf']<=r['finishedAt']<r['asOf']+900000
+          assert time.time()*1000<r['asOf']+900000
+          r['scannerCommit']=os.environ['SCANNER_COMMIT']
+          r['workflowEvent']=os.environ['GITHUB_EVENT_NAME']
+          p.write_text(json.dumps(r,ensure_ascii=False,separators=(',',':')))
+          assert p.stat().st_size<=1500000
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready=true\n')
+          print('DARK_AUTO_READY',r['runId'],r['detailScope'],r['asOf'],r['workflowEvent'])
+          PY
+      - name: Transfer only the compact report
+        if: steps.prepare.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-auto-publication
+          path: scanner-code/live-evidence/web/latest.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Summarize failed scan without uploading raw market history
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('scanner-code/live-evidence/source/latest.json')
+          if p.exists():
+              r=json.loads(p.read_text())
+              print('DARK_AUTO_FAILURE',json.dumps({k:r.get(k) for k in ('status','total','valid','partial','invalid','analysisAsOf','finishedAt')}))
+          else: print('DARK_AUTO_FAILURE no completed source snapshot; previous published slot kept')
+          PY
+  publish:
+    if: needs.full-market.outputs.ready == 'true' && github.event.repository.private == false
+    needs: full-market
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+      - uses: actions/download-artifact@v4
+        with:
+          name: dark-auto-publication
+          path: delivered
+      - name: Publish a newer validated result to the isolated integration branch
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RUN: ${{ github.run_id }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,time
+          from pathlib import Path
+          p=Path('delivered/latest.json')
+          assert p.stat().st_size<=1500000
+          r=json.loads(p.read_text())
+          assert r['schema']=='dark-live-operational-v1' and r['mode']=='LIVE_FULL_RESEARCH'
+          assert r['source']=='BITHUMB_PUBLIC_REST'
+          assert r['runId']==os.environ['EXPECTED_RUN'] and r['commit']==os.environ['EXPECTED_SHA']
+          assert r['scannerCommit']==os.environ['SCANNER_COMMIT']
+          assert r['fullMarketAnalysis'] is True and r['scanner_ready'] is False
+          assert all(r[k] is False for k in ('ordersEnabled','alertsEnabled','entryAllowed'))
+          assert r['detailScope']==r['tickerCoverage']==r['tickerUniverse']==r['primaryCompleted']==len(r['rows'])
+          assert r['detailScope']>0 and len({x['symbol'] for x in r['rows']})==r['detailScope']
+          assert all(b['entryAllowed'] is False for x in r['rows'] for b in x['branches'])
+          assert r['asOf']<=r['finishedAt']<r['asOf']+900000
+          assert time.time()*1000<r['asOf']+900000, 'Result expired before publication'
+          prior=Path('operational/latest.json')
+          if prior.exists() and json.loads(prior.read_text())['asOf']>=r['asOf']:
+              print('DARK_AUTO_SKIP already published same or newer slot')
+          else:
+              prior.write_bytes(p.read_bytes())
+              print('DARK_AUTO_PUBLISH',r['runId'],r['detailScope'],r['asOf'],r['workflowEvent'])
+          PY
+          if git diff --quiet -- operational/latest.json; then exit 0; fi
+          git config user.name 'dark-research-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add operational/latest.json
+          git commit -m "Publish automatic read-only search $EXPECTED_RUN"
+          git push origin HEAD:refs/heads/dark-live-integration-once
