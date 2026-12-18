@@ -1,0 +1,1 @@
+One explicitly authorized read-only integration run. No recurring schedule.
