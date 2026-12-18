@@ -4,10 +4,10 @@
 | ID | 문제 | 완료 판정 기준 | 상태 |
 |---|---|---|---|
 | D01 | 공용 데이터 저장소·과거 데이터 계승 | 기존 r7 원본/해시 확인, 출처 분리된 이관, 실운영 readback, 검증 실패 시 원본 보호 | 실제 이관/조회 확인; 장기 자동 공용 저장 미완료 |
-| D02 | 데이터 오류 복구 기록 계승 | 2494 기존 큐 원본 계승, 두 실제 연속 실행에서 firstSeen/attempts 유지, 근거 없는 합성·삭제 금지 | 첫 실제 계승 확인; 다음 실제 복원 미검증 |
-| D03 | 실제 API 예약 반복운영 | 실행 지연/누락 처리, 실제 예약으로 96슬롯/24h 기록 및 실패·누락 구분, 복구 확인 | 첫 실가동 성공; 예약 24h 검증 대기 |
+| D02 | 데이터 오류 복구 기록 계승 | 2494 기존 큐 원본 계승, 두 실제 연속 실행에서 firstSeen/attempts 유지, 근거 없는 합성·삭제 금지 | 첫 실제 계승 및 후속 예약 RESTORED 확인; 큐 개별 firstSeen/attempts 재대조 미완료 |
+| D03 | 실제 API 예약 반복운영 | 실행 지연/누락 처리, 실제 예약으로 96슬롯/24h 기록 및 실패·누락 구분, 복구 확인 | 초기 push 및 독립 실제 예약 1회 게시 성공; 예약 24h 검증 대기 |
 | D04 | 체결/캔들 중복·충돌 영속 관리 | 원문 ID 정밀도, 동일 ID 다중 체결 보존, 정확한 페이지 중복 처리, 실제 재실행과 충돌 격리 검증 | 실데이터 저장/재입력 시험 통과; 실제 연속 및 전체 체결 미검증 |
-| D05 | 자동 백업·장애 복구 | 무결성 검증, 마지막 성공본 원자 연결, 재기동/손상/복구 시험, 보존 및 비용 제한 확인 | 백업·해시·캐시 생성 확인; 실제 다음 복원/장기 보존 미완료 |
+| D05 | 자동 백업·장애 복구 | 무결성 검증, 마지막 성공본 원자 연결, 재기동/손상/복구 시험, 보존 및 비용 제한 확인 | 백업·해시·실제 후속 정확 캐시 복원 확인; 장기 보존 및 fallback 실운영 미검증 |
 ## P1 — 기존 매매기법 계승
 - 세부 전략·+7% 급등 후 눌림·전일 변동성·00:15·다이버전스; 5분봉 집중/1분 정밀.
 - 최초/현재 등급, 승급·강등·무효화·매도 이력, 시장 상황별 전환 및 외부 스킬 검증.
@@ -44,3 +44,10 @@
 - 다음 실행 첫 조치: 이전 상태 receipt의 정확한 cache/artifact 복구 모드 RESTORED, firstSeen/attempts/중복 보존 및 cacheHits 실수치 확인; 실패할 경우 동일 번호에 오류 기록하고 수정. 420 종목의 품질 부족 및 178 미보존 페이지를 해결로 간주하지 않음. 기존 15개 연구 항목과 P1/P2/P3는 유지. UI 검색 버튼은 여전히 존재하며 P2 미해결.
 
 - 사설 Library 백업 저장 성공: DARK-R8-P0-BACKUP-2026-12-19.zip, 40,919,640 bytes, SHA256 e25aa1e7ad3d8871334be286f7d419073ee8eb83462d905e2b8f56b29bf89280; DB/실제 상태/결과/이전 큐 4개 파일 해시 재검증 완료. 공개 repo에 원시 DB를 올리지 않음.
+
+## 2026-12-19 02:20 KST P0 실제 후속 예약 및 P1/P2 계승
+- D02/D03/D05: 독립 예약 [50345198658](https://github.com/dydrl4997-crypto/---/actions/runs/50345198658) 02:15 확정봉 실제 full-market 및 publish 성공, 489/489, 정상 71/부분 166/미검증 252, 2203 요청/오류 0, 226896ms. 실제 최신 게시 continuity.mode=RESTORED, priorRunId=50337809320, cacheHits=484, 큐 1515→2008, 누락 슬롯 2. 새 receipt SHA256 db215012826c175c6bfc919f1e051a92418ae02837406add2981892ece45fc53, 14576263 bytes. 개별 큐 기록 이전/이후 비교, 96슬롯 실운영, 장기 보존 및 fallback 실제 장애 검증은 계속 미해결. D04 tradeAudit 신규 37/반복 9/한도 초과 222(완전 체결 보존 아님).
+- P1 기존 전략 계승 코드를 독립 브랜치 [dark-p1-research-restoration-20261219](https://github.com/dydrl4997-crypto/---/tree/dark-p1-research-restoration-20261219), 계약 [P1_STRATEGY_CONTRACT.md](https://github.com/dydrl4997-crypto/---/blob/dark-p1-research-restoration-20261219/operational/P1_STRATEGY_CONTRACT.md)에 보존. r2~r9, V120.1/V121, 최신 프로젝트 지침 대조. +7% 당일 강세, 3억 관찰 우선, 시간봉 4h/1h/30m/15m, 5m B+ 우선/B 필요 시/3m 비교/1m 정밀, 민감형/균형형 독립 재평가, 최초/현재/확인 등급, 승급/강등/보류/무효화, 별도 위험검토, 데이터 결측 판단 보류, 중복 반복 이벤트 억제, 주문/알림 false. 기존 V108 등급·진입 원칙 유지, 10개 한도는 보조 관찰만. 기존 V108·legacy 등급 충돌은 독립 검증 전 변경 금지.
+- P1 과거 실자료 재생 488종목×2, 원본 SHA 불변, lifecycle 6 회귀 및 5m 정밀/게이트 테스트 통과, compact fixture 471730 bytes. TradingAgents/TradingView MCP/Day-Trader-Skill 검증 방식 참고·로컬 설계 반영, 외부 연결/패키지 설치/키/주문 없음. 실제 정확도·외부 데이터 동등성, 00:15 세부 판정식, r9 동적 전략 전환·매도 검증, 독립 5분 반복, 장기 추적 이력, 원본 등급 충돌을 미해결로 유지. 전체 고정 15개 삭제 금지.
+- P1 실제 GitHub main workflow commit 7ced587672ceb0e584d6ac06bb37f422c95c6bb1 (scanner pin ccb6816cdd84933c81622e06edfbe4eafe897cd3). P1 regression gate 실제 실행 성공, 첫 통합 [50348193249](https://github.com/dydrl4997-crypto/---/actions/runs/50348193249) 진행 중. P1 실패 시 기존 P0 게시와 직전 추적 이력 보호. 실운영 성공 판정은 해당 run의 게시, p1.asOf/coverage/원본 grade 및 entry flags 일치와 실제 연속 B/B+ 체크 확인 후.
+- P2 Cloudflare 실제 Worker version c8e46046 배포; [dashboard](https://dark-scan-integration-pilot.dydrl4997.workers.dev/dashboard) 검색 버튼 제거 및 KRW-BTC 입력 시 한 종목으로 즉시 필터링 직접 확인. 60초 자동 갱신 코드·회귀 확인, 실제 60초 지연 반복 및 P1 데이터 게시 이후 화면 확인은 남음. 미해결과 0건 구분 표시. 최신화 일시와 이전 결과 허용 조건 유지.
