@@ -1,0 +1,10 @@
+# DARK automated read-only research operation
+- Schedule source in main: .github/workflows/dark-auto-search-15m.yml at 9071cf826bcf3c7dc14a69e3ced38425f3bd58f9.
+- 02,17,32,47 minutes past each hour, KST and UTC minute numbers identical. 96 planned slots per day, GitHub may delay or omit runs. Push trigger is limited to changes to this scheduler's own file; workflow_dispatch also available.
+- Workflow uses pinned scanner commit b4fb2e00888d95c46922aa43d7abadddea51ae95, verifies r14 archive, closed candles, current quote sidecar, unchanged strategies. Manual integration branch concurrency group shared.
+- Workflow checks repo is public, normal ubuntu-latest only. No order, alert, private exchange credentials, paid upgrade, D1 writes or Cloudflare scheduled execution. Only compact validated report artifact (1 day retention), not raw market history. Publication uses isolated branch and scoped temporary contents-write job token. Git history of compact results still grows; review repository size and public runner consumption over time.
+- Duplicate slot and late-slot guards prevent unnecessary or stale execution. Previous result remains historical on failed or skipped run. Publication rejects non-newer slot, incomplete scope, expired report, mismatched provenance or entry permissions. Concurrent ref changes cannot be overwritten by a forced push.
+- The homepage shows configured schedule, run type when available, fresh quote coverage and optional 24h 300m KRW liquidity filter if report includes tagged market data. It is not an independent scheduler heartbeat. Worker active version 0bd8c33c (source SHA256 4d544a90ac336de1dfd0b7b56859407eaf13662cc96c5de6b2c15c7940e45353).
+- Dashboard: https://dark-scan-integration-pilot.dydrl4997.workers.dev/dashboard
+- Workflow: https://github.com/dydrl4997-crypto/---/actions/workflows/dark-auto-search-15m.yml
+- First automatic activation triggered by workflow-file commit: run 50316212446. Separately, pre-existing blank .github/workflows/dark-v911-test.yml registered a failure with no jobs on the same push. File untouched; unrelated to new scheduler, review/delete only with owner approval.
