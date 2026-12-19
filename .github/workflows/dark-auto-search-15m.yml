@@ -13,7 +13,7 @@ concurrency:
   group: dark-live-integration-once
   cancel-in-progress: false
 env:
-  SCANNER_COMMIT: 207db619c4e03ddebb18fb9a264c52e7f9130ee9
+  SCANNER_COMMIT: 94a9dc8c86635cd2207ba8c8984cdc5f26948425
 jobs:
   full-market:
     if: github.ref == 'refs/heads/main' && github.event.repository.private == false
