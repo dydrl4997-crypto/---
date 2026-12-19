@@ -32,3 +32,11 @@ assert(h.includes('민감형만 관찰 2')&&h.includes('균형형 확인')&&h.in
 assert(h.includes('id="summary"')&&h.includes('id="results"')&&h.includes('60초마다')&&!h.includes('>검색</button>'));
 r=await p1worker.fetch(req('/dashboard.js'));assert.equal(r.status,200);assert(r.headers.get('content-security-policy').includes("script-src 'self'"));let js=await r.text();new Function(js);assert(js.includes('60000')&&js.includes('300'));
 console.log('PASS P1 display, immediate-filter client, refresh script syntax and fail-safe labels (offline)');
+
+const af=structuredClone(p1fixture);
+af.adaptive={schema:'dark-adaptive-research-v1',asOf:af.asOf,scope:af.detailScope,mode:'RESEARCH_ONLY',positionInputStatus:'NO_POSITION_INPUT',counts:{FIRST:1},switches:[{}],ordersEnabled:false,alertsEnabled:false,entryOverride:false,gradeOverride:false,performanceVerified:false};
+for(const x of af.rows)x.adaptive={status:'NO_SETUP',positionAction:'NO_POSITION_INPUT'};
+af.rows[0].adaptive={current:'PULLBACK',previous:'REBOUND',status:'SWITCH_RESEARCH',transitionConfirmed:true,exitStyle:'STRUCTURE_TRAIL_REVIEW',positionAction:'NO_POSITION_INPUT',qualified:{PULLBACK:{riskVeto:['TEST']}}};
+const aw=createDashboard(async()=>new Response(JSON.stringify(af)),()=>now);h=await (await aw.fetch(req('/dashboard'))).text();assert(h.includes('기술적 반등 → 눌림목')&&h.includes('매도 방식 연구')&&h.includes('실제 보유/매도 신호 아님'));
+af.adaptive.asOf-=900000;h=await (await aw.fetch(req('/dashboard'))).text();assert(!h.includes('기술적 반등 → 눌림목')&&h.includes('상황별 전략 전환 결과 연결 대기'));
+console.log('PASS adaptive dashboard current/previous research and mismatched cutoff suppression');
