@@ -13,7 +13,7 @@ concurrency:
   group: dark-live-integration-once
   cancel-in-progress: false
 env:
-  SCANNER_COMMIT: ccb6816cdd84933c81622e06edfbe4eafe897cd3
+  SCANNER_COMMIT: 207db619c4e03ddebb18fb9a264c52e7f9130ee9
 jobs:
   full-market:
     if: github.ref == 'refs/heads/main' && github.event.repository.private == false
@@ -90,6 +90,14 @@ jobs:
         run: |
           python3 test-p1-strategy.py
           node test-p1-five-gate.mjs
+      - name: Adaptive research regression gate
+        id: adaptivegate
+        continue-on-error: true
+        working-directory: scanner-code/operational
+        run: |
+          python3 test-adaptive-strategy.py
+          node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs
+          node test-adaptive-publication.mjs
       - name: Restore last committed state from exact backup cache
         if: steps.guard.outputs.prior_run != ''
         id: restore
@@ -159,16 +167,29 @@ jobs:
         run: |
           python3 operational/p1-strategy-continuity.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
           node operational/p1-five-minute.mjs dark-r14/scanner live-evidence/reports
+      - name: Investigate strategy transitions and exit styles without orders
+        id: adaptive
+        if: steps.p1.outcome == 'success' && steps.adaptivegate.outcome == 'success'
+        working-directory: scanner-code
+        continue-on-error: true
+        run: python3 operational/adaptive-strategy.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
       - name: Prepare validated compact publication
         if: steps.guard.outputs.run == 'true'
         id: prepare
         working-directory: scanner-code
         env:
           P1_OK: ${{ steps.p1.outcome }}
+          ADAPTIVE_OK: ${{ steps.adaptive.outcome }}
         run: |
           node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
           if [ "$P1_OK" = success ] && node operational/publish-p1.mjs live-evidence/reports live-evidence/web; then
             echo 'P1 research overlay published without changing baseline grades'
+            if [ "$ADAPTIVE_OK" = success ] && node operational/publish-adaptive.mjs live-evidence/reports live-evidence/web; then
+              echo 'Adaptive research overlay published without changing grades or position actions'
+            else
+              python3 operational/restore-adaptive-on-failure.py live-evidence/source live-evidence/reports
+              echo 'Adaptive research unavailable; P0/P1 and previous adaptive state preserved'
+            fi
           else
             python3 operational/restore-p1-on-failure.py live-evidence/source live-evidence/reports
             echo 'P1 research overlay unavailable; prior P1 history preserved, baseline continues'
@@ -276,6 +297,12 @@ jobs:
           d=json.loads(decoded)
           assert d['runId']==r['runId'] and d['asOf']==r['asOf'] and d['schema']==receipt['schema']
           if 'p1' in r: assert d['tracking']['p1']['asOf']==r['asOf']
+          if 'adaptive' in r:
+              a=r['adaptive']
+              assert a['schema']=='dark-adaptive-research-v1' and a['asOf']==r['asOf'] and a['scope']==r['detailScope']
+              assert all(a[k] is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride','performanceVerified'))
+              assert a['positionInputStatus']=='NO_POSITION_INPUT' and all(x['adaptive']['positionAction']=='NO_POSITION_INPUT' for x in r['rows'])
+              assert d['tracking']['p1']['adaptive']['asOf']==r['asOf']
           prior=Path('operational/latest.json')
           if prior.exists() and json.loads(prior.read_text())['asOf']>=r['asOf']:
               print('DARK_AUTO_SKIP already published same or newer slot')
