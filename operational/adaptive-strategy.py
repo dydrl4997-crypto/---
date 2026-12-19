@@ -132,20 +132,25 @@ def exit_style(s,d):
     if route in ('MOMENTUM','BREAKOUT'):return 'BREAKOUT_TRAIL_REVIEW'
     return 'NO_POSITION_ACTION'
 def checkpoint(bars,base,t):
-    # Research reconstruction from V106 previous-day cohort + original V67 high watermark.
-    # Not an approved legacy exact 00:15 entry predicate. No synthesized candle.
+    # User correction: KST TODAY, not previous-day cohort.
+    # At 00:15 only the first current-day closed 15m bar may qualify.
+    # Later current-day high-watermark tracking remains original engine V67/P1.
     now=datetime.datetime.fromtimestamp(t/1000,KST)
     if (now.hour,now.minute)!=(0,15):return None
-    mid=t-Q;start=mid-96*Q;prev=[b for b in bars if type(b.get('end')) is int and start<b['end']<=mid]
     cur=[b for b in bars if b.get('end')==t];h=[x for x in base.get('dataHealth',[]) if x.get('tf')=='15m']
-    expected=list(range(start+Q,mid+Q,Q))
-    if len(h)!=1 or h[0].get('sourceFresh') is not True or h[0].get('error') or h[0].get('expected')!=t or base.get('candleEnds',{}).get('15m')!=t or len(prev)!=96 or len(cur)!=1 or sorted(b['end'] for b in prev)!=expected:
-        return {'status':'UNVERIFIED_DAY_OR_FIRST_BAR'}
-    ordered=sorted(prev,key=lambda b:b['end'])+cur
-    if any(b.get('time')!=b['end']-Q or not all(pos(b.get(k)) for k in ('open','high','low','close','volume','turnover')) or not b['low']<=min(b['open'],b['close'])<=max(b['open'],b['close'])<=b['high'] or ('observedAt' in b and (not num(b['observedAt']) or b['observedAt']>t)) for b in ordered):
-        return {'status':'UNVERIFIED_DAY_OR_FIRST_BAR'}
-    peak=(max(b['high'] for b in ordered[:-1])/ordered[0]['open']-1)*100
-    return {'status':'PRIOR_DAY_7PCT_COHORT' if peak>=7-1e-10 else 'NOT_IN_COHORT','peakPct':round(peak,6),'exactLegacyPredicateVerified':False}
+    unknown={'status':'UNVERIFIED_TODAY_FIRST_BAR','basis':'KST_CURRENT_DAY'}
+    if len(h)!=1 or h[0].get('sourceFresh') is not True or h[0].get('latest') is not True or h[0].get('error') or h[0].get('expected')!=t or base.get('candleEnds',{}).get('15m')!=t or len(cur)!=1:
+        return unknown
+    b=cur[0]
+    if b.get('time')!=t-Q or not all(pos(b.get(k)) for k in ('open','high','low','close','volume','turnover')) or not b['low']<=min(b['open'],b['close'])<=max(b['open'],b['close'])<=b['high'] or ('observedAt' in b and (not num(b['observedAt']) or b['observedAt']>t)):
+        return unknown
+    peak=(b['high']/b['open']-1)*100
+    qualifies=peak>=7-1e-10
+    # Original same-day V67 evidence, when available, may only corroborate this reading.
+    old=base.get('dailyMover') or {}
+    if old.get('verified') is True and (old.get('currentKey')!=now.date().isoformat() or old.get('qualified') is not qualifies or not num(old.get('peakPct')) or not math.isclose(old['peakPct'],peak,rel_tol=1e-9,abs_tol=1e-9)):
+        return {**unknown,'reason':'TODAY_ORIGINAL_CROSSCHECK_MISMATCH'}
+    return {'status':'TODAY_7PCT_COHORT' if qualifies else 'NOT_IN_TODAY_COHORT','basis':'KST_CURRENT_DAY','peakPct':round(peak,6),'exactLegacyPredicateVerified':False}
 def build(source,cache,reports,prior=None):
     t=source['analysisAsOf'];assert type(t) is int and t%Q==0 and source['metrics']['fullCoverage'] is True
     assert cache['savedAt']>=t
@@ -162,7 +167,7 @@ def build(source,cache,reports,prior=None):
         style=exit_style(s,d)
         ck=checkpoint(cache['markets'].get(sym,{}).get('15m',[]),b,t)
         if ck:
-            if ck['status']=='PRIOR_DAY_7PCT_COHORT':ck['pullbackConfirmedResearch']='PULLBACK' in s['qualified']
+            if ck['status']=='TODAY_7PCT_COHORT':ck['pullbackConfirmedResearch']='PULLBACK' in s['qualified']
             cohorts[ck['status']]+=1
         if d['transitionConfirmed']:switches.append({'symbol':sym,'from':d['previous'],'to':d['current'],'at':t})
         # Comparison baselines are research only, not historical strategy changes.
