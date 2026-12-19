@@ -46,7 +46,7 @@ const ESTYLE={PROTECT_STRUCTURE_FAILURE:'구조 무효화·방어 검토',PROTEC
 function adaptiveValid(d){const a=d.adaptive;return a?.schema==='dark-adaptive-research-v1'&&a.asOf===d.asOf&&a.scope===d.detailScope&&a.mode==='RESEARCH_ONLY'&&a.positionInputStatus==='NO_POSITION_INPUT'&&['ordersEnabled','alertsEnabled','entryOverride','gradeOverride','performanceVerified'].every(k=>a[k]===false)&&d.rows.every(r=>r.adaptive?.positionAction==='NO_POSITION_INPUT');}
 function adaptiveDetails(r){
  const a=r.adaptive;if(!a)return '';
- const ck=a.checkpoint0015,cohort=ck?.status==='PRIOR_DAY_7PCT_COHORT'?' · 00:15 전일 +7% 코호트(연구)':ck?.status==='UNVERIFIED_DAY_OR_FIRST_BAR'?' · 00:15 전일 봉 미확인':'';
+ const ck=a.checkpoint0015,cohort=ck?.status==='TODAY_7PCT_COHORT'?' · 00:15 금일 +7% 강세 이력(연구)':ck?.status==='UNVERIFIED_TODAY_FIRST_BAR'?' · 00:15 금일 첫 확정봉 미확인':'';
  if(!a.current&&!a.activeRoute&&!a.observed?.length&&!['INVALIDATED','RISK_BLOCKED','SELL_PRESSURE_HOLD_REVIEW'].includes(a.status)&&!cohort)return '';
  const route=a.current?'현재 '+(ROUTE[a.current]||'미확인'):a.activeRoute?'이전 구조 추적 '+(ROUTE[a.activeRoute]||'미확인'):'현재 전략 보류';
  const from=a.transitionConfirmed?(' · '+(ROUTE[a.previous]||'이전 전략')+' → '+(ROUTE[a.current]||'미확인')):'';
