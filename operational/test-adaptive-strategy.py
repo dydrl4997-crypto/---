@@ -41,14 +41,21 @@ class Tests(unittest.TestCase):
   for r,s in [('REBOUND','FIRST_RESISTANCE_TIME_REVIEW'),('PULLBACK','STRUCTURE_TRAIL_REVIEW'),('BREAKOUT','BREAKOUT_TRAIL_REVIEW')]:
    x=signal([r]);self.assertEqual(a.exit_style(x,a.decide(None,x,T)),s)
   x=signal(['REBOUND'],supportLoss=True);self.assertEqual(a.exit_style(x,a.decide(None,x,T)),'PROTECT_STRUCTURE_FAILURE')
- def test_checkpoint_full_day_and_gap(self):
+ def test_checkpoint_today_reset_and_no_previous_day_requirement(self):
   t=int(datetime.datetime(2026,12,19,0,15,tzinfo=a.KST).timestamp()*1000);mid=t-T;st=mid-96*T
   def b(i,high=101):return dict(time=st+(i-1)*T,end=st+i*T,open=100,close=100,high=high,low=99,volume=1,turnover=100)
-  bars=[b(i,107 if i==18 else 101) for i in range(1,98)];base={'dataHealth':[{'tf':'15m','sourceFresh':True,'expected':t}],'candleEnds':{'15m':t}}
-  self.assertEqual(a.checkpoint(bars,base,t)['status'],'PRIOR_DAY_7PCT_COHORT')
-  self.assertEqual(a.checkpoint(bars[:20]+bars[21:],base,t)['status'],'UNVERIFIED_DAY_OR_FIRST_BAR')
-  self.assertIsNone(a.checkpoint(bars,base,t+T));bars[96]['high']=150;bars[17]['high']=106
-  self.assertEqual(a.checkpoint(bars,base,t)['status'],'NOT_IN_COHORT')
+  prev=[b(i,150 if i==18 else 101) for i in range(1,97)];cur=b(97,101);base={'dataHealth':[{'tf':'15m','sourceFresh':True,'latest':True,'expected':t}],'candleEnds':{'15m':t}}
+  self.assertEqual(a.checkpoint(prev+[cur],base,t)['status'],'NOT_IN_TODAY_COHORT')
+  self.assertEqual(a.checkpoint([cur],base,t)['status'],'NOT_IN_TODAY_COHORT')
+  self.assertEqual(a.checkpoint(prev,base,t)['status'],'UNVERIFIED_TODAY_FIRST_BAR')
+  self.assertIsNone(a.checkpoint(prev+[cur],base,t+T))
+  cur['high']=107
+  self.assertEqual(a.checkpoint([cur],base,t)['status'],'TODAY_7PCT_COHORT')
+  self.assertEqual(a.checkpoint([cur,cur],base,t)['status'],'UNVERIFIED_TODAY_FIRST_BAR')
+  base['dailyMover']={'verified':True,'currentKey':'2026-12-19','qualified':True,'peakPct':7}
+  self.assertEqual(a.checkpoint([cur],base,t)['status'],'TODAY_7PCT_COHORT')
+  base['dailyMover']['currentKey']='2026-12-18'
+  self.assertEqual(a.checkpoint([cur],base,t)['reason'],'TODAY_ORIGINAL_CROSSCHECK_MISMATCH')
  def test_verified_levels_pretrigger(self):
   self.assertIsNone(a.level({'support':{'level':100,'confirmedAt':2*T}},'support',2*T))
   self.assertEqual(a.level({'support':{'level':100,'confirmedAt':T}},'support',2*T),100)
