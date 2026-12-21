@@ -1,0 +1,27 @@
+# Scanner-to-DB linkage checkpoint — 2026-12-21 KST
+
+## Scope
+- Candidate based on `7965e4354268de03afd0e28a534ce40f53074de1`. Main and deployed Worker unchanged; no order, alert, grade, strategy, schedule, provider or billing change.
+- Uses the existing finalized scanner delivery (`latest.json` + v1 `state.json.gz` or v2 `state.bundle`), not new market or trading logic. `link-verified-scan.py` validates expected run/commit, scope, slot, research-only flags and original transport receipt; appends to an explicitly initialized active SQLite file, then reads back all exact candle variants, raw pages, and the active repair queue. Stores exact report SHA + state SHA + slot + run in `scanner_link_receipts` after readback. Original legacy DB is not used as active store. A retry is idempotent, changed report under the same run is rejected, newer DB runs block older links, and expiration after DB commit blocks the linkage receipt. The DB may have a valid committed snapshot without a linkage receipt after a downstream failure; do not force publication or rewind the DB.
+- Output always sets `remoteDurabilityVerified=false`, `publicationAuthorized=false`. This is deliberately a local linkage candidate, NOT a remote persistent store, authorization token, signed authenticity proof, live publisher gate, or new homepage feed. `expected-run`/`expected-commit` must come from a trusted runner, not from the report itself. The existing production safety gates remain necessary.
+- Reused candle observation counters remain unchanged as in the inherited incremental candidate. No full feed of every historical trade is inferred from sampled pages. Old report cannot be used as a current market decision. No public data or database archive was added to the repository.
+
+## Verification
+- Node 24.24.0/Python 3.12.16 local. Five synthetic test cases pass (v1 then v2/new distinct slot and duplicate replay; unsafe entry flag and corrupted transport; expired report and changed report; missing DB candle; expiry after append and safe historical recovery).
+- Real historical R8 backup: run `50337809320`, 2026-12-19 01:30 KST, scope 489/489, 69 valid, 251 partial, 169 invalid. Prior archive already contained that run, so this is an `ALREADY_IMPORTED` verification, not a new live import. Checked 378,652 exact live candle variants, 34 exact raw trade pages and 1,515 active gap records. Local active copy integrity_check=ok. Original archive SHA unchanged `51de4f99112bc33b00a5e74ee65af8d31174889f27a2c8851d7fe56fcfdbc0db`.
+- Exact archived report SHA `6a158ff6871467aaf6499783720e064c2b288e522b488cad7c4c1ae91da39880`, state receipt SHA `e1177e5c1a7936f30cb228a433c1035387ab1e0d6ba8e0cb0db0cfc38608bcdb`. Local linkage elapsed 5.189s including transport validation + duplicate append + all readback (not production benchmark).
+- `test-linked-dashboard.mjs` passes with exact real report and local receipt: injected offline dashboard reader returns deep-equal API report, matches run, state and scope, rejects changed report/receipt, marks historical, finds KRW-BTC and denies POST. This is an offline UI/API replay, not actual live homepage refreshed.
+
+## How to repeat locally
+```
+python3 operational/test-scanner-db-link.py
+python3 operational/append-live-db.py init /private/original.sqlite /private/active.sqlite VERIFIED_ORIGINAL_SHA
+python3 operational/link-verified-scan.py /private/active.sqlite /private/delivered --expected-run TRUSTED_RUN_ID --expected-commit TRUSTED_COMMIT --historical-replay > /private/link-receipt.json
+node operational/test-linked-dashboard.mjs /private/delivered/latest.json /private/link-receipt.json
+```
+No raw DB or market data should be committed to the public repo. Do not use the historical replay flag in a real live validation.
+
+## Next gate for actual runtime connection
+1. Obtain actual verified fresh scanner delivery on an approved test slot from reviewed pinned scanner commit; keep main and deployed Worker unchanged. The candidate hook belongs **after** `Prepare validated compact publication` finalizes run/report metadata in `operational/auto-search-v2-candidate.yml`, **before** artifact transfer/publication. In a separate pilot, execute `python3 operational/link-verified-scan.py "$APPROVED_ACTIVE_DB" live-evidence/web --expected-run "$GITHUB_RUN_ID" --expected-commit "$GITHUB_SHA"` on an approved persistent store. Current ubuntu-latest runner disk is ephemeral; the file path alone does not provide persistence. No scheduling or new costs until provider/run/permission review. Keep original workflow available.
+2. Prove remote durability by reopening from another actual runner, compare exact receipt/report hash, DB membership and gap/strategy state, check real Node22/regression gates, resource budget, retention, install permissions and multiple distinct slots. Add and independently test a remote verification/publish gate and approved rollback when the provider is chosen. This candidate intentionally does not implement it. A DB commit preceding publication failure is safe only with a documented retry/recovery protocol.
+3. After owner approval, publish exactly the validated scanner result to the existing isolated integration branch and verify the actual mobile dashboard `/api/integration-result` run ID, cutoff, and freshness. Preserve last verified result on failure; do not publish historical or synthetic test content. Do not enable entries or alerts.
