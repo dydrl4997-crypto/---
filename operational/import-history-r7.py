@@ -8,11 +8,17 @@ def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def load_state(path,report):
     r=json.loads(report.read_text());rc=r['stateReceipt']
-    assert rc['schema']=='dark-continuity-v1' and digest(path)==rc['sha256'] and path.stat().st_size==rc['bytes']<=18*1024*1024
-    with gzip.open(path,'rb') as f: b=f.read(150*1024*1024+1)
-    assert len(b)<=150*1024*1024
+    if rc['schema']=='dark-continuity-v1':
+        assert digest(path)==rc['sha256'] and path.stat().st_size==rc['bytes']<=18*1024*1024
+        with gzip.open(path,'rb') as f: b=f.read(150*1024*1024+1)
+        assert len(b)<=150*1024*1024
+    else:
+        # Experimental only; no provider or production schedule is activated.
+        from continuity_bundle import unpack,SCHEMA
+        if rc['schema']!=SCHEMA: raise ValueError('UNKNOWN_STATE_RECEIPT')
+        b=unpack(path,rc)
     s=json.loads(b)
-    assert s['runId']==rc['runId']==r['runId'] and s['asOf']==rc['asOf']==r['asOf'] and s['schema']==rc['schema']
+    assert s['runId']==rc['runId']==r['runId'] and s['asOf']==rc['asOf']==r['asOf'] and s['schema']=='dark-continuity-v1'
     assert r['source']=='BITHUMB_PUBLIC_REST' and all(r[k] is False for k in ('ordersEnabled','alertsEnabled','entryAllowed','scanner_ready'))
     return s,rc
 SCHEMA="""

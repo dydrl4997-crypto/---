@@ -3,6 +3,7 @@ const ROOT='https://raw.githubusercontent.com/dydrl4997-crypto/---/dark-live-int
 const API='https://api.github.com/repos/dydrl4997-crypto/---/contents/';
 const BRANCH='?ref=dark-live-integration-once';
 const PATH='operational/latest.json';
+const ATTEMPT_PATH='operational/attempt-status.json';
 const SAMPLE='live-integration/latest.json';
 const KINDS={PULLBACK:'눌림목',REBOUND:'기술적 반등',MOMENTUM:'급등 초입'};
 const GRADES=['A','BPLUS','B','C',null];
@@ -53,6 +54,15 @@ function adaptiveDetails(r){
  const veto=a.current?a.qualified?.[a.current]?.riskVeto?.length:0;
  return '<p class="note">'+esc(route+' · '+(ASTATE[a.status]||'미확인')+from+cohort)+'</p><p class="note">'+esc('매도 방식 연구: '+(ESTYLE[a.exitStyle]||'미확인')+(veto?' · 위험 검토 '+veto+'건':'')+' · 실제 보유/매도 신호 아님')+'</p>';
 }
+// Independent minimal diagnostic feed: no market results or permission flags.
+const ATTEMPT_CODES={STATE_SIZE_LIMIT:'저장 상태 용량 초과',STATE_RAW_LIMIT:'원본 상태 용량 초과',BUNDLE_TEST_BUDGET_EXCEEDED:'분할 저장 용량 한도 초과',STATE_CHECKSUM_MISMATCH:'이전 저장본 무결성 실패',RESULT_EXPIRED:'검색 결과 게시 기한 초과',SCAN_FAILED:'검색 실행 실패',PUBLICATION_FAILED:'결과 게시 실패',UNKNOWN_FAILURE:'원인 미확인 실행 실패'};
+export function validateAttempt(a,now){
+ return a?.schema==='dark-attempt-status-v1'&&a.status==='FAILED'&&/^\d{1,30}$/.test(String(a.runId))&&n(a.slot)&&a.slot%900000===0&&n(a.observedAt)&&a.slot<=a.observedAt&&a.observedAt<=now+60000&&Object.hasOwn(ATTEMPT_CODES,a.code)&&['SCAN','STATE_SEAL','PUBLICATION','UNKNOWN'].includes(a.stage);
+}
+function attemptNote(result){
+ const a=result.latestAttempt;if(!a)return '';
+ return '<div class="status" role="status">'+esc('최근 확인된 검색 장애: '+ATTEMPT_CODES[a.code]+' · 실행 '+a.runId+' · '+at(a.observedAt)+' KST')+'<br>신규 게시 결과 아님 · 마지막 검증 결과만 표시합니다.</div>';
+}
 function render(d,result,url,sample){
  const adaptive=adaptiveValid(d);
  const q=(url.searchParams.get('q')||'').trim().slice(0,80),key=q.toLocaleLowerCase('ko-KR');
@@ -76,7 +86,7 @@ function render(d,result,url,sample){
  const p1=d.p1&&d.p1.schema==='dark-p1-research-v1'&&d.p1.asOf===d.asOf?'<p class="note">민감형만 관찰 '+esc(d.p1.counts?.SENSITIVE_ONLY??0)+'분기 · 균형형 확인 '+esc(d.p1.counts?.BALANCED_OBSERVED??0)+'분기 · B/B+ 관찰 '+esc(d.p1.watchCandidates)+'종목 (5분 '+esc(d.p1.watchSelected)+'종목) · 연구용 등급 유지</p>':sample?'':'<p class="note">새 전략 추적 결과 연결 대기 · 기존 등급은 그대로 표시</p>';
  const adaptiveSummary=adaptive?'<p class="note">상황별 전략 전환 연구 '+esc(d.adaptive.switches?.length??0)+'건 · 신규 구조 '+esc(d.adaptive.counts?.FIRST??0)+'건 · 매도는 보유 입력 없음 · 실전 신호 아님</p>':sample?'':'<p class="note">상황별 전략 전환 결과 연결 대기</p>';
  const freshness=result.status==='RECENT_RUN'?'최근 확정봉 검색 결과':'이전 검색 결과 · 현재 신호 아님';
- return '<div id="summary"><p>'+esc(sample?'초기 연결 시험 · 제한된 표본':'빗썸 원화시장 · 확정봉 분석')+'</p><div class="status '+(result.status==='RECENT_RUN'&&!sample?'fresh':'')+'">'+esc((sample?'표본 · ':'')+freshness+(result.transport==='GITHUB_CONTENTS'?' · GitHub 대체 경로':' · GitHub 직접 조회'))+'</div>'+summary+'<p class="note">데이터 기준 '+esc(at(d.asOf))+' KST · 실행 '+esc(d.runId)+' · '+esc(d.sourceStatus)+(sample?'':' · 조회 '+esc(d.requests)+'회 / 오류 '+esc(d.requestErrors)+'회 / '+esc(Math.round(d.elapsedMs/1000))+'초')+extra+'<br>조회 범위와 데이터 품질은 별도이며 미검증은 매수 후보가 아닙니다.</p>'+scheduled+continuity+p1+adaptiveSummary+'</div><h2>종목 및 전략 검색</h2>'+form+'<p id="refresh-state" role="status">필터 자동 적용 · 60초마다 최신 결과 확인</p><div id="results"><p>'+filtered.length+'종목 · '+page+' / '+pages+'페이지</p>'+(cards||'<p>검색 조건과 일치하는 종목이 없습니다.</p>')+'<div class="pager">'+(page>1?'<a href="'+href(page-1)+'">이전</a>':'')+'<span>'+page+' / '+pages+'</span>'+(page<pages?'<a href="'+href(page+1)+'">다음</a>':'')+'</div></div>';
+ return '<div id="summary"><p>'+esc(sample?'초기 연결 시험 · 제한된 표본':'빗썸 원화시장 · 확정봉 분석')+'</p><div class="status '+(result.status==='RECENT_RUN'&&!sample?'fresh':'')+'">'+esc((sample?'표본 · ':'')+freshness+(result.transport==='GITHUB_CONTENTS'?' · GitHub 대체 경로':' · GitHub 직접 조회'))+'</div>'+attemptNote(result)+summary+'<p class="note">데이터 기준 '+esc(at(d.asOf))+' KST · 실행 '+esc(d.runId)+' · '+esc(d.sourceStatus)+(sample?'':' · 조회 '+esc(d.requests)+'회 / 오류 '+esc(d.requestErrors)+'회 / '+esc(Math.round(d.elapsedMs/1000))+'초')+extra+'<br>조회 범위와 데이터 품질은 별도이며 미검증은 매수 후보가 아닙니다.</p>'+scheduled+continuity+p1+adaptiveSummary+'</div><h2>종목 및 전략 검색</h2>'+form+'<p id="refresh-state" role="status">필터 자동 적용 · 60초마다 최신 결과 확인</p><div id="results"><p>'+filtered.length+'종목 · '+page+' / '+pages+'페이지</p>'+(cards||'<p>검색 조건과 일치하는 종목이 없습니다.</p>')+'<div class="pager">'+(page>1?'<a href="'+href(page-1)+'">이전</a>':'')+'<span>'+page+' / '+pages+'</span>'+(page<pages?'<a href="'+href(page+1)+'">다음</a>':'')+'</div></div>';
 }
 const client=`(()=>{const form=document.querySelector('form'),status=document.getElementById('refresh-state');if(!form||!status)return;let serial=0,timer,controller;async function refresh(reset){const id=++serial;if(controller)controller.abort();controller=new AbortController();let u=new URL(location.href);if(reset){u.search=new URLSearchParams(new FormData(form));u.searchParams.delete('page');}status.textContent='최신 결과 확인 중…';try{const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('연결 오류');const html=new DOMParser().parseFromString(await r.text(),'text/html');if(id!==serial)return;const summary=html.querySelector('#summary'),results=html.querySelector('#results');if(!summary||!results)throw Error('검증 결과 없음');document.querySelector('#summary').replaceWith(summary);document.querySelector('#results').replaceWith(results);if(reset)history.replaceState(null,'',u);status.textContent='최신 결과 확인 '+new Date().toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';}catch(e){if(id===serial&&e.name!=='AbortError')status.textContent='새 결과 확인 실패 · 이전 결과 유지 (현재 신호 아님)';}}form.addEventListener('submit',e=>{e.preventDefault();refresh(true)});form.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>refresh(true),300)});document.addEventListener('click',e=>{const a=e.target.closest('.pager a');if(a){e.preventDefault();history.replaceState(null,'',a.href);refresh(false)}});setInterval(()=>{if(!document.hidden)refresh(false)},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false)});})();`;
 export function createDashboard(fetcher=fetch,clock=Date.now){
@@ -97,6 +107,19 @@ export function createDashboard(fetcher=fetch,clock=Date.now){
    }catch(e){failures.push(transport+'_'+(e?.name==='TimeoutError'?'TIMEOUT':'FETCH_OR_FORMAT_ERROR'));}
   }return best??{status:'UNAVAILABLE',failures};
  }
+ async function loadAttempt(result){
+  // Only a stale/missing report incurs one small raw read. No Contents API fallback.
+  if(result.status==='RECENT_RUN')return null;
+  try{
+   const version=String(Math.floor(clock()/60000));
+   const res=await fetcher(ROOT+ATTEMPT_PATH+'?dark_refresh='+version,{headers:{accept:'application/json','user-agent':'DARK-LAB-integration','cache-control':'no-cache'},cache:'no-store',signal:AbortSignal.timeout(2500)});
+   if(!res.ok)return null;
+   const raw=await res.text();if(raw.length>4096)return null;
+   const a=JSON.parse(raw);if(!validateAttempt(a,clock()))return null;
+   if(result.report&&(String(a.runId)===String(result.report.runId)||a.slot<result.report.asOf||a.observedAt<result.report.finishedAt))return null;
+   return a;
+  }catch{return null;}
+ }
  return {async fetch(request){
   const u=new URL(request.url),p=u.pathname;
   if(request.method!=='GET')return response({error:'METHOD_NOT_ALLOWED'},405,true);
@@ -104,8 +127,9 @@ export function createDashboard(fetcher=fetch,clock=Date.now){
   if(p==='/health')return response({status:'OK',mode:'READ_ONLY_RESEARCH',schedulerConfigured:true,scheduledMinutes:[1,16,31,46],ordersEnabled:false,alertsEnabled:false},200,true);
   if(!['/','/dashboard','/sample','/api/integration-result','/api/sample-result'].includes(p))return response({error:'NOT_FOUND'},404,true);
   const sample=p==='/sample'||p==='/api/sample-result',r=await load(sample);
+  if(!sample){const a=await loadAttempt(r);if(a)r.latestAttempt=a;}
   if(p.startsWith('/api/'))return response(r,r.report?200:503,true);
-  if(!r.report)return response(layout('<div class="status">검증된 '+(sample?'표본':'전체 시장')+' 결과 연결 대기</div><p>아직 이 범위의 검증된 결과를 불러오지 못했습니다. 결과 없음 또는 정상 작동으로 간주하지 않습니다.</p><p class="note">'+esc(r.failures.join(' / '))+'</p><p><a href="/sample">초기 연결 시험 결과 보기</a></p>'),503);
+  if(!r.report)return response(layout('<div class="status">검증된 '+(sample?'표본':'전체 시장')+' 결과 연결 대기</div><p>아직 이 범위의 검증된 결과를 불러오지 못했습니다. 결과 없음 또는 정상 작동으로 간주하지 않습니다.</p><p class="note">'+esc(r.failures.join(' / '))+'</p>'+attemptNote(r)+'<p><a href="/sample">초기 연결 시험 결과 보기</a></p>'),503);
   return response(layout(render(r.report,r,u,sample)));
  }};
 }
