@@ -1,0 +1,175 @@
+name: DARK actual DB archive rehydration and exact Node22 boot gate 2026-12-22
+on:
+  push:
+    branches: [dark-restored-link-gates-20261221]
+    paths: [.github/workflows/dark-db-rehydrate-20261222.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restored:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DARK_EXPERIMENTAL_BUNDLE: '1'
+      PRIOR_RUN: '50575958347'
+      PRIOR_SHA: '9b73360663f154ed9a8c7f5dbf026f180f3b1854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original scanner and P0 P1 adaptive research regression
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          (cd dark-r14 && python3 verify-r14.py --verify-only)
+          (cd operational && node test-continuity.mjs ../dark-r14/scanner && python3 test-p1-strategy.py && node test-p1-five-gate.mjs && python3 test-adaptive-strategy.py && node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs && node test-adaptive-publication.mjs)
+          python3 operational/test-scanner-db-link.py
+          python3 operational/test-inactive-gap-regression.py
+          python3 operational/test-observation-journal.py
+          node operational/resume-deferred-gap-candidate.mjs --test
+      - name: Read exact last published continuity cache
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Verify exact prior report and state cache, or recover exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        shell: bash
+        run: |
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          if [ "$CACHE_HIT" = true ] && test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if ! python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input; then
+            rm -f state-input/state.json.gz
+            mkdir -p prior-download
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D prior-download
+            cmp prior-download/latest.json state-input/latest.json
+            mv prior-download/state.json.gz state-input/
+            python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+          fi
+          echo 'DARK_EXACT_PRIOR_TRANSPORT_OK'
+      - name: Actual prior DB import and private backup restore rehearsal
+        working-directory: scanner-code
+        run: |
+          python3 operational/init-live-link-pilot-db.py private/empty.sqlite private/first.sqlite
+          python3 operational/link-verified-scan.py private/first.sqlite ../state-input --expected-run "$PRIOR_RUN" --expected-commit "$PRIOR_SHA" --historical-replay > private/old-receipt.json
+          cat private/old-receipt.json
+          python3 operational/rehearse-db-backup.py private/first.sqlite private/backup.sqlite private/restored.sqlite > private/backup.json
+          cat private/backup.json
+      - name: Reconstruct exact actual last published state from private DB before API scan
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          python3 operational/observation-journal-candidate.py record private/restored.sqlite ../state-input private/prior-journal.gz > summary/prior-journal.json
+          j=$(python3 -c 'import json;print(json.load(open("summary/prior-journal.json"))["recordSha256"])')
+          python3 operational/rehydrate-candle-archive-candidate.py split ../state-input private/prior-journal.gz "$j" private/prior-meta.gz > summary/prior-split.json
+          m=$(python3 -c 'import json;print(json.load(open("summary/prior-split.json"))["metadataSha256"])')
+          python3 operational/rehydrate-candle-archive-candidate.py restore private/restored.sqlite private/prior-journal.gz "$j" private/prior-meta.gz "$m" private/prior-rebuilt.raw > summary/prior-restore.json
+          node operational/repack-rehydrated-candidate.mjs dark-r14/scanner private/prior-rebuilt.raw ../state-input/latest.json private/reconstructed-prior | tee private/repack-prior.log | tail -n1 > summary/prior-boot.json
+          cmp ../state-input/latest.json private/reconstructed-prior/latest.json
+          cmp ../state-input/state.json.gz private/reconstructed-prior/state.json.gz
+          echo "DARK_ACTUAL_PRIOR_REHYDRATED $(cat summary/prior-boot.json)"
+      - name: Actual one fresh closed slot and verified local DB receipt
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          actual_id="$GITHUB_RUN_ID"
+          date -u
+          echo "DARK_ACTUAL_WORKFLOW_ID $actual_id; one actual fresh closed slot"
+          scan() (
+            local_id="$1"; prior="$2"; out="$3"
+            export GITHUB_RUN_ID="$local_id"
+            node operational/run-full-continuity.mjs dark-r14/scanner "$out/source" "$prior/latest.json" "$prior/state.json.gz" operational/bootstrap-operations.json
+            node operational/refresh-quotes.mjs dark-r14/scanner "$out/source"
+            python3 dark-r14/scanner/server/sync-pipeline-v112.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            python3 operational/p1-strategy-continuity.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/p1-five-minute.mjs dark-r14/scanner "$out/reports"
+            python3 operational/adaptive-strategy.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/publish-full.mjs "$out/source" "$out/reports" "$out/web"
+            node operational/publish-p1.mjs "$out/reports" "$out/web"
+            node operational/publish-adaptive.mjs "$out/reports" "$out/web"
+            node operational/seal-continuity.mjs "$out/source" "$out/reports" "$out/web"
+            python3 operational/verify-delivered-state.py "$out/web/latest.json" "$out/web"
+          )
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 60 )); then sleep "$((60-elapsed))"; elif (( elapsed > 180 )); then sleep "$((900-elapsed+60))"; fi
+          scan "$actual_id" private/reconstructed-prior private/slot1
+          python3 operational/link-verified-scan.py private/restored.sqlite private/slot1/web --expected-run "$actual_id" --expected-commit "$GITHUB_SHA" > private/slot1-receipt.json
+          python3 operational/audit-adjacent-live.py audit ../state-input private/slot1/web private/restored.sqlite private/slot1-receipt.json summary/slot1.json
+          python3 operational/rehearse-db-backup.py private/restored.sqlite private/slot1-backup.sqlite private/final-reopened.sqlite > summary/backup.json
+      - name: Reconstruct both actual snapshots from final reopened incremental DB
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          j1=$(python3 -c 'import json;print(json.load(open("summary/prior-journal.json"))["recordSha256"])')
+          m1=$(python3 -c 'import json;print(json.load(open("summary/prior-split.json"))["metadataSha256"])')
+          python3 operational/observation-journal-candidate.py record private/restored.sqlite private/slot1/web private/new-journal.gz > summary/new-journal.json
+          j2=$(python3 -c 'import json;print(json.load(open("summary/new-journal.json"))["recordSha256"])')
+          python3 operational/rehydrate-candle-archive-candidate.py split private/slot1/web private/new-journal.gz "$j2" private/new-meta.gz > summary/new-split.json
+          m2=$(python3 -c 'import json;print(json.load(open("summary/new-split.json"))["metadataSha256"])')
+          python3 operational/rehydrate-candle-archive-candidate.py restore private/final-reopened.sqlite private/prior-journal.gz "$j1" private/prior-meta.gz "$m1" private/old-from-final.raw > summary/old-from-final.json
+          cmp private/prior-rebuilt.raw private/old-from-final.raw
+          python3 operational/rehydrate-candle-archive-candidate.py restore private/final-reopened.sqlite private/new-journal.gz "$j2" private/new-meta.gz "$m2" private/new-from-final.raw > summary/new-from-final.json
+          node operational/repack-rehydrated-candidate.mjs dark-r14/scanner private/new-from-final.raw private/slot1/web/latest.json private/reconstructed-new | tee private/repack-new.log | tail -n1 > summary/new-boot.json
+          cmp private/slot1/web/latest.json private/reconstructed-new/latest.json
+          if test -d private/slot1/web/state.bundle; then
+            diff -rq private/slot1/web/state.bundle private/reconstructed-new/state.bundle
+          else
+            cmp private/slot1/web/state.json.gz private/reconstructed-new/state.json.gz
+          fi
+          echo "DARK_ACTUAL_NEW_REHYDRATED $(cat summary/new-boot.json)"
+          python3 - <<'PY2'
+          import json,hashlib,sqlite3,pathlib
+          p=pathlib.Path('private');s=pathlib.Path('summary')
+          a=json.loads((s/'prior-boot.json').read_text());b=json.loads((s/'new-boot.json').read_text())
+          assert a['runId']!=b['runId'] and a['slot']<b['slot']
+          assert a['receiptSha256']!=b['receiptSha256']
+          with (p/'final-reopened.sqlite').open('rb') as f: d=hashlib.file_digest(f,'sha256').hexdigest()
+          assert d==json.loads((s/'backup.json').read_text())['restoredSha256']
+          with sqlite3.connect('file:private/final-reopened.sqlite?mode=ro',uri=True) as c:
+              assert c.execute('pragma integrity_check').fetchone()==('ok',)
+              assert c.execute('select count(*) from scanner_link_receipts').fetchone()==(2,)
+          x={'oldRun':a['runId'],'newRun':b['runId'],'oldSlot':a['slot'],'newSlot':b['slot'],'adjacent':b['slot']-a['slot']==900000,'exactBothOriginalTransport':True,'reopenedDbSHA256':d,'dbBytes':(p/'final-reopened.sqlite').stat().st_size,'providerVerified':False,'published':False}
+          (s/'restoration-proof.json').write_text(json.dumps(x,separators=(',',':')))
+          print('DARK_ACTUAL_DB_REHYDRATE_TWO_RUNS',json.dumps(x,separators=(',',':')))
+          PY2
+          node --input-type=module - <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {resumeDeferred} from './operational/resume-deferred-gap-candidate.mjs';
+          const a=JSON.parse(readFileSync('private/old-from-final.raw')),b=JSON.parse(readFileSync('private/new-from-final.raw'));
+          const out=resumeDeferred(a.operations,b.operations,b.asOf);
+          const audit={...out.audit,priorDeferredCount:Object.keys(a.operations.deferredHistory||{}).length,actualReturningCoverage:out.audit.reactivated+out.audit.alreadyPreserved>0,appliedToScannerOrDb:false};
+          writeFileSync('summary/deferred-shadow.json',JSON.stringify(audit));
+          console.log('DARK_DEFERRED_ACTUAL_SHADOW',JSON.stringify(audit));
+          JS
+      - name: Only compact non-raw audit summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-db-rehydrate-summary
+          path: scanner-code/summary/*.json
+          retention-days: 1
+          if-no-files-found: warn
