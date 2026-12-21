@@ -50,3 +50,7 @@
 - 실제 run 50810527828/22:30 확정봉, 489종목, 정상 74/부분 276/무효 139, 2740 API 요청 오류0, 별도 11 시세요청 오류0, fresh 217/489. 신규 임시 SQLite 379343 candle variants·34 raw pages·1914 active gaps, 동일 보고서 SHA/run/state 대조, integrity OK, 로컬 홈페이지 reader fresh+stale guard 성공. state 14454271 bytes. P1/adaptive 미실행/실제 배포 및 영구 DB 미검증. 15개 과제 삭제/완료 처리 금지.
 - 22:40 실제 운영 branch latest는 50575958347/12월20일 12:30. 최신 성공 격리 run을 운영 게시 성공으로 오인하지 않는다.
 - 다음 작업/검증 기준 operational/LIVE_LINK_PROGRESS_2026-12-21.md 참고. D01–D05, P1/P2/P3 미완료 유지. 동일한 actual run 결과를 새 성과로 중복 집계하지 않는다.
+
+## 2026-12-22 00시 야간 증거 (고정 15개 및 미해결 상태 유지)
+- 22:45 실제 격리 복원 run 50813964068 성공/정확 cache 및 2 DB receipts/Node22 P0/P1/adaptive, 운영 새 게시 실패 지속. 상세 증거 `operational/NIGHT_2026-12-22_0010_KST.md`.
+- 00:14 실제 새 격리 인접 슬롯 workflow run 50831426656/commit 1e32b8fd28349a3b79dfba7e34685a88e9e60cc2, 00:16 단계 9 진행 중. 동일 run 우선 확인, 중복 실행 금지. D02 비활성 동일 gap 복귀 reset 방지 격리 후보 20fb338dc1a372bd97b23040f35ee6840b64470b, synthetic before fail/after pass, 실제 검증 대기. 세 핵심 과제/승인/비용/성과 구분 `operational/NIGHT_2026-12-22_0016_KST.md`.
