@@ -1,0 +1,157 @@
+name: DARK adjacent actual private continuity gate 2026-12-22
+on:
+  push:
+    branches: [dark-restored-link-gates-20261221]
+    paths: [.github/workflows/dark-adjacent-private-20261222.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restored:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DARK_EXPERIMENTAL_BUNDLE: '1'
+      PRIOR_RUN: '50575958347'
+      PRIOR_SHA: '9b73360663f154ed9a8c7f5dbf026f180f3b1854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original scanner and P0 P1 adaptive research regression
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          (cd dark-r14 && python3 verify-r14.py --verify-only)
+          (cd operational && node test-continuity.mjs ../dark-r14/scanner && python3 test-p1-strategy.py && node test-p1-five-gate.mjs && python3 test-adaptive-strategy.py && node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs && node test-adaptive-publication.mjs)
+          python3 operational/test-scanner-db-link.py
+          node operational/test-runtime-bundle.mjs
+      - name: Read exact last published continuity cache
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Verify exact prior report and state cache, or recover exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        shell: bash
+        run: |
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          if [ "$CACHE_HIT" = true ] && test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if ! python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input; then
+            rm -f state-input/state.json.gz
+            mkdir -p prior-download
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D prior-download
+            cmp prior-download/latest.json state-input/latest.json
+            mv prior-download/state.json.gz state-input/
+            python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+          fi
+          echo 'DARK_EXACT_PRIOR_TRANSPORT_OK'
+      - name: Actual prior DB import and private backup restore rehearsal
+        working-directory: scanner-code
+        run: |
+          python3 operational/init-live-link-pilot-db.py private/empty.sqlite private/first.sqlite
+          python3 operational/link-verified-scan.py private/first.sqlite ../state-input --expected-run "$PRIOR_RUN" --expected-commit "$PRIOR_SHA" --historical-replay > private/old-receipt.json
+          cat private/old-receipt.json
+          python3 operational/rehearse-db-backup.py private/first.sqlite private/backup.sqlite private/restored.sqlite > private/backup.json
+          cat private/backup.json
+      - name: Two actual closed slots and private V2 transfer (one Actions run)
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          actual_id="$GITHUB_RUN_ID"
+          date -u
+          echo "DARK_ACTUAL_WORKFLOW_ID $actual_id; second scan uses local numeric ordinal only, not another Actions ID"
+          scan() (
+            local_id="$1"; prior="$2"; out="$3"
+            export GITHUB_RUN_ID="$local_id"
+            node operational/run-full-continuity.mjs dark-r14/scanner "$out/source" "$prior/latest.json" "$prior/state.json.gz" operational/bootstrap-operations.json
+            node operational/refresh-quotes.mjs dark-r14/scanner "$out/source"
+            python3 dark-r14/scanner/server/sync-pipeline-v112.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            python3 operational/p1-strategy-continuity.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/p1-five-minute.mjs dark-r14/scanner "$out/reports"
+            python3 operational/adaptive-strategy.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/publish-full.mjs "$out/source" "$out/reports" "$out/web"
+            node operational/publish-p1.mjs "$out/reports" "$out/web"
+            node operational/publish-adaptive.mjs "$out/reports" "$out/web"
+            node operational/seal-continuity.mjs "$out/source" "$out/reports" "$out/web"
+            python3 operational/verify-delivered-state.py "$out/web/latest.json" "$out/web"
+          )
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 60 )); then sleep "$((60-elapsed))"; elif (( elapsed > 180 )); then sleep "$((900-elapsed+60))"; fi
+          scan "$actual_id" ../state-input private/slot1
+          python3 operational/link-verified-scan.py private/restored.sqlite private/slot1/web --expected-run "$actual_id" --expected-commit "$GITHUB_SHA" > private/slot1-receipt.json
+          python3 operational/audit-adjacent-live.py audit ../state-input private/slot1/web private/restored.sqlite private/slot1-receipt.json summary/slot1.json
+          python3 operational/rehearse-db-backup.py private/restored.sqlite private/slot1-backup.sqlite private/slot2-active.sqlite > summary/slot1-backup.json
+          cat summary/slot1-backup.json
+          python3 operational/audit-adjacent-live.py convert private/slot1/web private/slot1-v2
+          first_slot=$(python3 -c 'import json;print(json.load(open("private/slot1/web/latest.json"))["asOf"]//1000)')
+          target=$((first_slot+900+60))
+          now=$(date +%s)
+          if (( now>first_slot+900+180 )); then echo 'ADJACENT_SLOT_START_WINDOW_MISSED'; exit 1; fi
+          if (( now<target )); then sleep "$((target-now))"; fi
+          # Numeric receipt key only in private child processes; actual workflow provenance stays actual_id in audit.
+          second_id="${actual_id}02"
+          scan "$second_id" private/slot1-v2 private/slot2
+          python3 operational/link-verified-scan.py private/slot2-active.sqlite private/slot2/web --expected-run "$second_id" --expected-commit "$GITHUB_SHA" > private/slot2-receipt.json
+          python3 operational/audit-adjacent-live.py audit private/slot1/web private/slot2/web private/slot2-active.sqlite private/slot2-receipt.json summary/slot2.json
+          python3 - <<'PY'
+          import hashlib,json,sqlite3
+          from pathlib import Path
+          p=Path('private');a=json.loads(Path('summary/slot1.json').read_text());b=json.loads(Path('summary/slot2.json').read_text());bk=json.loads(Path('summary/slot1-backup.json').read_text())
+          assert b['adjacent'] and a['scanId']!=b['scanId'] and b['actualGitHubRunId']==a['actualGitHubRunId']
+          assert a['stateReceipt']['sha256']!=b['stateReceipt']['sha256']
+          for file,meta in [(p/'backup.sqlite',json.loads((p/'backup.json').read_text())),(p/'slot1-backup.sqlite',bk)]:
+              with file.open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==meta['backupSha256']
+          with sqlite3.connect(p/'slot2-active.sqlite') as c:
+              runs=c.execute('select run_id,as_of,sha256 from live_runs order by as_of').fetchall()
+              assert len(runs)==3 and runs[-2:]==[(a['scanId'],a['slot'],a['stateReceipt']['sha256']),(b['scanId'],b['slot'],b['stateReceipt']['sha256'])]
+              assert c.execute('select count(*) from scanner_link_receipts').fetchone()==(3,)
+          print('DARK_THREE_DB_RUNS_AND_ADJACENT_PRIVATE_OK')
+          PY
+          python3 operational/rehearse-db-backup.py private/slot2-active.sqlite private/slot2-backup.sqlite private/final-reopened.sqlite > summary/final-backup.json
+          cat summary/final-backup.json
+      - name: Local actual report status and 60-second refresh contract (not deployed)
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'; import {readFileSync,writeFileSync} from 'node:fs'; import {createDashboard} from './operational/dashboard.mjs';
+          const first=readFileSync('private/slot1/web/latest.json'),second=readFileSync('private/slot2/web/latest.json');const a=JSON.parse(first),b=JSON.parse(second);
+          let now=b.finishedAt, feed=first;
+          const worker=createDashboard(async u=>u.includes('attempt-status')?new Response('missing',{status:404}):new Response(feed),()=>now);
+          const api='https://offline.invalid/api/integration-result';
+          let x=await (await worker.fetch(new Request(api))).json();assert.equal(x.status,'HISTORICAL_RUN');assert.deepEqual(x.report,a);
+          feed=second;now+=60000;let y=await (await worker.fetch(new Request(api))).json();assert.equal(y.status,'RECENT_RUN');assert.deepEqual(y.report,b);
+          const js=await (await worker.fetch(new Request('https://offline.invalid/dashboard.js'))).text();assert(js.includes('60000')&&js.includes('이전 결과 유지'));
+          now=b.asOf+900000;let z=await (await worker.fetch(new Request(api))).json();assert.equal(z.status,'HISTORICAL_RUN');assert.deepEqual(z.report,b);
+          const result={actualSlots:[a.asOf,b.asOf],localControlledClock:true,oldToFresh:true,expiration:true,refreshContract60000:true,actualWorkerPublished:false};
+          writeFileSync('summary/dashboard.json',JSON.stringify(result));console.log('DARK_ADJACENT_DASHBOARD',JSON.stringify(result));
+          JS
+      - name: Only compact non-raw audit summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-adjacent-private-summary
+          path: scanner-code/summary/*.json
+          retention-days: 1
+          if-no-files-found: warn
