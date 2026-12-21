@@ -1,0 +1,41 @@
+name: DARK independent remote restore and connection gate
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-hybrid-remote-reader.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify independent run identity
+        run: test "$GITHUB_RUN_ID" != "50926434006"
+      - name: Download synthetic checkpoint from exact previous run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50926434006
+          name: dark-synthetic-delta-checkpoint
+          path: remote-input
+      - name: Restore exact independent digest and reject tamper
+        run: python3 operational/remote-delta-probe.py read remote-input a641ddee299cbc4940cdc3d7dc4fd2eb32abb8d5a4eb98f6fa75231e3ed54d68 453865b18f2747124d19622522c3fbacac1671b6ba91ea86c9dcae2460a0891a b68f4258f2d64ffe12e58a0b68947706a9f4fc8a28537aa8104c9a23e6d37eac
+      - name: Test local connection and unchanged full report
+        run: |
+          node operational/test-hybrid.mjs published/operational/latest.json
+          node operational/test-hybrid-feed.mjs published/operational/latest.json
+          node operational/test-hybrid-connection-gate.mjs published/operational/latest.json
+          node operational/test-hybrid-release-gates.mjs

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createDashboard} from './dashboard.mjs';
+import {createHybridFeed} from './hybrid-feed.mjs';
+import {safety,STEP} from './hybrid-policy.mjs';
+const feed=JSON.parse(await readFile(process.argv[2],'utf8')),baseline=Date.parse('2026-12-22T07:00:00+09:00'),slot=baseline+STEP;
+let now=slot+60000;const symbol=feed.rows[0].symbol;
+const base=createDashboard(async()=>new Response(JSON.stringify(feed)),()=>now);
+const old=await base.fetch(new Request('https://test.invalid/api/integration-result'));const oldJson=await old.json();
+const side={schema:'dark-hybrid-track-v1',mode:'TRACK',asOf:slot,baselineRunId:'123',baselineAsOf:baseline,continuityVerified:false,coverage:{scope:'TARGETED_RESEARCH_ONLY',asOf:slot,covered:1,...safety},selected:[{symbol}],rows:[{symbol,branches:{PULLBACK:{entryAllowed:false}}}],...safety};
+const route=load=>createHybridFeed(base,load,()=>now);
+const path=new Request('https://test.invalid/api/hybrid/status');
+let r=await route(async()=>side).fetch(path);assert.equal(r.status,503);assert.equal((await r.json()).status,'UNVERIFIED_TARGET_CONTINUITY');
+r=await route(async()=>({...side,continuityVerified:true})).fetch(path);assert.equal(r.status,200);assert.equal((await r.json()).status,'CURRENT_TARGET_RESEARCH');
+now=slot+STEP;r=await route(async()=>({...side,continuityVerified:true})).fetch(path);assert.equal((await r.json()).status,'STALE_TARGET_RESEARCH');
+const after=await route(async()=>side).fetch(new Request('https://test.invalid/api/integration-result'));assert.deepEqual(await after.json(),oldJson);
+console.log('PASS local route: unverified targeted report blocked, synthetic verified/stale status distinguished, original historical full feed unchanged');
