@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {lightWatch} from './hybrid-light-watch.mjs';
+const now=1800000000000;
+const names=['KRW-A','KRW-B','KRW-C','KRW-D','KRW-E'];
+const base={trade_price:10,trade_timestamp:now-1000,acc_trade_price_24h:4e8,signed_change_rate:.07};
+const api=async(p,q)=>p==='v1/market/all'?names.map(market=>({market})):[{...base,market:names[0]},{...base,market:names[1],acc_trade_price_24h:299999999},{...base,market:names[2],signed_change_rate:.069},{...base,market:names[3],trade_timestamp:now-60001}];
+const r=await lightWatch(api,()=>now);assert.equal(r.universe,5);assert.equal(r.fresh,3);assert.equal(r.unverified,2);assert.equal(r.eligible,2);assert.equal(r.watchCount,1);assert.equal(r.watch[0].grade,null);assert.equal(r.watch[0].entryAllowed,false);assert.equal(r.fullMarketAnalysis,false);assert.equal(r.requests,2);
+await assert.rejects(lightWatch(async()=>[{market:'KRW-A'},{market:'KRW-A'}],()=>now),/DUPLICATE/);
+const failed=await lightWatch(async p=>p==='v1/market/all'?names.map(market=>({market})):[{...base,market:'KRW-OUTSIDE'}],()=>now);assert.equal(failed.fresh,0);assert.equal(failed.failedBatches,1);
+console.log('PASS lightweight ticker-only review, 3억 / 7% raw observation, fail-closed duplicate/missing/stale scope, no grade or entry');

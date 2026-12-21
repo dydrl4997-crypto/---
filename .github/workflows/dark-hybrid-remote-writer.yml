@@ -1,0 +1,46 @@
+name: DARK hybrid continuation synthetic remote writer and light API gate
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-hybrid-remote-writer.yml']
+permissions:
+  contents: read
+jobs:
+  writer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Original P1 tests and new scope/light/release guards
+        run: |
+          python3 operational/test-p1-strategy.py
+          python3 operational/test-hybrid-p1-scope.py
+          node operational/test-hybrid-light-watch.mjs
+          node operational/test-hybrid-release-gates.mjs
+      - name: Build synthetic page delta, no live data
+        run: python3 operational/remote-delta-probe.py write synthetic-delta
+      - name: Store only synthetic checkpoint for independent-run restore
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-synthetic-delta-checkpoint
+          path: synthetic-delta/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify unchanged scanner and run lightweight actual public quote coverage
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          node operational/live-light-watch.mjs dark-r14/scanner light-evidence
+      - name: Store only compact actual quote coverage summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-light-watch-summary
+          path: light-evidence/light-summary.json
+          retention-days: 1
+          if-no-files-found: warn
