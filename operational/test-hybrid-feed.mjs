@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createDashboard} from './dashboard.mjs';
+import {createHybridFeed} from './hybrid-feed.mjs';
+import {safety,STEP} from './hybrid-policy.mjs';
+const feed=JSON.parse(await readFile(process.argv[2],'utf8')),now=feed.asOf+3*STEP;
+const symbol=feed.rows[0].symbol,asOf=now;
+const side={schema:'dark-hybrid-track-v1',mode:'HISTORICAL_CONTROL',asOf,coverage:{scope:'TARGETED_RESEARCH_ONLY',asOf,covered:1,...safety},selected:[{symbol}],rows:[{symbol,branches:{PULLBACK:{entryAllowed:false}}}],...safety};
+const orig=createDashboard(async()=>new Response(JSON.stringify(feed)),()=>now);
+const wrapped=createHybridFeed(orig,async()=>side,()=>now);
+const get=path=>wrapped.fetch(new Request('https://test.invalid'+path));
+const before=await get('/api/integration-result');const r=await before.json();assert.equal(r.report.runId,feed.runId);assert.equal(r.status,'HISTORICAL_RUN');
+const s=await (await get('/api/hybrid/status')).json();assert.equal(s.status,'HISTORICAL_CONTROL_ONLY');assert.equal(s.fullMarketAnalysis,false);
+const after=await (await get('/api/integration-result')).json();assert.equal(after.report.runId,feed.runId);
+const rejected=createHybridFeed(orig,async()=>({...side,fullMarketAnalysis:true}),()=>now);
+assert.equal((await rejected.fetch(new Request('https://test.invalid/api/hybrid/status'))).status,503);
+console.log('PASS original full-feed old result preserved, separate historic control endpoint, forged full coverage rejected');

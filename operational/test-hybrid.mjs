@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {slotMode,makePlan,candidates,historicalControls,STEP,safety} from './hybrid-policy.mjs';
+import {scopeApi,runScoped,trackSidecar} from './hybrid-track.mjs';
+const day=Date.parse('2026-12-22T00:00:00+09:00'),slot=(h,m=0)=>day+(h*60+m)*60000;
+const count={};for(let i=0;i<96;i++){const m=slotMode(day+i*STEP);count[m]=(count[m]??0)+1}
+assert.deepEqual(count,{BACKGROUND_ONLY:30,SPECIAL_0015_EXISTING:1,FULL:6,TRACK:59});
+assert.equal(slotMode(slot(7)),'FULL');assert.equal(slotMode(slot(23)),'FULL');assert.equal(slotMode(slot(23,15)),'BACKGROUND_ONLY');
+const feed=JSON.parse(await readFile(process.argv[2],'utf8'));
+const actual=candidates(feed);const controls=historicalControls(feed);assert.ok(actual.length>0);assert.ok(controls.every(x=>x.selection==='HISTORICAL_CONTROL_NOT_CURRENT'));
+assert.equal(makePlan(feed,slot(8)).mode,'NEED_FULL_BASELINE');
+const synthetic=structuredClone(feed);synthetic.asOf=slot(7);synthetic.finishedAt=slot(7,5);synthetic.p1.asOf=slot(7);
+const p=makePlan(synthetic,slot(7,15));assert.equal(p.mode,'TRACK');assert.deepEqual(p.selected,actual.slice(0,30));assert.equal(makePlan(synthetic,slot(12,15)).mode,'NEED_FULL_BASELINE');
+const tampered=structuredClone(synthetic);tampered.p1.gradeOverride=true;assert.equal(makePlan(tampered,slot(7,15)).mode,'NEED_FULL_BASELINE');
+const only=p.selected.slice(0,1),m=only[0].symbol;const a=async(path,query)=>path==='v1/market/all'?[{market:m},{market:'KRW-ZZZ'}]:[];
+const api=scopeApi(a,[m]);assert.deepEqual(await api('v1/market/all'),[{market:m}]);
+await assert.rejects(api('v1/ticker',{markets:'KRW-ZZZ'}));await assert.rejects(api('v1/orders',{}));await assert.rejects(api('v1/candles/minutes/15',{market:'KRW-ZZZ'}));
+const archive={[m]:{x:[1]},'KRW-ZZZ':{x:[2]}},operations={queue:{k:{symbol:m},q:{symbol:'KRW-ZZZ'}}},before=JSON.stringify({archive,operations});
+const raw={status:'PARTIAL',total:1,results:[{symbol:m}],analysisAsOf:slot(7,15),valid:0,partial:1,invalid:0,metrics:{fullCoverage:true,primaryCompletedMarkets:1,requests:1,requestErrors:0}};
+const result=await runScoped({scan:async o=>{assert.deepEqual(Object.keys(o.archive),[m]);assert.deepEqual(Object.keys(o.operations.queue),['k']);o.archive[m].x.push(3);return raw},api:a,selected:only,archive,operations,now:()=>slot(7,16)});
+assert.equal(JSON.stringify({archive,operations}),before);
+assert.equal(result.coverage.fullMarketAnalysis,false);assert.equal(result.coverage.targetCount,1);
+await assert.rejects(runScoped({scan:async()=>({...raw,total:2}),api:a,selected:only,archive,now:()=>slot(7,16)}));
+const side=trackSidecar({...p,selected:only},result.coverage,{asOf:p.slot,scope:1,...safety,rows:{[m]:{branches:{}}}});
+assert.equal(side.fullMarketAnalysis,false);assert.equal(side.ordersEnabled,false);
+console.log('PASS hybrid schedule 96/96, actual historical feed (not current), stale/unsafe guards, scoped requests, archive/queue isolation, subset report');
+console.log(JSON.stringify({count,actualHistoricalCandidates:actual.length,selectedControls:controls.length,actualPriorRun:feed.runId}));
