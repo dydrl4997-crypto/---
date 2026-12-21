@@ -54,3 +54,7 @@
 ## 2026-12-22 00시 야간 증거 (고정 15개 및 미해결 상태 유지)
 - 22:45 실제 격리 복원 run 50813964068 성공/정확 cache 및 2 DB receipts/Node22 P0/P1/adaptive, 운영 새 게시 실패 지속. 상세 증거 `operational/NIGHT_2026-12-22_0010_KST.md`.
 - 00:14 실제 새 격리 인접 슬롯 workflow run 50831426656/commit 1e32b8fd28349a3b79dfba7e34685a88e9e60cc2, 00:16 단계 9 진행 중. 동일 run 우선 확인, 중복 실행 금지. D02 비활성 동일 gap 복귀 reset 방지 격리 후보 20fb338dc1a372bd97b23040f35ee6840b64470b, synthetic before fail/after pass, 실제 검증 대기. 세 핵심 과제/승인/비용/성과 구분 `operational/NIGHT_2026-12-22_0016_KST.md`.
+
+## 2026-12-22 01시 야간 증거 (기존 고정 15개 유지)
+- 실제 50831426656 성공, 00:15/00:30 인접 실제 slot(하나의 Actions run, 두번째 private ordinal), v2 11조각/3 DB receipts/backup hash/2051 shared gap firstSeen·attempts 보존, actual 00:15 +7% arithmetic 9 검증, B+ watch1→0, local dashboard 60s/expiry. 운영 예약 86회 성공42 실패44, 신규 STATE_SIZE_LIMIT 50832380130, actual endpoint old historical. 상세 `operational/NIGHT_2026-12-22_0110_KST.md`.
+- 신규 actual D02+exact membership journal equivalence run 50843428979/commit 5aa77f1ae4f034ed5a6c1cc42a76b8549d8791dc 진행 중. 반드시 결론/로그/artifact 먼저 확인, 중복 금지. Synthetic regression 및 actual R8 single-slot 378652 metadata 비교 성공, actual multi-slot reobservation 및 원격 durability 미확정. 실제 failure status-only local report 보호 성공, 운영 게시 미완료. 역사 매도 path Bithumb local GET403, 별도 후보만 준비. 상세 `operational/NIGHT_2026-12-22_0117_KST.md`.
