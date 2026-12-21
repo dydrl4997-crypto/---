@@ -1,0 +1,122 @@
+name: DARK restored live linkage one-time gate
+on:
+  push:
+    branches: [dark-restored-link-gates-20261221]
+    paths: [.github/workflows/dark-restored-link-once.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restored:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DARK_EXPERIMENTAL_BUNDLE: '1'
+      PRIOR_RUN: '50575958347'
+      PRIOR_SHA: '9b73360663f154ed9a8c7f5dbf026f180f3b1854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original scanner and P0 P1 adaptive research regression
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          (cd dark-r14 && python3 verify-r14.py --verify-only)
+          (cd operational && node test-continuity.mjs ../dark-r14/scanner && python3 test-p1-strategy.py && node test-p1-five-gate.mjs && python3 test-adaptive-strategy.py && node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs && node test-adaptive-publication.mjs)
+          python3 operational/test-scanner-db-link.py
+      - name: Read exact last published continuity cache
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Verify exact prior report and state cache, or recover exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        shell: bash
+        run: |
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          if [ "$CACHE_HIT" = true ] && test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if ! python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input; then
+            rm -f state-input/state.json.gz
+            mkdir -p prior-download
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D prior-download
+            cmp prior-download/latest.json state-input/latest.json
+            mv prior-download/state.json.gz state-input/
+            python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+          fi
+          echo 'DARK_EXACT_PRIOR_TRANSPORT_OK'
+      - name: Actual prior DB import and private backup restore rehearsal
+        working-directory: scanner-code
+        run: |
+          python3 operational/init-live-link-pilot-db.py private/empty.sqlite private/first.sqlite
+          python3 operational/link-verified-scan.py private/first.sqlite ../state-input --expected-run "$PRIOR_RUN" --expected-commit "$PRIOR_SHA" --historical-replay > private/old-receipt.json
+          cat private/old-receipt.json
+          python3 operational/rehearse-db-backup.py private/first.sqlite private/backup.sqlite private/restored.sqlite > private/backup.json
+          cat private/backup.json
+      - name: Actual new full market scan with prior continuity
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 45 )); then sleep "$((45-elapsed))"; elif (( elapsed > 270 )); then sleep "$((900-elapsed+45))"; fi
+          node operational/run-full-continuity.mjs dark-r14/scanner live-evidence/source ../state-input/latest.json ../state-input/state.json.gz operational/bootstrap-operations.json
+      - name: Run baseline and P1 adaptive overlays against real prior tracking
+        working-directory: scanner-code
+        run: |
+          node operational/refresh-quotes.mjs dark-r14/scanner live-evidence/source
+          python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+          python3 operational/p1-strategy-continuity.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+          node operational/p1-five-minute.mjs dark-r14/scanner live-evidence/reports
+          python3 operational/adaptive-strategy.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+          node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+          node operational/publish-p1.mjs live-evidence/reports live-evidence/web
+          node operational/publish-adaptive.mjs live-evidence/reports live-evidence/web
+          node operational/seal-continuity.mjs live-evidence/source live-evidence/reports live-evidence/web
+          python3 operational/verify-delivered-state.py live-evidence/web/latest.json live-evidence/web
+      - name: Append fresh real scan to restored private DB, verify old runs and new
+        working-directory: scanner-code
+        run: |
+          python3 operational/link-verified-scan.py private/restored.sqlite live-evidence/web --expected-run "$GITHUB_RUN_ID" --expected-commit "$GITHUB_SHA" > private/new-receipt.json
+          cat private/new-receipt.json
+          python3 - <<'PY'
+          import hashlib,json,os,sqlite3
+          from pathlib import Path
+          p=Path('private'); meta=json.loads((p/'backup.json').read_text()); old=json.loads((p/'old-receipt.json').read_text()); new=json.loads((p/'new-receipt.json').read_text())
+          with (p/'backup.sqlite').open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==meta['backupSha256']
+          with sqlite3.connect(p/'restored.sqlite') as c:
+              assert c.execute('pragma integrity_check').fetchone()==('ok',)
+              assert c.execute('select run_id,as_of,sha256 from live_runs order by as_of').fetchall()==[(old['runId'],old['asOf'],old['stateSha256']),(new['runId'],new['asOf'],new['stateSha256'])]
+              assert c.execute('select report_sha256 from scanner_link_receipts where run_id=?',(old['runId'],)).fetchone()==(old['reportSha256'],)
+              assert c.execute('select report_sha256 from scanner_link_receipts where run_id=?',(new['runId'],)).fetchone()==(new['reportSha256'],)
+              print('DARK_TWO_DB_RUNS_OK',c.execute('select run_id,new_variants,reused_variants,new_trade_pages,active_gap_keys from incremental_run_summary').fetchall())
+          PY
+      - name: Validate historical-to-fresh transition in existing local dashboard
+        working-directory: scanner-code
+        run: |
+          mkdir -p summary
+          node operational/check-restored-live-link.mjs ../state-input/latest.json live-evidence/web/latest.json private/old-receipt.json private/new-receipt.json private/backup.json summary/result.json
+      - name: Retain only compact summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-restored-link-test-summary
+          path: scanner-code/summary/result.json
+          retention-days: 1
+          if-no-files-found: error

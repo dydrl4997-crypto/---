@@ -44,3 +44,9 @@
 - 다음 실행 첫 조치: 이전 상태 receipt의 정확한 cache/artifact 복구 모드 RESTORED, firstSeen/attempts/중복 보존 및 cacheHits 실수치 확인; 실패할 경우 동일 번호에 오류 기록하고 수정. 420 종목의 품질 부족 및 178 미보존 페이지를 해결로 간주하지 않음. 기존 15개 연구 항목과 P1/P2/P3는 유지. UI 검색 버튼은 여전히 존재하며 P2 미해결.
 
 - 사설 Library 백업 저장 성공: DARK-R8-P0-BACKUP-2026-12-19.zip, 40,919,640 bytes, SHA256 e25aa1e7ad3d8871334be286f7d419073ee8eb83462d905e2b8f56b29bf89280; DB/실제 상태/결과/이전 큐 4개 파일 해시 재검증 완료. 공개 repo에 원시 DB를 올리지 않음.
+
+
+## 2026-12-21 22:35 KST — 신규 실시간 격리 시험 증거 (기존 항목 유지)
+- 실제 run 50810527828/22:30 확정봉, 489종목, 정상 74/부분 276/무효 139, 2740 API 요청 오류0, 별도 11 시세요청 오류0, fresh 217/489. 신규 임시 SQLite 379343 candle variants·34 raw pages·1914 active gaps, 동일 보고서 SHA/run/state 대조, integrity OK, 로컬 홈페이지 reader fresh+stale guard 성공. state 14454271 bytes. P1/adaptive 미실행/실제 배포 및 영구 DB 미검증. 15개 과제 삭제/완료 처리 금지.
+- 22:40 실제 운영 branch latest는 50575958347/12월20일 12:30. 최신 성공 격리 run을 운영 게시 성공으로 오인하지 않는다.
+- 다음 작업/검증 기준 operational/LIVE_LINK_PROGRESS_2026-12-21.md 참고. D01–D05, P1/P2/P3 미완료 유지. 동일한 actual run 결과를 새 성과로 중복 집계하지 않는다.
