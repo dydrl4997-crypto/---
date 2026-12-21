@@ -1,0 +1,176 @@
+name: DARK private actual SQLite page delta gate 2026-12-22
+on:
+  push:
+    branches: [dark-restored-link-gates-20261221]
+    paths: [.github/workflows/dark-sqlite-page-delta-20261222.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restored:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DARK_EXPERIMENTAL_BUNDLE: '1'
+      PRIOR_RUN: '50575958347'
+      PRIOR_SHA: '9b73360663f154ed9a8c7f5dbf026f180f3b1854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original scanner and P0 P1 adaptive research regression
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          (cd dark-r14 && python3 verify-r14.py --verify-only)
+          (cd operational && node test-continuity.mjs ../dark-r14/scanner && python3 test-p1-strategy.py && node test-p1-five-gate.mjs && python3 test-adaptive-strategy.py && node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs && node test-adaptive-publication.mjs)
+          python3 operational/test-scanner-db-link.py
+          python3 operational/test-inactive-gap-regression.py
+          python3 operational/audit-actual-quality-candidate.py --test
+      - name: Read exact last published continuity cache
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Verify exact prior report and state cache, or recover exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        shell: bash
+        run: |
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          if [ "$CACHE_HIT" = true ] && test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if ! python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input; then
+            rm -f state-input/state.json.gz
+            mkdir -p prior-download
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D prior-download
+            cmp prior-download/latest.json state-input/latest.json
+            mv prior-download/state.json.gz state-input/
+            python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+          fi
+          echo 'DARK_EXACT_PRIOR_TRANSPORT_OK'
+      - name: Actual prior DB import and private backup restore rehearsal
+        working-directory: scanner-code
+        run: |
+          python3 operational/init-live-link-pilot-db.py private/empty.sqlite private/first.sqlite
+          python3 operational/link-verified-scan.py private/first.sqlite ../state-input --expected-run "$PRIOR_RUN" --expected-commit "$PRIOR_SHA" --historical-replay > private/old-receipt.json
+          cat private/old-receipt.json
+          python3 operational/rehearse-db-backup.py private/first.sqlite private/backup.sqlite private/restored.sqlite > private/backup.json
+          cat private/backup.json
+      - name: Actual closed slots with private delta-restored DB append
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          cp private/backup.json summary/prior-backup.json
+          actual_id="$GITHUB_RUN_ID"
+          date -u
+          echo "DARK_ACTUAL_WORKFLOW_ID $actual_id; second scan uses local numeric ordinal only, not another Actions ID"
+          scan() (
+            local_id="$1"; prior="$2"; out="$3"
+            export GITHUB_RUN_ID="$local_id"
+            node operational/run-full-continuity.mjs dark-r14/scanner "$out/source" "$prior/latest.json" "$prior/state.json.gz" operational/bootstrap-operations.json
+            node operational/refresh-quotes.mjs dark-r14/scanner "$out/source"
+            python3 dark-r14/scanner/server/sync-pipeline-v112.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            python3 operational/p1-strategy-continuity.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/p1-five-minute.mjs dark-r14/scanner "$out/reports"
+            python3 operational/adaptive-strategy.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/publish-full.mjs "$out/source" "$out/reports" "$out/web"
+            node operational/publish-p1.mjs "$out/reports" "$out/web"
+            node operational/publish-adaptive.mjs "$out/reports" "$out/web"
+            node operational/seal-continuity.mjs "$out/source" "$out/reports" "$out/web"
+            python3 operational/verify-delivered-state.py "$out/web/latest.json" "$out/web"
+          )
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 60 )); then sleep "$((60-elapsed))"; elif (( elapsed > 180 )); then sleep "$((900-elapsed+60))"; fi
+          scan "$actual_id" ../state-input private/slot1
+          python3 operational/link-verified-scan.py private/restored.sqlite private/slot1/web --expected-run "$actual_id" --expected-commit "$GITHUB_SHA" > private/slot1-receipt.json
+          python3 operational/audit-adjacent-live.py audit ../state-input private/slot1/web private/restored.sqlite private/slot1-receipt.json summary/slot1.json
+          python3 operational/rehearse-db-backup.py private/restored.sqlite private/slot1-backup.sqlite private/slot1-fullcopy.sqlite > summary/slot1-backup.json
+          cat summary/slot1-backup.json
+          python3 operational/audit-actual-quality-candidate.py private/slot1/source private/slot1/web/latest.json > summary/quality1.json
+          b=$(python3 -c 'import json;print(json.load(open("summary/prior-backup.json"))["backupSha256"])')
+          a=$(python3 -c 'import json;print(json.load(open("summary/slot1-backup.json"))["backupSha256"])')
+          python3 operational/sqlite-page-delta-candidate.py build private/backup.sqlite private/slot1-backup.sqlite "$b" "$a" private/delta1 > summary/delta1.json
+          m=$(python3 -c 'import json;print(json.load(open("summary/delta1.json"))["manifestSha256"])')
+          python3 operational/sqlite-page-delta-candidate.py apply private/backup.sqlite private/delta1 "$m" private/slot2-active.sqlite > summary/delta1-restore.json
+          cmp private/slot2-active.sqlite private/slot1-fullcopy.sqlite
+          echo "DARK_ACTUAL_FIRST_DELTA_RESTORE $(cat summary/delta1-restore.json)"
+          echo "DARK_ACTUAL_FIRST_DELTA $(cat summary/delta1.json)"
+          first_slot=$(python3 -c 'import json;print(json.load(open("private/slot1/web/latest.json"))["asOf"]//1000)')
+          target=$((first_slot+900+60))
+          now=$(date +%s)
+          if (( now>first_slot+900+180 )); then echo 'ADJACENT_SLOT_START_WINDOW_MISSED'; exit 1; fi
+          if (( now<target )); then sleep "$((target-now))"; fi
+          # Numeric receipt key only in private child processes; actual workflow provenance stays actual_id in audit.
+          second_id="${actual_id}02"
+          scan "$second_id" private/slot1/web private/slot2
+          python3 operational/link-verified-scan.py private/slot2-active.sqlite private/slot2/web --expected-run "$second_id" --expected-commit "$GITHUB_SHA" > private/slot2-receipt.json
+          python3 operational/audit-adjacent-live.py audit private/slot1/web private/slot2/web private/slot2-active.sqlite private/slot2-receipt.json summary/slot2.json
+          python3 operational/audit-actual-quality-candidate.py private/slot2/source private/slot2/web/latest.json > summary/quality2.json
+          python3 - <<'PY'
+          import hashlib,json,sqlite3
+          from pathlib import Path
+          p=Path('private');a=json.loads(Path('summary/slot1.json').read_text());b=json.loads(Path('summary/slot2.json').read_text());bk=json.loads(Path('summary/slot1-backup.json').read_text())
+          assert b['adjacent'] and a['scanId']!=b['scanId'] and b['actualGitHubRunId']==a['actualGitHubRunId']
+          assert a['stateReceipt']['sha256']!=b['stateReceipt']['sha256']
+          for file,meta in [(p/'backup.sqlite',json.loads((p/'backup.json').read_text())),(p/'slot1-backup.sqlite',bk)]:
+              with file.open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==meta['backupSha256']
+          with sqlite3.connect(p/'slot2-active.sqlite') as c:
+              runs=c.execute('select run_id,as_of,sha256 from live_runs order by as_of').fetchall()
+              assert len(runs)==3 and runs[-2:]==[(a['scanId'],a['slot'],a['stateReceipt']['sha256']),(b['scanId'],b['slot'],b['stateReceipt']['sha256'])]
+              assert c.execute('select count(*) from scanner_link_receipts').fetchone()==(3,)
+          print('DARK_THREE_DB_RUNS_AND_ADJACENT_PRIVATE_OK')
+          PY
+          python3 operational/rehearse-db-backup.py private/slot2-active.sqlite private/slot2-backup.sqlite private/final-reopened.sqlite > summary/final-backup.json
+          cat summary/final-backup.json
+      - name: Actual two-delta reconstruction and fail-closed evidence
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          b=$(python3 -c 'import json;print(json.load(open("summary/prior-backup.json"))["backupSha256"])')
+          a=$(python3 -c 'import json;print(json.load(open("summary/slot1-backup.json"))["backupSha256"])')
+          z=$(python3 -c 'import json;print(json.load(open("summary/final-backup.json"))["backupSha256"])')
+          python3 operational/test-sqlite-page-delta-candidate.py private/backup.sqlite private/slot1-backup.sqlite "$b" "$a" private/slot2-backup.sqlite "$z" > summary/delta-chain.json
+          echo "DARK_ACTUAL_DELTA_CHAIN $(cat summary/delta-chain.json)"
+          python3 - <<'PY'
+          import json,sqlite3
+          from pathlib import Path
+          p=Path('private');s=Path('summary')
+          with sqlite3.connect(p/'slot2-active.sqlite') as c:
+              c.execute("attach database ? as prior",(str(p/'slot1-backup.sqlite'),))
+              rows=c.execute("select a.gap_key,a.first_seen,a.record_json,b.first_seen,b.record_json from main.live_gap_archive a join prior.live_gap_archive b using(gap_key) where a.active=1 and b.active=0").fetchall()
+              assert all(a==b==json.loads(x)['firstSeen']==json.loads(y)['firstSeen'] and json.loads(x)['attempts']>=json.loads(y)['attempts'] for k,a,x,b,y in rows)
+              proof={'returningInactiveActualKeys':len(rows),'firstSeenAndAttemptsHeld':len(rows),'actualReturningCoverage':len(rows)>0}
+          (s/'returning-gaps.json').write_text(json.dumps(proof,separators=(',',':')))
+          print('DARK_ACTUAL_REACTIVATED_GAP_AUDIT',json.dumps(proof,separators=(',',':')))
+          PY
+          echo "DARK_ACTUAL_QUALITY1 $(cat summary/quality1.json)"
+          echo "DARK_ACTUAL_QUALITY2 $(cat summary/quality2.json)"
+      - name: Only compact non-raw audit summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-sqlite-page-delta-summary
+          path: scanner-code/summary/*.json
+          retention-days: 1
+          if-no-files-found: warn
+
