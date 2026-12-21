@@ -78,7 +78,15 @@ export function compareArchive(old,now,sameBar){
 export async function seal({path,runId,asOf,candles,operations,tracking,tradePages,rawSamples,quarantined=[]}){
  const state=validateState({schema:SCHEMA,runId:String(runId),asOf,candles,operations,tracking,tradePages,rawSamples,quarantined});
  const raw=Buffer.from(JSON.stringify(state));assert(raw.length<=MAX_RAW,'STATE_RAW_LIMIT');
- const zip=gzipSync(raw,{level:3});assert(zip.length<=MAX_COMPRESSED,'STATE_SIZE_LIMIT');
+ // Keep receipt format and hard size/restore limits unchanged. When the fast
+ // gzip pass does not fit, retry a stronger lossless compression once.
+ let zip=gzipSync(raw,{level:3});
+ if(zip.length>MAX_COMPRESSED){
+  const fastBytes=zip.length;
+  zip=gzipSync(raw,{level:9});
+  console.log('DARK_STATE_COMPRESSION '+JSON.stringify({rawBytes:raw.length,fastBytes,finalBytes:zip.length,maxBytes:MAX_COMPRESSED,level:9}));
+ }
+ assert(zip.length<=MAX_COMPRESSED,'STATE_SIZE_LIMIT');
  await mkdir(dirname(path),{recursive:true});
  await writeFile(path+'.tmp',zip,{flag:'wx'});await rename(path+'.tmp',path);
  const back=await readFile(path);
