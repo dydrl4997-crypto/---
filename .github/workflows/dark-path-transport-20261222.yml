@@ -1,0 +1,209 @@
+name: DARK actual historical path and tiny synthetic transport gate 2026-12-22
+on:
+  push:
+    branches: [dark-restored-link-gates-20261221]
+    paths: [.github/workflows/dark-path-transport-20261222.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restored:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DARK_EXPERIMENTAL_BUNDLE: '1'
+      PRIOR_RUN: '50575958347'
+      PRIOR_SHA: '9b73360663f154ed9a8c7f5dbf026f180f3b1854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original scanner and P0 P1 adaptive research regression
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          (cd dark-r14 && python3 verify-r14.py --verify-only)
+          (cd operational && node test-continuity.mjs ../dark-r14/scanner && python3 test-p1-strategy.py && node test-p1-five-gate.mjs && python3 test-adaptive-strategy.py && node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs && node test-adaptive-publication.mjs)
+          python3 operational/test-scanner-db-link.py
+          python3 operational/test-inactive-gap-regression.py
+          python3 operational/test-observation-journal.py
+          node operational/audit-lower-frame-bars.mjs --test
+      - name: Read exact last published continuity cache
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Verify exact prior report and state cache, or recover exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        shell: bash
+        run: |
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          if [ "$CACHE_HIT" = true ] && test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if ! python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input; then
+            rm -f state-input/state.json.gz
+            mkdir -p prior-download
+            gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D prior-download
+            cmp prior-download/latest.json state-input/latest.json
+            mv prior-download/state.json.gz state-input/
+            python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+          fi
+          echo 'DARK_EXACT_PRIOR_TRANSPORT_OK'
+      - name: Actual prior DB import and private backup restore rehearsal
+        working-directory: scanner-code
+        run: |
+          python3 operational/init-live-link-pilot-db.py private/empty.sqlite private/first.sqlite
+          python3 operational/link-verified-scan.py private/first.sqlite ../state-input --expected-run "$PRIOR_RUN" --expected-commit "$PRIOR_SHA" --historical-replay > private/old-receipt.json
+          cat private/old-receipt.json
+          python3 operational/rehearse-db-backup.py private/first.sqlite private/backup.sqlite private/restored.sqlite > private/backup.json
+          cat private/backup.json
+      - name: Actual one fresh closed slot and verified local DB receipt
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          actual_id="$GITHUB_RUN_ID"
+          date -u
+          echo "DARK_ACTUAL_WORKFLOW_ID $actual_id; one actual fresh closed slot"
+          scan() (
+            local_id="$1"; prior="$2"; out="$3"
+            export GITHUB_RUN_ID="$local_id"
+            node operational/run-full-continuity.mjs dark-r14/scanner "$out/source" "$prior/latest.json" "$prior/state.json.gz" operational/bootstrap-operations.json
+            node operational/refresh-quotes.mjs dark-r14/scanner "$out/source"
+            python3 dark-r14/scanner/server/sync-pipeline-v112.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            python3 operational/p1-strategy-continuity.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/p1-five-minute.mjs dark-r14/scanner "$out/reports"
+            python3 operational/adaptive-strategy.py "$out/source" "$out/reports" --previous "$out/source/previous-tracking.json"
+            node operational/publish-full.mjs "$out/source" "$out/reports" "$out/web"
+            node operational/publish-p1.mjs "$out/reports" "$out/web"
+            node operational/publish-adaptive.mjs "$out/reports" "$out/web"
+            node operational/seal-continuity.mjs "$out/source" "$out/reports" "$out/web"
+            python3 operational/verify-delivered-state.py "$out/web/latest.json" "$out/web"
+          )
+          elapsed=$(( $(date +%s) % 900 ))
+          if (( elapsed < 60 )); then sleep "$((60-elapsed))"; elif (( elapsed > 180 )); then sleep "$((900-elapsed+60))"; fi
+          scan "$actual_id" ../state-input private/slot1
+          python3 operational/link-verified-scan.py private/restored.sqlite private/slot1/web --expected-run "$actual_id" --expected-commit "$GITHUB_SHA" > private/slot1-receipt.json
+          python3 operational/audit-adjacent-live.py audit ../state-input private/slot1/web private/restored.sqlite private/slot1-receipt.json summary/slot1.json
+          python3 operational/rehearse-db-backup.py private/restored.sqlite private/slot1-backup.sqlite private/final-reopened.sqlite > summary/backup.json
+      - name: Historical B/BPLUS path and bounded lower-frame actual candle audit
+        working-directory: scanner-code
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 operational/audit-vetoed-plan-path.py ../state-input/latest.json private/slot1/web --expected-old-sha dda07734023fcbe8f28146341bb513e1c16d7e064e6a474c1a52cd8efc9762a4 > summary/historical-path.json
+          echo "DARK_ACTUAL_HISTORICAL_PLAN_PATH $(cat summary/historical-path.json)"
+          node operational/audit-lower-frame-bars.mjs dark-r14/scanner private/slot1/source ../state-input/latest.json private/slot1/web/latest.json summary/lower-frames.json
+      - name: Only compact non-raw audit summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-path-actual-summary
+          path: scanner-code/summary/*.json
+          retention-days: 1
+          if-no-files-found: warn
+  synthetic-producer:
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tiny explicitly synthetic bundle; no actual market/raw DB
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import importlib.util,json,sys,pathlib
+          sys.path.insert(0,'operational')
+          spec=importlib.util.spec_from_file_location('f','operational/test-db-recovery.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          p=pathlib.Path('probe');p.mkdir();state=m.state('123',m.SLOT,3)
+          raw=json.dumps(state,separators=(',',':')).encode();rc=m.b.pack(raw,p/'state.bundle')
+          rc.update(cacheKey='dark-continuity-v2-'+rc['sha256'])
+          (p/'latest.json').write_text(json.dumps({'runId':state['runId'],'asOf':state['asOf'],'stateReceipt':rc,'synthetic':True},separators=(',',':')))
+          print('DARK_SYNTHETIC_V2_TRANSPORT_RECEIPT',json.dumps(rc,separators=(',',':')))
+          assert sum(x.stat().st_size for x in p.rglob('*') if x.is_file())<10000
+          PY
+      - name: Save isolated synthetic cache (never original state)
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: probe
+          key: dark-synthetic-v2-transport-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-tiny-synthetic-v2-transport
+          path: probe/
+          retention-days: 1
+          if-no-files-found: error
+  synthetic-consumer:
+    needs: synthetic-producer
+    if: github.ref == 'refs/heads/dark-restored-link-gates-20261221' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v4
+        id: synthetic-cache
+        continue-on-error: true
+        with:
+          path: probe
+          key: dark-synthetic-v2-transport-${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dark-tiny-synthetic-v2-transport
+          path: from-artifact
+      - name: Independent runner cache and artifact fallback verification
+        env:
+          CACHE_HIT: ${{ steps.synthetic-cache.outputs.cache-hit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 operational/verify-delivered-state.py from-artifact/latest.json from-artifact
+          if [ "$CACHE_HIT" = true ]; then
+            python3 operational/verify-delivered-state.py probe/latest.json probe
+            diff -r probe from-artifact
+          fi
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {boot,verifyReceipt} from './operational/state-continuity.mjs';
+          const r=JSON.parse(await fs.readFile('from-artifact/latest.json','utf8'));assert.equal(r.synthetic,true);
+          const state=await verifyReceipt('from-artifact/state.json.gz',r.stateReceipt);
+          const v=await boot({reportFile:'from-artifact/latest.json',stateFile:'from-artifact/state.json.gz',slot:r.asOf+900000,inspectBars:()=>{}});
+          assert.equal(v.mode,'RESTORED');assert.equal(v.priorRunId,r.runId);assert.equal(Object.keys(v.archive).length,1);
+          assert.equal(Object.values(v.operations.queue)[0].attempts,3);
+          if(process.env.CACHE_HIT==='true')assert.deepEqual(state,await verifyReceipt('probe/state.json.gz',r.stateReceipt));
+          const dir='from-artifact/state.bundle';const part=(await fs.readdir(dir)).find(x=>x.startsWith('part-'));assert(part);await fs.rename(dir+'/'+part,'from-artifact/hidden-part');
+          await assert.rejects(()=>verifyReceipt('from-artifact/state.json.gz',r.stateReceipt));
+          await fs.rename('from-artifact/hidden-part',dir+'/'+part);
+          const result={syntheticOnly:true,providerMarketDataUploaded:false,actualGitHubRunId:process.env.GITHUB_RUN_ID,cacheHit:process.env.CACHE_HIT==='true',artifactVerified:true,independentRunnerBoot:true,missingPartRejected:true,manifestSha:r.stateReceipt.sha256,rawSha:r.stateReceipt.rawSha256,bytes:r.stateReceipt.bytes};
+          await fs.writeFile('synthetic-transport-summary.json',JSON.stringify(result));console.log('DARK_SYNTHETIC_V2_ACTIONS_TRANSPORT',JSON.stringify(result));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-synthetic-transport-summary
+          path: synthetic-transport-summary.json
+          retention-days: 1
+          if-no-files-found: error
