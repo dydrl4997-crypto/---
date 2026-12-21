@@ -39,11 +39,14 @@ def append(active,state,report):
             check(known==(asof,rc['sha256']),'RUN_ID_CONFLICT');c.rollback();return {'status':'ALREADY_IMPORTED','runId':run}
         prior=c.execute('select run_id,as_of from live_runs order by as_of desc limit 1').fetchone()
         if prior:check(asof>prior[1],'OUT_OF_ORDER_SNAPSHOT')
-        # Do not silently restart a previous active repair record.
-        for k,record in c.execute('select gap_key,record_json from live_gap_archive where active=1'):
+        # A missing queue key is inactive, not proven resolved. If the same
+        # key returns, reject lost history instead of silently restarting it.
+        for k,first_seen,record in c.execute('select gap_key,first_seen,record_json from live_gap_archive'):
             v=s['operations']['queue'].get(k)
             if v is not None:
-                old=json.loads(record);check(v['firstSeen']==old['firstSeen'] and v['attempts']>=old['attempts'],'GAP_HISTORY_REGRESSION')
+                old=json.loads(record)
+                check(first_seen==old['firstSeen'],'GAP_ARCHIVE_HISTORY_INCONSISTENT')
+                check(v['firstSeen']==first_seen and v['attempts']>=old['attempts'],'GAP_HISTORY_REGRESSION')
         c.execute('insert into live_runs(run_id,as_of,sha256,previous_run) values(?,?,?,?)',(run,asof,rc['sha256'],json.loads(report.read_text()).get('continuity',{}).get('priorRunId')))
         units={'15m':15,'30m':30,'1h':60,'4h':240};inserted=0;reused=0;pages=0
         for market,frames in s['candles']['markets'].items():
@@ -84,3 +87,4 @@ if __name__=='__main__':
     a=sub.add_parser('append');a.add_argument('active');a.add_argument('state');a.add_argument('report');a=p.parse_args()
     if a.cmd=='init':init(a.original,a.active,a.sha256);print('ACTIVE_DB_INITIALIZED')
     else:print(json.dumps(append(a.active,a.state,a.report),separators=(',',':')))
+
