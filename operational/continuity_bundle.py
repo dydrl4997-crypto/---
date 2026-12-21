@@ -64,3 +64,18 @@ def unpack(directory,receipt):
     check(compressed_total==m['bytes'] and len(result)==m['rawBytes'] and sha(result)==m['rawSha256'],'BUNDLE_TOTAL')
     s=validate_raw(result); check(s['runId']==m['runId'] and s['asOf']==m['asOf'],'STATE_IDENTITY')
     return result
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser()
+    sub=p.add_subparsers(dest='command',required=True)
+    a=sub.add_parser('pack');a.add_argument('raw',type=P);a.add_argument('bundle',type=P)
+    a=sub.add_parser('unpack');a.add_argument('bundle',type=P);a.add_argument('receipt',type=P);a.add_argument('raw',type=P)
+    a=p.parse_args()
+    if a.command=='pack':
+        check(a.raw.stat().st_size<=RAW_LIMIT,'STATE_RAW_LIMIT')
+        print(json.dumps(pack(a.raw.read_bytes(),a.bundle),separators=(',',':')))
+    else:
+        rc=json.loads(a.receipt.read_text())
+        raw=unpack(a.bundle,rc)
+        with a.raw.open('xb') as f:f.write(raw)

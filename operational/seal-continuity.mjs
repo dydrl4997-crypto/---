@@ -5,7 +5,7 @@ const [src,reports,web]=process.argv.slice(2);
 const read=async p=>JSON.parse(await readFile(p,'utf8'));
 const result=await read(resolve(src,'latest.json')),candles=await read(resolve(src,'candles.json')),input=await read(resolve(src,'continuity-input.json')),tracking=await read(resolve(reports,'tracking-state.json')),report=await read(resolve(web,'latest.json'));
 if(report.asOf!==result.analysisAsOf||report.runId!==process.env.GITHUB_RUN_ID)throw Error('STATE_REPORT_MISMATCH');
-const receipt=await seal({path:resolve(web,'state.json.gz'),runId:report.runId,asOf:report.asOf,candles,operations:result.operations,tracking,tradePages:input.tradePages,rawSamples:input.rawSamples,quarantined:input.quarantined});
+const receipt=await seal({path:resolve(web,'state.json.gz'),runId:report.runId,asOf:report.asOf,candles,operations:result.operations,tracking,tradePages:input.tradePages,rawSamples:input.rawSamples,quarantined:input.quarantined,allowBundle:process.env.DARK_EXPERIMENTAL_BUNDLE==='1'});
 await verifyReceipt(resolve(web,'state.json.gz'),receipt);
 report.stateReceipt=receipt;
 report.continuity={mode:input.mode,priorRunId:input.priorRunId,priorAsOf:input.priorAsOf,priorQueue:input.priorQueue,nextQueue:Object.keys(result.operations.queue).length,cacheHits:result.metrics.cacheHits,tradeAudit:input.tradeAudit,missedSlots:Math.max(0,(report.asOf-input.priorAsOf)/900000-1)};

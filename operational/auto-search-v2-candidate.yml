@@ -1,0 +1,398 @@
+name: Dark Auto Search 15m (read-only)
+on:
+  schedule:
+    - cron: '1,16,31,46 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/dark-auto-search-15m.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dark-live-integration-once
+  cancel-in-progress: false
+env:
+  SCANNER_COMMIT: REVIEWED_SCANNER_COMMIT_REQUIRED
+  DARK_EXPERIMENTAL_BUNDLE: '0' # deliberate opt-in only after budget and user approval
+jobs:
+  full-market:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      ready: ${{ steps.prepare.outputs.ready }}
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Check out reviewed and pinned scanner only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SCANNER_COMMIT }}
+          path: scanner-code
+          persist-credentials: false
+      - name: Read current published slot
+        uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+          path: published
+          persist-credentials: false
+      - name: Check current slot and duplicate guard
+        id: guard
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          now=int(time.time()*1000)
+          slot=now//900000*900000
+          prior=Path('published/operational/latest.json')
+          old=json.loads(prior.read_text()) if prior.exists() else {}
+          # A delayed GitHub cron event must not quietly lose a scan. Select the
+          # next safe boundary, then execute only one current closed-candle slot.
+          if old.get('asOf',0)>=slot or now-slot>180000:
+              slot+=900000
+          status='RUN'
+          print('DARK_AUTO_SLOT',status,slot,'waitMs',max(0,slot+60000-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('run=true\n')
+              f.write('slot='+str(slot)+'\n')
+              receipt=old.get('stateReceipt')
+              if receipt:
+                  assert receipt['runId']==old['runId'] and receipt['asOf']==old['asOf']
+                  assert receipt['schema'] in ('dark-continuity-v1','dark-continuity-bundle-v2')
+                  import re
+                  assert re.fullmatch(r'[0-9]+',receipt['runId'])
+                  assert re.fullmatch(r'[a-f0-9]{64}',receipt['sha256'])
+                  prefix='dark-continuity-v1-' if receipt['schema']=='dark-continuity-v1' else 'dark-continuity-v2-'
+                  assert receipt['cacheKey']==prefix+receipt['sha256']
+                  f.write('state_schema='+receipt['schema']+'\n')
+                  f.write('prior_run='+receipt['runId']+'\n')
+                  f.write('cache_key='+receipt['cacheKey']+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.run == 'true'
+        with:
+          node-version: '22'
+      - name: Verify original package and prepare scanner
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: |
+          test "$(git rev-parse HEAD)" = "$SCANNER_COMMIT"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c -
+          unzip -q DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          cd dark-r14
+          python3 verify-r14.py --verify-only
+      - name: Run continuity regression gate
+        working-directory: scanner-code/operational
+        run: node test-continuity.mjs ../dark-r14/scanner
+      - name: P1 research regression gate
+        id: p1gate
+        continue-on-error: true
+        working-directory: scanner-code/operational
+        run: |
+          python3 test-p1-strategy.py
+          node test-p1-five-gate.mjs
+      - name: Adaptive research regression gate
+        id: adaptivegate
+        continue-on-error: true
+        working-directory: scanner-code/operational
+        run: |
+          python3 test-adaptive-strategy.py
+          node test-adaptive-position.mjs ../dark-r14/scanner/server/position-review-v115.mjs
+          node test-adaptive-publication.mjs
+      - name: Restore last committed state from exact backup cache
+        if: steps.guard.outputs.prior_run != '' && steps.guard.outputs.state_schema == 'dark-continuity-v1'
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: ${{ steps.guard.outputs.cache_key }}
+      - name: Restore prior v2 bundle independently
+        if: steps.guard.outputs.prior_run != '' && steps.guard.outputs.state_schema == 'dark-continuity-bundle-v2'
+        id: restore_bundle
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.bundle
+          key: ${{ steps.guard.outputs.cache_key }}
+      - name: Stage restored cache without touching new output
+        if: steps.restore.outputs.cache-hit == 'true' || steps.restore_bundle.outputs.cache-hit == 'true'
+        id: cachecheck
+        run: |
+          mkdir -p state-input
+          if test -f scanner-code/live-evidence/web/state.json.gz; then mv scanner-code/live-evidence/web/state.json.gz state-input/; fi
+          if test -d scanner-code/live-evidence/web/state.bundle; then mv scanner-code/live-evidence/web/state.bundle state-input/; fi
+          rmdir scanner-code/live-evidence/web scanner-code/live-evidence || true
+          if python3 scanner-code/operational/verify-delivered-state.py published/operational/latest.json state-input; then
+            echo 'valid=true' >> "$GITHUB_OUTPUT"
+          else
+            rm -f state-input/state.json.gz
+            rm -rf state-input/state.bundle
+            echo 'valid=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore exact prior artifact if cache unavailable or corrupted
+        if: steps.guard.outputs.prior_run != '' && steps.cachecheck.outputs.valid != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ steps.guard.outputs.prior_run }}
+        run: |
+          mkdir -p state-input
+          gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" -n dark-auto-publication -D state-input
+          python3 scanner-code/operational/verify-delivered-state.py published/operational/latest.json state-input
+      - name: Actual all-KRW closed candle scan
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        env:
+          TARGET_SLOT: ${{ steps.guard.outputs.slot }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,time
+          slot=int(os.environ['TARGET_SLOT'])
+          delay=max(0,(slot+60000-time.time()*1000)/1000)
+          assert delay<=900,'unsafe wait'
+          time.sleep(delay)
+          now=int(time.time()*1000)
+          assert slot<=now<=slot+300000,'target missed; no stale analysis'
+          PY
+          node operational/run-full-continuity.mjs dark-r14/scanner live-evidence/source ../published/operational/latest.json ../state-input/state.json.gz operational/bootstrap-operations.json
+      - name: Refresh actual ticker quotes before research scoring
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: node operational/refresh-quotes.mjs dark-r14/scanner live-evidence/source
+      - name: Run unchanged research strategy and risk gates
+        if: steps.guard.outputs.run == 'true'
+        working-directory: scanner-code
+        run: |
+          previous=()
+          if test -s live-evidence/source/previous-tracking.json; then previous=(--previous live-evidence/source/previous-tracking.json); fi
+          python3 dark-r14/scanner/server/sync-pipeline-v112.py live-evidence/source live-evidence/reports "${previous[@]}"
+      - name: Restore strategy and B/B+ observation without changing the main decision
+        id: p1
+        if: steps.guard.outputs.run == 'true' && steps.p1gate.outcome == 'success'
+        working-directory: scanner-code
+        continue-on-error: true
+        run: |
+          python3 operational/p1-strategy-continuity.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+          node operational/p1-five-minute.mjs dark-r14/scanner live-evidence/reports
+      - name: Investigate strategy transitions and exit styles without orders
+        id: adaptive
+        if: steps.p1.outcome == 'success' && steps.adaptivegate.outcome == 'success'
+        working-directory: scanner-code
+        continue-on-error: true
+        run: python3 operational/adaptive-strategy.py live-evidence/source live-evidence/reports --previous live-evidence/source/previous-tracking.json
+      - name: Prepare validated compact publication
+        if: steps.guard.outputs.run == 'true'
+        id: prepare
+        working-directory: scanner-code
+        env:
+          P1_OK: ${{ steps.p1.outcome }}
+          ADAPTIVE_OK: ${{ steps.adaptive.outcome }}
+        run: |
+          node operational/publish-full.mjs live-evidence/source live-evidence/reports live-evidence/web
+          if [ "$P1_OK" = success ] && node operational/publish-p1.mjs live-evidence/reports live-evidence/web; then
+            echo 'P1 research overlay published without changing baseline grades'
+            if [ "$ADAPTIVE_OK" = success ] && node operational/publish-adaptive.mjs live-evidence/reports live-evidence/web; then
+              echo 'Adaptive research overlay published without changing grades or position actions'
+            else
+              python3 operational/restore-adaptive-on-failure.py live-evidence/source live-evidence/reports
+              echo 'Adaptive research unavailable; P0/P1 and previous adaptive state preserved'
+            fi
+          else
+            python3 operational/restore-p1-on-failure.py live-evidence/source live-evidence/reports
+            echo 'P1 research overlay unavailable; prior P1 history preserved, baseline continues'
+          fi
+          set +e
+          node operational/seal-continuity.mjs live-evidence/source live-evidence/reports live-evidence/web 2>&1 | tee /tmp/dark-state-seal.log
+          seal_rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$seal_rc" != 0 ]; then
+            code=UNKNOWN_FAILURE
+            if grep -q 'STATE_SIZE_LIMIT' /tmp/dark-state-seal.log; then code=STATE_SIZE_LIMIT
+            elif grep -q 'STATE_RAW_LIMIT' /tmp/dark-state-seal.log; then code=STATE_RAW_LIMIT
+            elif grep -q 'BUNDLE_TEST_BUDGET_EXCEEDED' /tmp/dark-state-seal.log; then code=BUNDLE_TEST_BUDGET_EXCEEDED
+            fi
+            slot=$(python3 -c 'import json;print(json.load(open("live-evidence/web/latest.json"))["asOf"])')
+            now=$(python3 -c 'import time;print(int(time.time()*1000))')
+            python3 operational/build-attempt-status.py "$GITHUB_RUN_ID" "$slot" "$now" "$code" STATE_SEAL live-evidence/status/attempt-status.json
+            exit "$seal_rc"
+          fi
+          python3 operational/verify-delivered-state.py live-evidence/web/latest.json live-evidence/web
+          python3 - <<'PY'
+          import os,json,time
+          from pathlib import Path
+          p=Path('live-evidence/web/latest.json')
+          r=json.loads(p.read_text())
+          assert r['asOf']<=r['finishedAt']<r['asOf']+900000
+          assert time.time()*1000<r['asOf']+900000
+          r['scannerCommit']=os.environ['SCANNER_COMMIT']
+          r['workflowEvent']=os.environ['GITHUB_EVENT_NAME']
+          p.write_text(json.dumps(r,ensure_ascii=False,separators=(',',':')))
+          assert p.stat().st_size<=1500000
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready=true\n');f.write('cache_key='+r['stateReceipt']['cacheKey']+'\n');f.write('state_schema='+r['stateReceipt']['schema']+'\n')
+          print('DARK_AUTO_READY',r['runId'],r['detailScope'],r['asOf'],r['workflowEvent'])
+          PY
+      - name: Transfer report and bounded verified continuity state
+        if: steps.prepare.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-auto-publication
+          path: |
+            scanner-code/live-evidence/web/latest.json
+            scanner-code/live-evidence/web/state.json.gz
+            scanner-code/live-evidence/web/state.bundle/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Create exact independent recovery cache
+        if: steps.prepare.outputs.ready == 'true' && steps.prepare.outputs.state_schema == 'dark-continuity-v1'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: ${{ steps.prepare.outputs.cache_key }}
+      - name: Create exact independent v2 recovery cache
+        if: steps.prepare.outputs.ready == 'true' && steps.prepare.outputs.state_schema == 'dark-continuity-bundle-v2'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.bundle
+          key: ${{ steps.prepare.outputs.cache_key }}
+      - name: Transfer status-only failure evidence
+        if: failure() && hashFiles('scanner-code/live-evidence/status/attempt-status.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-auto-attempt-status
+          path: scanner-code/live-evidence/status/attempt-status.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Save conflict quarantine evidence
+        if: failure() && hashFiles('scanner-code/live-evidence/source/conflicts.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-candle-conflict-quarantine
+          path: scanner-code/live-evidence/source/conflicts.json
+          retention-days: 7
+      - name: Summarize failed scan without uploading raw market history
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('scanner-code/live-evidence/source/latest.json')
+          if p.exists():
+              r=json.loads(p.read_text())
+              print('DARK_AUTO_FAILURE',json.dumps({k:r.get(k) for k in ('status','total','valid','partial','invalid','analysisAsOf','finishedAt')}))
+          else: print('DARK_AUTO_FAILURE no completed source snapshot; previous published slot kept')
+          PY
+  publish:
+    if: needs.full-market.outputs.ready == 'true' && github.event.repository.private == false
+    needs: full-market
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SCANNER_COMMIT }}
+          path: scanner-verify
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dark-auto-publication
+          path: delivered
+      - name: Publish a newer validated result to the isolated integration branch
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RUN: ${{ github.run_id }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,time,hashlib,gzip
+          from pathlib import Path
+          p=Path('delivered/latest.json')
+          assert p.stat().st_size<=1500000
+          r=json.loads(p.read_text())
+          assert r['schema']=='dark-live-operational-v1' and r['mode']=='LIVE_FULL_RESEARCH'
+          assert r['source']=='BITHUMB_PUBLIC_REST'
+          assert r['runId']==os.environ['EXPECTED_RUN'] and r['commit']==os.environ['EXPECTED_SHA']
+          assert r['scannerCommit']==os.environ['SCANNER_COMMIT']
+          assert r['fullMarketAnalysis'] is True and r['scanner_ready'] is False
+          assert all(r[k] is False for k in ('ordersEnabled','alertsEnabled','entryAllowed'))
+          assert r['detailScope']==r['tickerCoverage']==r['tickerUniverse']==r['primaryCompleted']==len(r['rows'])
+          assert r['detailScope']>0 and len({x['symbol'] for x in r['rows']})==r['detailScope']
+          assert all(b['entryAllowed'] is False for x in r['rows'] for b in x['branches'])
+          if 'p1' in r:
+              p1=r['p1']
+              assert p1['schema']=='dark-p1-research-v1' and p1['asOf']==r['asOf'] and p1['scope']==r['detailScope']
+              assert all(p1[k] is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride'))
+              assert all(b.get('research',{}).get('currentGrade') in (None,b['grade']) for x in r['rows'] for b in x['branches'])
+          assert r['asOf']<=r['finishedAt']<r['asOf']+900000
+          assert time.time()*1000<r['asOf']+900000, 'Result expired before publication'
+          import sys
+          sys.path.insert(0,'scanner-verify/operational')
+          from importlib.util import spec_from_file_location,module_from_spec
+          spec=spec_from_file_location('verify_transport','scanner-verify/operational/verify-delivered-state.py')
+          transport=module_from_spec(spec);spec.loader.exec_module(transport)
+          d=transport.read_state(r,'delivered')
+          if 'adaptive' in r:
+              a=r['adaptive']
+              assert a['schema']=='dark-adaptive-research-v1' and a['asOf']==r['asOf'] and a['scope']==r['detailScope']
+              assert all(a[k] is False for k in ('ordersEnabled','alertsEnabled','entryOverride','gradeOverride','performanceVerified'))
+              assert a['positionInputStatus']=='NO_POSITION_INPUT' and all(x['adaptive']['positionAction']=='NO_POSITION_INPUT' for x in r['rows'])
+              assert d['tracking']['p1']['adaptive']['asOf']==r['asOf']
+          prior=Path('operational/latest.json')
+          if prior.exists() and json.loads(prior.read_text())['asOf']>=r['asOf']:
+              print('DARK_AUTO_SKIP already published same or newer slot')
+          else:
+              prior.write_bytes(p.read_bytes())
+              print('DARK_AUTO_PUBLISH',r['runId'],r['detailScope'],r['asOf'],r['workflowEvent'])
+          PY
+          if git diff --quiet -- operational/latest.json; then exit 0; fi
+          git config user.name 'dark-research-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add operational/latest.json
+          git commit -m "Publish automatic read-only search $EXPECTED_RUN"
+          git push origin HEAD:refs/heads/dark-live-integration-once
+
+  publish-status:
+    needs: full-market
+    if: always() && needs.full-market.result == 'failure' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-live-integration-once
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SCANNER_COMMIT }}
+          path: scanner-verify
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        id: status_download
+        continue-on-error: true
+        with:
+          name: dark-auto-attempt-status
+          path: status-delivered
+      - name: Publish only verified monotonic failure metadata
+        if: steps.status_download.outcome == 'success'
+        shell: bash
+        run: |
+          python3 scanner-verify/operational/publish-attempt-status.py status-delivered/attempt-status.json operational/latest.json operational/attempt-status.json "$GITHUB_RUN_ID"
+          test -z "$(git diff --name-only -- operational/latest.json)"
+          if ! test -f operational/attempt-status.json; then exit 0; fi
+          git add operational/attempt-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'dark-research-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish read-only failure metadata $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/dark-live-integration-once
