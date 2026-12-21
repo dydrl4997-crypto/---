@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {requireFirstTarget} from './run-hybrid-first-target.mjs';
+const fixture=JSON.parse(await readFile(process.argv[2],'utf8')),base=Date.parse('2026-12-22T07:00:00+09:00');
+assert.throws(()=>requireFirstTarget(fixture,()=>base+960000),/TARGET_BASELINE_NOT_CURRENT/);
+const f=structuredClone(fixture);f.asOf=base;f.finishedAt=base+300000;f.p1.asOf=base;f.stateReceipt={...f.stateReceipt,asOf:base,runId:f.runId};
+assert.equal(requireFirstTarget(f,()=>base+960000).mode,'TRACK');
+assert.throws(()=>requireFirstTarget(f,()=>base+1860000),/ADJACENT/);
+assert.throws(()=>requireFirstTarget(f,()=>base+900000),/WINDOW/);
+delete f.stateReceipt;assert.throws(()=>requireFirstTarget(f,()=>base+960000),/RECEIPT/);
+console.log('PASS first-target preflight: no stale historical baseline, skipped slots, premature execution or missing state receipt');

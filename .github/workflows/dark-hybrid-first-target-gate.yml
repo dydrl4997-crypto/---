@@ -1,0 +1,29 @@
+name: DARK private first target preflight regression
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-hybrid-first-target-gate.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scope CLI and first-slot preflight, no exchange calls
+        run: |
+          python3 operational/test-hybrid-p1-scope.py
+          node operational/test-hybrid-target-preflight.mjs published/operational/latest.json
+          node operational/test-hybrid-connection-gate.mjs published/operational/latest.json
+          node operational/test-hybrid-release-gates.mjs

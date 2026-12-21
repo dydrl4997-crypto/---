@@ -37,3 +37,17 @@ try:m.advance(n,src,reps,[a])
 except ValueError as e:assert str(e)=='NON_ADJACENT_TARGET_SLOT'
 else:raise AssertionError('missed slot accepted')
 print('PASS synthetic P1 full -> targeted slot -> targeted slot, original branch parity, upgrade, invalidation, untouched key preservation, skipped-symbol/slot rejection')
+# Execute the actual file-based scoped adapter using synthetic inputs.
+import json,tempfile,subprocess,sys
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp);source=root/'source';reports=root/'reports';source.mkdir();reports.mkdir()
+    x,y=fixture(S+m.STEP,{a:'BPLUS'})
+    (source/'latest.json').write_text(json.dumps(x))
+    for name,value in y.items():(reports/name).write_text(json.dumps(value))
+    inp=root/'input.json';inp.write_text(json.dumps({'mode':'FIRST_TARGET','previous':old,'baselineAsOf':S,'baselineRunId':'123','selected':[a]}))
+    out=root/'out'
+    subprocess.run([sys.executable,str(P),str(source),str(reports),str(inp),str(out)],check=True)
+    r=json.loads((out/'target-p1-report.json').read_text());n=json.loads((out/'target-p1-state.json').read_text())
+    assert r['continuityVerified'] and r['fullMarketAnalysis'] is False
+    assert n['p1']['branches'][b+'|PULLBACK']==snapshot['branches'][b+'|PULLBACK']
+print('PASS isolated CLI writes scoped P1 artifacts; original full state stays unchanged')

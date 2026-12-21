@@ -33,3 +33,24 @@ def advance(state,source,reports,requested):
     report.update(scopeType='TARGETED_RESEARCH_ONLY',fullMarketAnalysis=False,baselineRunId=state['baselineRunId'],baselineAsOf=state['baselineAsOf'],continuityVerified=True)
     # Grade promotion/downgrade is a research observation only, no orders or alerts.
     return report,result
+
+if __name__=='__main__':
+    import argparse,json
+    parser=argparse.ArgumentParser()
+    for name in ('source','reports','state','out'):parser.add_argument(name,type=P)
+    args=parser.parse_args()
+    args_input=json.loads(args.state.read_text())
+    previous=args_input['previous']
+    if args_input['mode']=='FIRST_TARGET':
+        state=start(previous,args_input['baselineAsOf'],args_input['baselineRunId'],args_input['selected'])
+    else:
+        require(args_input['mode']=='TARGET_CONTINUATION','TARGET_INPUT_MODE')
+        state=previous
+        require(state['baselineRunId']==args_input['baselineRunId'] and state['baselineAsOf']==args_input['baselineAsOf'],'BASELINE_STATE_IDENTITY')
+    source=json.loads((args.source/'latest.json').read_text())
+    names=['strategy-v108','context-v113','wave-watch-v114',*p1.KINDS.values()]
+    reports={n+'-shadow.json':json.loads((args.reports/(n+'-shadow.json')).read_text()) for n in names}
+    report,state=advance(state,source,reports,args_input['selected'])
+    args.out.mkdir(mode=0o700,exist_ok=False)
+    for f,o in [('target-p1-report.json',report),('target-p1-state.json',state)]:
+        with (args.out/f).open('x') as file:json.dump(o,file,ensure_ascii=False,separators=(',',':'),allow_nan=False)
