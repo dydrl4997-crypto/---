@@ -1,0 +1,83 @@
+{
+  "schema": "dark-current-strength-live-pilot-v1",
+  "scope": [
+    "KRW-BTC",
+    "KRW-ETH",
+    "KRW-TRUST"
+  ],
+  "startedAt": 1797933086702,
+  "legacyScannerUsed": false,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "productionPublished": false,
+  "fullMarketCoverage": false,
+  "result": "CONNECTED",
+  "asOf": 1797932700000,
+  "api": {
+    "calls": 14,
+    "errors": 0,
+    "modes": {
+      "FULL": 12
+    },
+    "halt": null
+  },
+  "grades": {
+    "UNRATED": 9
+  },
+  "researchSummary": {
+    "counts": {},
+    "policy": "SHADOW_COMPARISON_ONLY",
+    "baselineGradeUnchanged": true,
+    "benchmarkAvailable": true,
+    "gradeOverride": false
+  },
+  "priorityCount": 0,
+  "source": [
+    {
+      "symbol": "KRW-BTC",
+      "dataStatus": "OK",
+      "marketWarning": "NONE",
+      "latestFrames": 4,
+      "flowStatus": "UNVERIFIED"
+    },
+    {
+      "symbol": "KRW-ETH",
+      "dataStatus": "OK",
+      "marketWarning": "NONE",
+      "latestFrames": 4,
+      "flowStatus": "UNVERIFIED"
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "dataStatus": "PARTIAL",
+      "marketWarning": "NONE",
+      "latestFrames": 4,
+      "flowStatus": "UNVERIFIED"
+    }
+  ],
+  "indicatorAvailable": [
+    {
+      "symbol": "KRW-BTC",
+      "relative": "VERIFIED_CLOSED_PRICE_ONLY",
+      "adx15m": true,
+      "mfi15m": true,
+      "cmf15m": true
+    },
+    {
+      "symbol": "KRW-ETH",
+      "relative": "VERIFIED_CLOSED_PRICE_ONLY",
+      "adx15m": true,
+      "mfi15m": true,
+      "cmf15m": true
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "relative": "VERIFIED_CLOSED_PRICE_ONLY",
+      "adx15m": true,
+      "mfi15m": true,
+      "cmf15m": true
+    }
+  ],
+  "actualEntryVerified": false,
+  "finishedAt": 1797933090161
+}
