@@ -1,0 +1,63 @@
+name: DARK upgrade original vs opt-in all archived markets 2026-12-22
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-scanner-upgrade-archive-20261222.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scanner-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe26304962e23ab933bbdde0aac4268715e5358
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned original and construct opt-in candidate copy
+        working-directory: scanner-code
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          python3 operational/prepare-incremental-scanner.py dark-r14/scanner candidate-scanner
+          node operational/test-scanner-upgrade.mjs dark-r14/scanner candidate-scanner
+          node operational/test-incremental-candles.mjs dark-r14/scanner
+      - name: Restore exact prior state from default branch cache, read only
+        id: restore
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: scanner-code/live-evidence/web/state.json.gz
+          key: dark-continuity-v1-bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c
+      - name: Validate stored actual receipt before replay
+        env:
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+        run: |
+          test "$CACHE_HIT" = true
+          mkdir -p state-input
+          cp published/operational/latest.json state-input/latest.json
+          mv scanner-code/live-evidence/web/state.json.gz state-input/
+          python3 scanner-code/operational/verify-delivered-state.py state-input/latest.json state-input
+      - name: Archived all-market incumbent vs candidate replay, zero exchange calls
+        working-directory: scanner-code
+        run: node operational/replay-real-archive-upgrade.mjs dark-r14/scanner candidate-scanner ../state-input/latest.json ../state-input/state.json.gz upgrade-evidence
+      - name: Retain compact comparison only, no archived data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-upgrade-archive-summary
+          path: scanner-code/upgrade-evidence/summary.json
+          if-no-files-found: warn
+          retention-days: 1
