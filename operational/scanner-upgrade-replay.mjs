@@ -30,9 +30,9 @@ export function frozenApi(markets,source,deps,slot,{ticker=null}={}){
  };
  return {api,stat};
 }
-export async function runScan({scan,slot,market,source,deps,prior=null,upgrade=false,ticker=null,forceAudit=false}){
+export async function runScan({scan,slot,market,source,deps,prior=null,upgrade=false,ticker=null,forceAudit=false,upgradePolicy='v1'}){
  const frozen=frozenApi(market,source,deps,slot,{ticker}),archive=prior?structuredClone(prior.archive):{},verified=prior?structuredClone(prior.verified):{};
- const cache=prior?structuredClone(prior.archive):{},control=upgrade?createPrimaryProvider(deps,{slot,priorAsOf:prior?.asOf??null,priorProof:prior?.proof??null,forceAudit}):null;
+ const cache=prior?structuredClone(prior.archive):{},control=upgrade?createPrimaryProvider(deps,{slot,priorAsOf:prior?.asOf??null,priorProof:prior?.proof??null,forceAudit,policy:upgradePolicy}):null;
  const result=await scan({...baseOptions,api:frozen.api,now:()=>slot+60000,archive,verified,cache,operations:prior?structuredClone(prior.result.operations):{},...(upgrade?{primaryFrameProvider:control.provider}:{})});
  if(!result.metrics.fullCoverage||result.total!==market.length||frozen.stat.unsupported||!['OK','PARTIAL'].includes(result.status))throw Error('FROZEN_SCOPE_FAILED '+result.status);
  const output=control?control.finalize(result,archive,verified):null;

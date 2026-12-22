@@ -8,7 +8,8 @@ import {createHash} from 'node:crypto';
 import {verifyReceipt} from './state-continuity.mjs';
 import {modules,runScan,decisions,equal} from './scanner-upgrade-replay.mjs';
 const [root,copy,feedPath,statePath,out]=process.argv.slice(2);
-const STEP=900000,summary={schema:'dark-upgrade-actual-archive-v1',startedAt:Date.now(),provenance:'EXACT_PREVIOUSLY_STORED_BITHUMB_CANDLES_RETROSPECTIVE',liveExchangeCalls:0,ordersEnabled:false,alertsEnabled:false,productionPublished:false,optionalLiveQuoteTapeRepairDisabled:true};
+const policy=process.env.DARK_UPGRADE_POLICY??'v1';
+const STEP=900000,summary={schema:'dark-upgrade-actual-archive-v1',startedAt:Date.now(),provenance:'EXACT_PREVIOUSLY_STORED_BITHUMB_CANDLES_RETROSPECTIVE',policy,liveExchangeCalls:0,ordersEnabled:false,alertsEnabled:false,productionPublished:false,optionalLiveQuoteTapeRepairDisabled:true};
 const temp=await mkdtemp(resolve(tmpdir(),'dark-upgrade-replay-'));
 const compact=x=>({status:x.result.status,valid:x.result.valid,partial:x.result.partial,invalid:x.result.invalid,scope:x.result.total,primary:x.result.metrics.primaryCompletedMarkets,cacheHits:x.result.metrics.cacheHits,stats:x.stat,provider:x.provider,windowSha:x.hash});
 const gradeCount=rows=>rows.flatMap(x=>Object.values(x.branches??{}).map(y=>y.grade??'UNRATED')).reduce((a,k)=>(a[k]=(a[k]??0)+1,a),{});
@@ -30,7 +31,7 @@ try{
  summary.priorRunId=report.runId;summary.priorStateSha=report.stateReceipt.sha256;summary.slot=state.asOf;summary.baselineSlot=state.asOf-STEP;
  const market=report.rows.map(x=>({market:x.symbol,korean_name:x.name,market_warning:'UNKNOWN'})),source=state.candles.markets;
  summary.universe=market.length;summary.archiveMarkets=Object.keys(source).length;
- const m=await modules(root,copy),args={market,source,deps:m.deps};
+ const m=await modules(root,copy),args={market,source,deps:m.deps,upgradePolicy:policy};
  const a=await runScan({...args,scan:m.orig,slot:summary.baselineSlot}),b=await runScan({...args,scan:m.upgrade,slot:summary.baselineSlot,upgrade:true});
  summary.baseline={original:compact(a),candidate:compact(b),decisionsEqual:equal(decisions(a.result),decisions(b.result)),activeWindowEqual:a.hash===b.hash};
  const a1=await runScan({...args,scan:m.orig,slot:summary.slot,prior:a}),b1=await runScan({...args,scan:m.upgrade,slot:summary.slot,prior:b,upgrade:true});
