@@ -1,0 +1,186 @@
+{
+  "schema": "dark-grade-pilot-v1",
+  "provenance": "ACTUAL_BITHUMB_PUBLIC_REST_SCOPED",
+  "startedAt": 1797908424140,
+  "sample": [
+    "KRW-AT",
+    "KRW-EGLD",
+    "KRW-ARK",
+    "KRW-BTC",
+    "KRW-ETH",
+    "KRW-SOL",
+    "KRW-WLD",
+    "KRW-ENA",
+    "KRW-EDEN",
+    "KRW-O",
+    "KRW-STRK",
+    "KRW-PEPE"
+  ],
+  "scopeRequested": 12,
+  "sourceSelection": "3 prior rated, 3 BTC/ETH/SOL, 2 distinct balance-observed per strategy in prior publication",
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "productionPublished": false,
+  "officialNoticesCollected": false,
+  "stats": {
+    "calls": 60,
+    "errors": 0,
+    "paths": {
+      "/v1/market/all": 1,
+      "/v1/ticker": 1,
+      "/v1/candles/minutes/15": 12,
+      "/v1/candles/minutes/30": 12,
+      "/v1/candles/minutes/60": 12,
+      "/v1/candles/minutes/240": 12,
+      "/v1/trades/ticks": 10
+    },
+    "halt": null
+  },
+  "exchangeKrwUniverse": 489,
+  "scanner": {
+    "asOf": 1797908400000,
+    "finishedAt": 1797908472338,
+    "status": "PARTIAL",
+    "total": 12,
+    "valid": 11,
+    "partial": 1,
+    "invalid": 0,
+    "primary": 12,
+    "requests": 60,
+    "requestErrors": 0,
+    "flowMarkets": 6,
+    "flowVerified": 6,
+    "scope": [
+      {
+        "symbol": "KRW-WLD",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-ETH",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-BTC",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-SOL",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-EDEN",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-ENA",
+        "dataStatus": "OK",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-ARK",
+        "dataStatus": "QUALIFIED",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-PEPE",
+        "dataStatus": "QUALIFIED",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-AT",
+        "dataStatus": "QUALIFIED",
+        "tier": "B",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-EGLD",
+        "dataStatus": "PARTIAL",
+        "tier": "C",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-STRK",
+        "dataStatus": "OK",
+        "tier": "C",
+        "marketWarning": "NONE"
+      },
+      {
+        "symbol": "KRW-O",
+        "dataStatus": "OK",
+        "tier": "C",
+        "marketWarning": "NONE"
+      }
+    ],
+    "fullCoverageWithinSubset": true
+  },
+  "grade": {
+    "provenance": "RAW_SCANNER_REPORT_CANDIDATE_OVERLAY",
+    "asOf": 1797908400000,
+    "sourceStatus": "PARTIAL",
+    "scannerRequests": 60,
+    "scannerErrors": 0,
+    "flowVerified": 6,
+    "schema": "dark-grade-selection-shadow-v1",
+    "scope": 12,
+    "branchRows": 36,
+    "statusCounts": {
+      "NO_SETUP": 22,
+      "OBSERVATION_UNRATED": 10,
+      "RISK_BLOCKED": 2,
+      "DATA_UNVERIFIED": 2
+    },
+    "byStrategy": {
+      "PULLBACK": {
+        "grades": {
+          "UNRATED": 12
+        },
+        "status": {
+          "NO_SETUP": 12
+        }
+      },
+      "REBOUND": {
+        "grades": {
+          "UNRATED": 12
+        },
+        "status": {
+          "OBSERVATION_UNRATED": 8,
+          "RISK_BLOCKED": 2,
+          "NO_SETUP": 1,
+          "DATA_UNVERIFIED": 1
+        }
+      },
+      "MOMENTUM": {
+        "grades": {
+          "UNRATED": 12
+        },
+        "status": {
+          "NO_SETUP": 9,
+          "OBSERVATION_UNRATED": 2,
+          "DATA_UNVERIFIED": 1
+        }
+      }
+    },
+    "ratedCount": 0,
+    "ratedExamples": [],
+    "selectionGrades": {},
+    "ordersEnabled": false,
+    "alertsEnabled": false,
+    "entryAllowed": false,
+    "productionPublished": false
+  },
+  "result": "SCOPED_SCAN_AND_SHADOW_COMPLETE",
+  "finishedAt": 1797908472789
+}

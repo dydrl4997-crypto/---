@@ -31,7 +31,7 @@ def decide(x):
     observed=x.get('phase') in ('BALANCED_OBSERVED','SENSITIVE_ONLY')
     out={'symbol':x['symbol'],'name':x.get('name'), 'kind':kind,'sourceGrade':g,'sourceScore':score,'observationGrade':raw,'firstGrade':x.get('firstGrade'),'lastConfirmedGrade':x.get('lastConfirmedGrade'),'selectionGrade':None,'phase':x.get('phase'),'families':sorted(families),'status':'NO_SETUP','reasons':[],'entryAllowed':False,'ordersEnabled':False,'alertsEnabled':False}
     if x.get('phase')=='DATA_UNVERIFIED' or x.get('coreKnown') is False:
-        out.update(status='DATA_UNVERIFIED',reasons=['CORE_DATA_UNVERIFIED']);return out
+        out.update(status='DATA_UNVERIFIED',reasons=sorted({'CORE_DATA_UNVERIFIED'}|hard|actual));return out
     if not raw:
         status='SEPARATE_MARKET' if x.get('state')=='SEPARATE_MARKET' else 'DATA_UNVERIFIED' if x.get('state')=='UNVERIFIED' else 'RISK_BLOCKED' if x.get('state')=='BLOCKED' else 'OBSERVATION_UNRATED' if observed else 'NO_SETUP'
         out.update(status=status,reasons=sorted(hard|actual) or (['SCORE_OR_EVIDENCE_UNVERIFIED'] if observed or status=='DATA_UNVERIFIED' else []));return out
@@ -86,7 +86,7 @@ def summarize(rows,meta):
     by={}
     for kind in KINDS:
         rs=[r for r in rows if r['kind']==kind]
-        by[kind]={'grades':dict(collections.Counter(r['sourceGrade'] or 'UNRATED' for r in rs)),'status':dict(collections.Counter(r['status'] for r in rs))}
+        by[kind]={'grades':dict(collections.Counter(r['sourceGrade'] or 'UNRATED' for r in rs)),'status':dict(collections.Counter(r['status'] for r in rs)),'phase':dict(collections.Counter(r['phase'] or 'UNKNOWN' for r in rs)),'reasonCounts':dict(collections.Counter(x for r in rs for x in r['reasons']))}
     return {**meta,'schema':'dark-grade-selection-shadow-v1','scope':len({r['symbol'] for r in rows}),'branchRows':len(rows),'statusCounts':dict(counts),'byStrategy':by,'ratedCount':len(rated),'ratedExamples':rated[:40],'selectionGrades':dict(collections.Counter(r['selectionGrade'] for r in rows if r['selectionGrade'])),'ordersEnabled':False,'alertsEnabled':False,'entryAllowed':False,'productionPublished':False}
 def main():
     p=argparse.ArgumentParser();p.add_argument('--feed',type=pathlib.Path);p.add_argument('--source',type=pathlib.Path);p.add_argument('--reports',type=pathlib.Path);p.add_argument('--out',type=pathlib.Path,required=True);a=p.parse_args()

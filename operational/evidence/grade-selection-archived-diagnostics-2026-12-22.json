@@ -1,0 +1,255 @@
+{
+  "provenance": "PUBLISHED_ACTUAL_SEARCH_REPORT_NOT_RAW_REPLAY",
+  "asOf": 1797737400000,
+  "priorRunId": "50575958347",
+  "liveExchangeCalls": 0,
+  "schema": "dark-grade-selection-shadow-v1",
+  "scope": 489,
+  "branchRows": 1467,
+  "statusCounts": {
+    "NO_SETUP": 459,
+    "OBSERVATION_UNRATED": 125,
+    "RISK_BLOCKED": 56,
+    "DATA_UNVERIFIED": 821,
+    "SEPARATE_MARKET": 6
+  },
+  "byStrategy": {
+    "PULLBACK": {
+      "grades": {
+        "UNRATED": 489
+      },
+      "status": {
+        "NO_SETUP": 217,
+        "DATA_UNVERIFIED": 214,
+        "OBSERVATION_UNRATED": 46,
+        "RISK_BLOCKED": 10,
+        "SEPARATE_MARKET": 2
+      },
+      "phase": {
+        "NO_OBSERVATION": 248,
+        "SENSITIVE_ONLY": 13,
+        "BALANCED_OBSERVED": 33,
+        "DATA_UNVERIFIED": 195
+      },
+      "reasonCounts": {
+        "SCORE_OR_EVIDENCE_UNVERIFIED": 32,
+        "ACTIVITY_FLOOR_MISSING": 41,
+        "ANCHOR_DISTANCE_UNVERIFIED": 47,
+        "CLOSED_TRIGGER_MISSING": 44,
+        "CORE_1h_NO_TRADE_OBSERVATION_ONLY": 19,
+        "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING": 30,
+        "NO_STRUCTURAL_PLAN": 31,
+        "QUOTE_UNVERIFIED_AT_REPORT": 18,
+        "CORE_15m_NO_TRADE_OBSERVATION_ONLY": 22,
+        "PULLBACK_F04": 7,
+        "QUOTE_ANCHOR_DISTANCE_UNVERIFIED": 6,
+        "NET_RR_BELOW_1_5": 3,
+        "VERIFIED_SELL_PRESSURE": 2,
+        "PULLBACK_F02": 23,
+        "PULLBACK_F06": 1,
+        "CORE_DATA_UNVERIFIED": 195
+      }
+    },
+    "REBOUND": {
+      "grades": {
+        "UNRATED": 486,
+        "C": 2,
+        "B": 1
+      },
+      "status": {
+        "OBSERVATION_UNRATED": 72,
+        "RISK_BLOCKED": 33,
+        "DATA_UNVERIFIED": 234,
+        "NO_SETUP": 148,
+        "SEPARATE_MARKET": 2
+      },
+      "phase": {
+        "BALANCED_OBSERVED": 65,
+        "SENSITIVE_ONLY": 10,
+        "NO_OBSERVATION": 219,
+        "DATA_UNVERIFIED": 195
+      },
+      "reasonCounts": {
+        "ACTIVITY_FLOOR_MISSING": 84,
+        "CLOSED_TRIGGER_MISSING": 82,
+        "NET_LOSS_ABOVE_RESEARCH_CAP": 7,
+        "NET_RR_BELOW_1_5": 53,
+        "QUOTE_UNVERIFIED_AT_REPORT": 34,
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE": 14,
+        "CORE_NOT_PASSED": 3,
+        "STRICT_REBOUND_STRUCTURE_MISSING": 52,
+        "SCORE_OR_EVIDENCE_UNVERIFIED": 49,
+        "CORE_15m_NO_TRADE_OBSERVATION_ONLY": 45,
+        "PLAN_CUTOFF_PRICE_MISMATCH": 31,
+        "NET_LOSS_OUTSIDE_CAP": 1,
+        "QUOTE_REBOUND_DISTANCE_UNVERIFIED": 3,
+        "REBOUND_DISTANCE_UNVERIFIED": 4,
+        "VERIFIED_SELL_PRESSURE": 4,
+        "INVALID_TICK_ROUNDED_PLAN": 9,
+        "CORE_1h_NO_TRADE_OBSERVATION_ONLY": 27,
+        "REBOUND_GAP_OBSERVATION_ONLY": 27,
+        "NO_STRUCTURAL_PLAN": 6,
+        "CORE_DATA_UNVERIFIED": 195,
+        "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED": 21
+      }
+    },
+    "MOMENTUM": {
+      "grades": {
+        "UNRATED": 488,
+        "BPLUS": 1
+      },
+      "status": {
+        "NO_SETUP": 94,
+        "RISK_BLOCKED": 13,
+        "DATA_UNVERIFIED": 373,
+        "OBSERVATION_UNRATED": 7,
+        "SEPARATE_MARKET": 2
+      },
+      "phase": {
+        "NO_OBSERVATION": 283,
+        "BALANCED_OBSERVED": 5,
+        "SENSITIVE_ONLY": 6,
+        "DATA_UNVERIFIED": 195
+      },
+      "reasonCounts": {
+        "ACTIVITY_DETAIL_UNVERIFIED": 1,
+        "CORE_NOT_PASSED": 1,
+        "FRESH_QUOTE_REQUIRED": 1,
+        "NET_RR_BELOW_1_5": 3,
+        "ORIGINAL_CORE_NOT_PASSED": 1,
+        "QUOTE_PLAN_UNVERIFIED": 1,
+        "SCORE_OR_EVIDENCE_UNVERIFIED": 181,
+        "ACTIVITY_FLOOR_MISSING": 7,
+        "CLOSED_TRIGGER_MISSING": 6,
+        "CORE_15m_NO_TRADE_OBSERVATION_ONLY": 3,
+        "MOMENTUM_15분 데이터 미검증 · 1시간 후보만 관찰": 2,
+        "MOMENTUM_NO_CHASE_RECHECK": 3,
+        "NO_STRUCTURAL_PLAN": 3,
+        "QUOTE_MOMENTUM_CHASE_RISK": 3,
+        "STRICT_MOMENTUM_STRUCTURE_MISSING": 2,
+        "MOMENTUM_15분 정상 공백 관찰만": 1,
+        "NET_LOSS_ABOVE_RESEARCH_CAP": 1,
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE": 1,
+        "CORE_DATA_UNVERIFIED": 195,
+        "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED": 3
+      }
+    }
+  },
+  "ratedCount": 4,
+  "ratedExamples": [
+    {
+      "symbol": "KRW-AT",
+      "name": "아프로",
+      "kind": "REBOUND",
+      "sourceGrade": "C",
+      "sourceScore": 50,
+      "observationGrade": "C",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "C",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "CORE_NOT_PASSED",
+        "NET_RR_BELOW_1_5",
+        "STRICT_REBOUND_STRUCTURE_MISSING"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-AT",
+      "name": "아프로",
+      "kind": "MOMENTUM",
+      "sourceGrade": "BPLUS",
+      "sourceScore": 79,
+      "observationGrade": "BPLUS",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "BPLUS",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "PRICE_STRUCTURE_AND_TRIGGER",
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "ACTIVITY_DETAIL_UNVERIFIED",
+        "CORE_NOT_PASSED",
+        "FRESH_QUOTE_REQUIRED",
+        "NET_RR_BELOW_1_5",
+        "ORIGINAL_CORE_NOT_PASSED",
+        "QUOTE_PLAN_UNVERIFIED"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-EGLD",
+      "name": "멀티버스엑스",
+      "kind": "REBOUND",
+      "sourceGrade": "B",
+      "sourceScore": 65,
+      "observationGrade": "B",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "B",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "PRICE_STRUCTURE_AND_TRIGGER",
+        "VERIFIED_EXECUTED_BUY_PRESSURE"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "ACTIVITY_FLOOR_MISSING",
+        "CORE_NOT_PASSED",
+        "NET_LOSS_ABOVE_RESEARCH_CAP",
+        "NET_LOSS_OUTSIDE_CAP",
+        "NET_RR_BELOW_1_5",
+        "QUOTE_REBOUND_DISTANCE_UNVERIFIED",
+        "REBOUND_DISTANCE_UNVERIFIED",
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-ARK",
+      "name": "아크",
+      "kind": "REBOUND",
+      "sourceGrade": "C",
+      "sourceScore": 61,
+      "observationGrade": "C",
+      "firstGrade": "C",
+      "lastConfirmedGrade": "C",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "CLOSED_TRIGGER_MISSING",
+        "CORE_NOT_PASSED",
+        "NET_RR_BELOW_1_5"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    }
+  ],
+  "selectionGrades": {},
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "entryAllowed": false,
+  "productionPublished": false
+}
