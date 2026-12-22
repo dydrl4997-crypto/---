@@ -9,7 +9,7 @@ SAFE={'ordersEnabled':False,'alertsEnabled':False,'entryAllowed':False,'producti
 SCHEMA='dark-current-v108-unified-v1'
 def load(path,name):
  s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-G=load(HERE/'grade-selection-shadow.py','current_selection');W=load(HERE/'bminus-watch-shadow.py','current_watch');E=load(HERE/'early-strength-research.py','early_strength')
+G=load(HERE/'grade-selection-shadow.py','current_selection');W=load(HERE/'bminus-watch-shadow.py','current_watch');E=load(HERE/'early-strength-research.py','early_strength');D=load(HERE/'dip-reclaim-research.py','dip_reclaim')
 def clean_grade(g):return 'B' if g=='BPLUS' else g if g in RANK else None
 def names(xs):return sorted({str(x) for x in xs})
 def val(x):return type(x) in (int,float) and math.isfinite(x)
@@ -101,6 +101,7 @@ class Engine:
     if z['currentGrade'] in ('B','BMINUS') and z['status'] not in ('INVALIDATED','DATA_UNVERIFIED'):
      q=watches.setdefault(sym,{'symbol':sym,'name':x['name'],'grade':z['currentGrade'],'branches':[],'turnover24h':x['turnover24h']});q['branches'].append(k)
      if RANK[z['currentGrade']]>RANK[q['grade']]:q['grade']=z['currentGrade']
+   x['context']['dipReclaimResearch']=D.overlays(b,r['sets'],{k:state.get(sym+'|'+k,{}).get('pathAudits',[]) for k in KINDS},t,benchmark,x['context']['geometry'],x['context']['flow'])
    eligible=[k for k,z in x['branches'].items() if z['review'] and z['currentValidGrade'] in ('A','B')];x['strategyReview']={'candidates':eligible,'status':'AMBIGUOUS' if len(eligible)>1 else 'SINGLE_RESEARCH' if eligible else 'NONE','selected':eligible[0] if len(eligible)==1 else None,'strategySwitchConfirmed':False};rows.append(x)
   for k,v in old.items():
    if k not in state and k.split('|')[0] not in seen:state[k]={**v,'currentGrade':None,'currentValidGrade':None,'event':'NOT_OBSERVED','lastObservationAt':t}
@@ -112,7 +113,7 @@ class Engine:
    if ks:
     rel=r['context']['earlyStrengthResearch']['relativeStrength'];priority.append({'symbol':r['symbol'],'name':r['name'],'branches':ks,'relative1hPP':rel['relative1hPP'],'relative4hPP':rel['relative4hPP'],'validGradeVerified':any(r['branches'][k]['currentValidGrade']=='BMINUS' for k in ks),'turnover24h':r['turnover24h'],'status':'RESEARCH_WATCH_PRIORITY_ONLY','entryAllowed':False})
   priority.sort(key=lambda r:(-r['relative1hPP'],-(r['turnover24h'] if val(r['turnover24h']) else 0),r['symbol']))
-  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'earlyResearchPriority':priority[:10],'earlyResearchSummary':{'counts':dict(research_counts),'policy':'SHADOW_COMPARISON_ONLY','baselineGradeUnchanged':True,'benchmarkAvailable':benchmark is not None,'gradeOverride':False},'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
+  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'dipReclaimSummary':{'marketsWithPriceCandidate':sum(r['context']['dipReclaimResearch']['candidateCount']>0 for r in rows),'marketsWithActivityCandidate':sum(r['context']['dipReclaimResearch']['activityCount']>0 for r in rows),'gradeOverride':False,'entryAllowed':False},'earlyResearchPriority':priority[:10],'earlyResearchSummary':{'counts':dict(research_counts),'policy':'SHADOW_COMPARISON_ONLY','baselineGradeUnchanged':True,'benchmarkAvailable':benchmark is not None,'gradeOverride':False},'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
 def save(path,obj):
  path=pathlib.Path(path);path.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf-8') as f:json.dump(obj,f,ensure_ascii=False,allow_nan=False,separators=(',',':'));temp=f.name
