@@ -1,0 +1,2186 @@
+{
+  "schema": "dark-v108-dip-reclaim-replay-v1",
+  "apiCalls": 24,
+  "apiErrors": 0,
+  "scope": 6,
+  "sameV108BranchRows": 1008,
+  "stateIdentical": true,
+  "overlayCounts": {
+    "anchorObservations": 384,
+    "priceCandidateRows": 4,
+    "activityCandidateRows": 1
+  },
+  "gradeUpgrades": {
+    "BMINUS_TO_B": 5
+  },
+  "outcomesAll": {
+    "episodes": 10,
+    "success3": 5,
+    "priceCandidates": 3,
+    "priceSuccess3": 2,
+    "activityCandidates": 1,
+    "activitySuccess3": 0,
+    "anchorReclaim": 5,
+    "dipCloseAboveSupport": 5,
+    "dipLowBelowSupport": 8,
+    "hourCloseHeldAtDip": 10,
+    "hourKnown": 10,
+    "hourTrendPositive": 7
+  },
+  "outcomesSuccess": {
+    "episodes": 5,
+    "success3": 5,
+    "priceCandidates": 2,
+    "priceSuccess3": 2,
+    "activityCandidates": 0,
+    "activitySuccess3": 0,
+    "anchorReclaim": 5,
+    "dipCloseAboveSupport": 4,
+    "dipLowBelowSupport": 3,
+    "hourCloseHeldAtDip": 5,
+    "hourKnown": 5,
+    "hourTrendPositive": 3
+  },
+  "outcomesFailure": {
+    "episodes": 5,
+    "success3": 0,
+    "priceCandidates": 1,
+    "priceSuccess3": 0,
+    "activityCandidates": 1,
+    "activitySuccess3": 0,
+    "anchorReclaim": 0,
+    "dipCloseAboveSupport": 1,
+    "dipLowBelowSupport": 5,
+    "hourCloseHeldAtDip": 5,
+    "hourKnown": 5,
+    "hourTrendPositive": 4
+  },
+  "outcomesLeader": {
+    "episodes": 4,
+    "success3": 3,
+    "priceCandidates": 2,
+    "priceSuccess3": 1,
+    "activityCandidates": 1,
+    "activitySuccess3": 0,
+    "anchorReclaim": 3,
+    "dipCloseAboveSupport": 4,
+    "dipLowBelowSupport": 2,
+    "hourCloseHeldAtDip": 4,
+    "hourKnown": 4,
+    "hourTrendPositive": 3
+  },
+  "episodes": [
+    {
+      "symbol": "KRW-HOME",
+      "at": 1797906600000,
+      "reference": 8.3,
+      "leaderFilter": false,
+      "success3": true,
+      "maxRisePct": 27.469879518072272,
+      "maxFallPct": -4.518072289156638,
+      "dipMinutes": 15,
+      "targetMinutes": 30,
+      "dipClosePct": -1.9397590361445949,
+      "dipLowPct": -4.518072289156638,
+      "preTargetMaxFallPct": -4.518072289156638,
+      "afterTargetMinPct": -0.6626506024096535,
+      "firstAnchorReclaimMinutes": 30,
+      "firstThresholdReclaimMinutes": 15,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797907500000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.9397590361445949,
+        "maxFallPct": -4.518072289156638,
+        "shortSupport": 8.118,
+        "anchorHourSupport": 8.103,
+        "anchorHour4hPct": -3.5081894643647638,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": -3.145732886080521,
+        "activity": {
+          "volume": 1.99131800746448,
+          "turnover": 1.8592868464944283
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.9397590361445949,
+          "lowPct": -4.518072289156638,
+          "lowerWickFraction": 0.5529715762273896,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.9419797650161663,
+          "turnoverRatio": 1.8034300978369555
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": {
+        "asOf": 1797908400000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": 4.265060240963847,
+        "maxFallPct": -4.518072289156638,
+        "shortSupport": 8.118,
+        "anchorHourSupport": 8.103,
+        "anchorHour4hPct": -3.5081894643647638,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": -1.5877998645567493,
+        "activity": {
+          "volume": 1.422477516696729,
+          "turnover": 1.4163248574617904
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.9397590361445949,
+          "lowPct": -4.518072289156638,
+          "lowerWickFraction": 0.5529715762273896,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.9419797650161663,
+          "turnoverRatio": 1.8034300978369555
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -4.518,
+          0.145,
+          -1.94,
+          1.991,
+          1.859
+        ],
+        [
+          30,
+          -1.807,
+          5.735,
+          4.265,
+          1.422,
+          1.416
+        ],
+        [
+          45,
+          2.253,
+          27.47,
+          15.663,
+          8.154,
+          9.267
+        ],
+        [
+          60,
+          10.205,
+          15.855,
+          14.181,
+          2.451,
+          2.582
+        ],
+        [
+          75,
+          10.952,
+          15.554,
+          14.06,
+          0.513,
+          0.539
+        ],
+        [
+          90,
+          11.446,
+          18.193,
+          11.916,
+          0.893,
+          0.956
+        ],
+        [
+          105,
+          11.518,
+          14.012,
+          12.771,
+          0.456,
+          0.477
+        ],
+        [
+          120,
+          11.277,
+          14,
+          11.289,
+          0.397,
+          0.412
+        ],
+        [
+          135,
+          -0.205,
+          11.482,
+          2.06,
+          1.833,
+          1.799
+        ],
+        [
+          150,
+          0.699,
+          4.289,
+          2.398,
+          0.585,
+          0.551
+        ],
+        [
+          165,
+          -0.253,
+          2.723,
+          -0.084,
+          0.441,
+          0.411
+        ],
+        [
+          180,
+          -0.663,
+          8.434,
+          8.386,
+          1.139,
+          1.097
+        ],
+        [
+          195,
+          3.892,
+          8.108,
+          4.301,
+          0.554,
+          0.542
+        ],
+        [
+          210,
+          2.831,
+          6.855,
+          6.855,
+          0.497,
+          0.481
+        ],
+        [
+          225,
+          5.952,
+          9.687,
+          8.181,
+          0.795,
+          0.787
+        ],
+        [
+          240,
+          4.819,
+          12.723,
+          9.639,
+          1.342,
+          1.346
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-HOME",
+      "at": 1797910200000,
+      "reference": 9.477,
+      "leaderFilter": true,
+      "success3": true,
+      "maxRisePct": 3.5137701804368593,
+      "maxFallPct": -12.999894481375973,
+      "dipMinutes": 15,
+      "targetMinutes": 30,
+      "dipClosePct": -0.10551862403713752,
+      "dipLowPct": -2.827899124195432,
+      "preTargetMaxFallPct": -2.827899124195432,
+      "afterTargetMinPct": -12.999894481375973,
+      "firstAnchorReclaimMinutes": 240,
+      "firstThresholdReclaimMinutes": 15,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797911100000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -0.10551862403713752,
+        "maxFallPct": -2.827899124195432,
+        "shortSupport": 7.925,
+        "anchorHourSupport": 7.925,
+        "anchorHour4hPct": -5.379400830964364,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 15.880703889703863,
+        "activity": {
+          "volume": 0.51280847172588,
+          "turnover": 0.53899533830273
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -0.10551862403713752,
+          "lowPct": -2.827899124195432,
+          "lowerWickFraction": 0.6753926701570709,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": false,
+          "volumeRatio": 0.5667358829040365,
+          "turnoverRatio": 0.5989085508279244
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": {
+        "asOf": 1797912000000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.9837501318982875,
+        "maxFallPct": -2.827899124195432,
+        "shortSupport": 7.925,
+        "anchorHourSupport": 7.925,
+        "anchorHour4hPct": -5.379400830964364,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 6.557525041274137,
+        "activity": {
+          "volume": 0.892655656266545,
+          "turnover": 0.955706182606333
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -0.10551862403713752,
+          "lowPct": -2.827899124195432,
+          "lowerWickFraction": 0.6753926701570709,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": false,
+          "volumeRatio": 0.5667358829040365,
+          "turnoverRatio": 0.5989085508279244
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -2.828,
+          1.203,
+          -0.106,
+          0.513,
+          0.539
+        ],
+        [
+          30,
+          -2.395,
+          3.514,
+          -1.984,
+          0.893,
+          0.956
+        ],
+        [
+          45,
+          -2.332,
+          -0.148,
+          -1.235,
+          0.456,
+          0.477
+        ],
+        [
+          60,
+          -2.543,
+          -0.158,
+          -2.532,
+          0.397,
+          0.412
+        ],
+        [
+          75,
+          -12.599,
+          -2.364,
+          -10.615,
+          1.833,
+          1.799
+        ],
+        [
+          90,
+          -11.808,
+          -8.663,
+          -10.32,
+          0.585,
+          0.551
+        ],
+        [
+          105,
+          -12.641,
+          -10.035,
+          -12.493,
+          0.441,
+          0.411
+        ],
+        [
+          120,
+          -13,
+          -5.033,
+          -5.075,
+          1.139,
+          1.097
+        ],
+        [
+          135,
+          -9.011,
+          -5.318,
+          -8.653,
+          0.554,
+          0.542
+        ],
+        [
+          150,
+          -9.94,
+          -6.416,
+          -6.416,
+          0.497,
+          0.481
+        ],
+        [
+          165,
+          -7.207,
+          -3.936,
+          -5.255,
+          0.795,
+          0.787
+        ],
+        [
+          180,
+          -8.199,
+          -1.277,
+          -3.978,
+          1.342,
+          1.346
+        ],
+        [
+          195,
+          -9.402,
+          -3.398,
+          -9.18,
+          0.613,
+          0.608
+        ],
+        [
+          210,
+          -11.618,
+          -7.26,
+          -9.697,
+          0.787,
+          0.744
+        ],
+        [
+          225,
+          -9.623,
+          -4.506,
+          -5.255,
+          0.866,
+          0.853
+        ],
+        [
+          240,
+          -5.888,
+          2.976,
+          2.976,
+          1.379,
+          1.439
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-FRAX",
+      "at": 1797913800000,
+      "reference": 461,
+      "leaderFilter": false,
+      "success3": true,
+      "maxRisePct": 4.121475054229928,
+      "maxFallPct": -3.253796095444683,
+      "dipMinutes": 75,
+      "targetMinutes": 120,
+      "dipClosePct": -2.1691973969631184,
+      "dipLowPct": -2.386117136659438,
+      "preTargetMaxFallPct": -2.386117136659438,
+      "afterTargetMinPct": -3.253796095444683,
+      "firstAnchorReclaimMinutes": 90,
+      "firstThresholdReclaimMinutes": 90,
+      "firstPrice": {
+        "asOf": 1797919200000,
+        "pathStatus": "RECLAIM_PRICE_ONLY",
+        "closePct": 0.2169197396963085,
+        "maxFallPct": -2.386117136659438,
+        "shortSupport": 457,
+        "anchorHourSupport": 444,
+        "anchorHour4hPct": 0.42283298097252064,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": 1.9782970973458047,
+        "activity": {
+          "volume": 0.9601266402480115,
+          "turnover": 0.9546625330586647
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -2.1691973969631184,
+          "lowPct": -2.386117136659438,
+          "lowerWickFraction": 0.125,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 0.6451660415127263,
+          "turnoverRatio": 0.6372153449137005
+        },
+        "candidatePrice": true,
+        "candidateActivity": false,
+        "minutes": 90,
+        "postCloseHighPct": 3.8961038961038863,
+        "postCloseLowPct": -3.463203463203468
+      },
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797918300000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -2.1691973969631184,
+        "maxFallPct": -2.386117136659438,
+        "shortSupport": 457,
+        "anchorHourSupport": 444,
+        "anchorHour4hPct": 0.42283298097252064,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": -0.2513950618105443,
+        "activity": {
+          "volume": 0.5057366833464242,
+          "turnover": 0.4992262360382885
+        },
+        "closeAboveShortSupport": false,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -2.1691973969631184,
+          "lowPct": -2.386117136659438,
+          "lowerWickFraction": 0.125,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 0.6451660415127263,
+          "turnoverRatio": 0.6372153449137005
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": {
+        "asOf": 1797921000000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": 1.7353579175704903,
+        "maxFallPct": -2.386117136659438,
+        "shortSupport": 457,
+        "anchorHourSupport": 444,
+        "anchorHour4hPct": 0.42283298097252064,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": 2.919691296596827,
+        "activity": {
+          "volume": 2.316406912907704,
+          "turnover": 2.3733459309536715
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -2.1691973969631184,
+          "lowPct": -2.386117136659438,
+          "lowerWickFraction": 0.125,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 0.6451660415127263,
+          "turnoverRatio": 0.6372153449137005
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -1.952,
+          0,
+          -0.434,
+          0.793,
+          0.781
+        ],
+        [
+          30,
+          -0.434,
+          0.651,
+          -0.217,
+          0.629,
+          0.627
+        ],
+        [
+          45,
+          -0.651,
+          0.868,
+          0.651,
+          0.565,
+          0.562
+        ],
+        [
+          60,
+          -1.518,
+          0.868,
+          -1.085,
+          0.62,
+          0.613
+        ],
+        [
+          75,
+          -2.386,
+          -0.651,
+          -2.169,
+          0.506,
+          0.499
+        ],
+        [
+          90,
+          -2.169,
+          1.735,
+          0.217,
+          0.96,
+          0.955
+        ],
+        [
+          105,
+          -0.217,
+          0.651,
+          0.217,
+          0.136,
+          0.136
+        ],
+        [
+          120,
+          1.518,
+          4.121,
+          1.735,
+          2.316,
+          2.373
+        ],
+        [
+          135,
+          0.217,
+          2.386,
+          0.217,
+          1.618,
+          1.626
+        ],
+        [
+          150,
+          -0.651,
+          1.735,
+          1.518,
+          1.181,
+          1.176
+        ],
+        [
+          165,
+          -0.434,
+          1.085,
+          0,
+          0.212,
+          0.211
+        ],
+        [
+          180,
+          -1.302,
+          0,
+          -0.651,
+          0.176,
+          0.173
+        ],
+        [
+          195,
+          -1.302,
+          -0.217,
+          -0.217,
+          0.566,
+          0.555
+        ],
+        [
+          210,
+          -0.868,
+          -0.217,
+          -0.651,
+          0.573,
+          0.563
+        ],
+        [
+          225,
+          -3.254,
+          -0.434,
+          -2.169,
+          0.773,
+          0.751
+        ],
+        [
+          240,
+          -2.82,
+          -1.952,
+          -2.386,
+          1.827,
+          1.771
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-GEN",
+      "at": 1797883200000,
+      "reference": 38.8,
+      "leaderFilter": true,
+      "success3": true,
+      "maxRisePct": 9.484536082474238,
+      "maxFallPct": -5.927835051546381,
+      "dipMinutes": 15,
+      "targetMinutes": 105,
+      "dipClosePct": -1.5206185567010255,
+      "dipLowPct": -5.927835051546381,
+      "preTargetMaxFallPct": -5.927835051546381,
+      "afterTargetMinPct": -0.4896907216494828,
+      "firstAnchorReclaimMinutes": 30,
+      "firstThresholdReclaimMinutes": 15,
+      "firstPrice": {
+        "asOf": 1797888600000,
+        "pathStatus": "RECLAIM_PRICE_ONLY",
+        "closePct": 1.1597938144330078,
+        "maxFallPct": -5.927835051546381,
+        "shortSupport": 36.8,
+        "anchorHourSupport": 34.9,
+        "anchorHour4hPct": 3.826598876103837,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 0.5082177138671318,
+        "activity": {
+          "volume": 0.4721834991218106,
+          "turnover": 0.4642503072504977
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.5206185567010255,
+          "lowPct": -5.927835051546381,
+          "lowerWickFraction": 0.7125000000000008,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.3476543561403267,
+          "turnoverRatio": 1.3748284141405565
+        },
+        "candidatePrice": true,
+        "candidateActivity": false,
+        "minutes": 90,
+        "postCloseHighPct": 8.229299363057319,
+        "postCloseLowPct": -4.535031847133764
+      },
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797884100000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.5206185567010255,
+        "maxFallPct": -5.927835051546381,
+        "shortSupport": 36.8,
+        "anchorHourSupport": 34.9,
+        "anchorHour4hPct": 3.826598876103837,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 0.5526315789473601,
+        "activity": {
+          "volume": 1.3300969478068356,
+          "turnover": 1.3512442978499148
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.5206185567010255,
+          "lowPct": -5.927835051546381,
+          "lowerWickFraction": 0.7125000000000008,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.3476543561403267,
+          "turnoverRatio": 1.3748284141405565
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": {
+        "asOf": 1797889500000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": 1.1082474226804084,
+        "maxFallPct": -5.927835051546381,
+        "shortSupport": 36.8,
+        "anchorHourSupport": 34.9,
+        "anchorHour4hPct": 3.826598876103837,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 1.6532085571667965,
+        "activity": {
+          "volume": 3.3361855307858113,
+          "turnover": 3.485936174302626
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.5206185567010255,
+          "lowPct": -5.927835051546381,
+          "lowerWickFraction": 0.7125000000000008,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.3476543561403267,
+          "turnoverRatio": 1.3748284141405565
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -5.928,
+          0.258,
+          -1.521,
+          1.33,
+          1.351
+        ],
+        [
+          30,
+          -2.448,
+          2.784,
+          0.129,
+          1.788,
+          1.869
+        ],
+        [
+          45,
+          -1.701,
+          0.129,
+          -0.954,
+          0.962,
+          0.978
+        ],
+        [
+          60,
+          -0.954,
+          0.103,
+          0.103,
+          0.075,
+          0.075
+        ],
+        [
+          75,
+          -4.098,
+          0.129,
+          -3.892,
+          0.64,
+          0.633
+        ],
+        [
+          90,
+          -4.201,
+          1.211,
+          1.16,
+          0.472,
+          0.464
+        ],
+        [
+          105,
+          -3.428,
+          6.753,
+          1.108,
+          3.336,
+          3.486
+        ],
+        [
+          120,
+          -0.49,
+          6.186,
+          0.619,
+          3.348,
+          3.421
+        ],
+        [
+          135,
+          0.515,
+          7.216,
+          2.448,
+          3.933,
+          4.056
+        ],
+        [
+          150,
+          0.979,
+          2.577,
+          2.5,
+          0.287,
+          0.287
+        ],
+        [
+          165,
+          1.211,
+          2.552,
+          1.34,
+          0.383,
+          0.383
+        ],
+        [
+          180,
+          0.928,
+          1.469,
+          1.469,
+          0.559,
+          0.555
+        ],
+        [
+          195,
+          1.469,
+          8.222,
+          6.211,
+          5.15,
+          5.378
+        ],
+        [
+          210,
+          3.093,
+          6.263,
+          4.485,
+          1.989,
+          2.012
+        ],
+        [
+          225,
+          4.433,
+          9.485,
+          5.876,
+          1.763,
+          1.834
+        ],
+        [
+          240,
+          5.387,
+          7.938,
+          6.263,
+          0.663,
+          0.68
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-GEN",
+      "at": 1797894900000,
+      "reference": 41.21,
+      "leaderFilter": true,
+      "success3": true,
+      "maxRisePct": 35.16136859985441,
+      "maxFallPct": -2.936180538704203,
+      "dipMinutes": 15,
+      "targetMinutes": 30,
+      "dipClosePct": -1.6258189759767117,
+      "dipLowPct": -2.936180538704203,
+      "preTargetMaxFallPct": -2.936180538704203,
+      "afterTargetMinPct": -0.7765105556903684,
+      "firstAnchorReclaimMinutes": 45,
+      "firstThresholdReclaimMinutes": 15,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797895800000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.6258189759767117,
+        "maxFallPct": -2.936180538704203,
+        "shortSupport": 39.16,
+        "anchorHourSupport": 36.5,
+        "anchorHour4hPct": 6.80954964731415,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 2.156796716706799,
+        "activity": {
+          "volume": 1.9887252518825362,
+          "turnover": 2.0124367001995664
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.6258189759767117,
+          "lowPct": -2.936180538704203,
+          "lowerWickFraction": 0.4390243902439029,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": false,
+          "volumeRatio": 2.490782082546538,
+          "turnoverRatio": 2.5441257668292945
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": {
+        "asOf": 1797896700000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -0.3154574132492205,
+        "maxFallPct": -2.936180538704203,
+        "shortSupport": 39.16,
+        "anchorHourSupport": 36.5,
+        "anchorHour4hPct": 6.80954964731415,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": 4.895226947213316,
+        "activity": {
+          "volume": 1.762967534588802,
+          "turnover": 1.833900830412311
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.6258189759767117,
+          "lowPct": -2.936180538704203,
+          "lowerWickFraction": 0.4390243902439029,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": false,
+          "volumeRatio": 2.490782082546538,
+          "turnoverRatio": 2.5441257668292945
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "gradesAfterDip": {
+        "B": {
+          "minutes": 60,
+          "strategy": "PULLBACK",
+          "validGrade": null
+        }
+      },
+      "path": [
+        [
+          15,
+          -2.936,
+          0.049,
+          -1.626,
+          1.989,
+          2.012
+        ],
+        [
+          30,
+          -1.674,
+          3.082,
+          -0.315,
+          1.763,
+          1.834
+        ],
+        [
+          45,
+          -0.777,
+          1.626,
+          0.049,
+          0.663,
+          0.68
+        ],
+        [
+          60,
+          -0.777,
+          7.401,
+          5.241,
+          3.811,
+          4.087
+        ],
+        [
+          75,
+          0.461,
+          6.406,
+          1.48,
+          2.451,
+          2.588
+        ],
+        [
+          90,
+          2.378,
+          6.77,
+          5.508,
+          2.2,
+          2.321
+        ],
+        [
+          105,
+          4.683,
+          35.161,
+          9.755,
+          21.978,
+          25.577
+        ],
+        [
+          120,
+          8.372,
+          23.756,
+          22.567,
+          5.087,
+          5.401
+        ],
+        [
+          135,
+          19.146,
+          30.672,
+          28.755,
+          3.771,
+          4.29
+        ],
+        [
+          150,
+          19.194,
+          30.138,
+          25.528,
+          1.598,
+          1.776
+        ],
+        [
+          165,
+          19.17,
+          26.741,
+          22.446,
+          1.036,
+          1.116
+        ],
+        [
+          180,
+          11.041,
+          22.761,
+          12.958,
+          1.966,
+          1.97
+        ],
+        [
+          195,
+          11.72,
+          21.306,
+          15.943,
+          1.276,
+          1.306
+        ],
+        [
+          210,
+          11.915,
+          23.902,
+          22.3,
+          0.757,
+          0.774
+        ],
+        [
+          225,
+          14.341,
+          25.819,
+          18.806,
+          1.393,
+          1.479
+        ],
+        [
+          240,
+          17.52,
+          23.708,
+          18.563,
+          0.871,
+          0.909
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-ETH",
+      "at": 1797908400000,
+      "reference": 2040000,
+      "leaderFilter": false,
+      "success3": false,
+      "maxRisePct": 0.637254901960782,
+      "maxFallPct": -3.529411764705881,
+      "dipMinutes": 150,
+      "targetMinutes": null,
+      "dipClosePct": -2.303921568627454,
+      "dipLowPct": -2.500000000000002,
+      "preTargetMaxFallPct": -3.529411764705881,
+      "afterTargetMinPct": null,
+      "firstAnchorReclaimMinutes": null,
+      "firstThresholdReclaimMinutes": null,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797917400000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -2.303921568627454,
+        "maxFallPct": -2.500000000000002,
+        "shortSupport": 2015000,
+        "anchorHourSupport": 1999000,
+        "anchorHour4hPct": 1.090188305252715,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": -0.43113845589173305,
+        "activity": {
+          "volume": 3.91833674822505,
+          "turnover": 3.873436943207361
+        },
+        "closeAboveShortSupport": false,
+        "previousHighBreak": false,
+        "currentV108Invalidation": true,
+        "dip": {
+          "closePct": -2.303921568627454,
+          "lowPct": -2.500000000000002,
+          "lowerWickFraction": 0.1111111111111111,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.784177009749472,
+          "turnoverRatio": 1.7931267353439928
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": null,
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -0.098,
+          0.637,
+          0.49,
+          1.257,
+          1.273
+        ],
+        [
+          30,
+          0.049,
+          0.637,
+          0.147,
+          1.336,
+          1.351
+        ],
+        [
+          45,
+          0,
+          0.343,
+          0.147,
+          0.556,
+          0.561
+        ],
+        [
+          60,
+          -0.049,
+          0.294,
+          0.196,
+          0.726,
+          0.733
+        ],
+        [
+          75,
+          -0.098,
+          0.245,
+          0.147,
+          2.865,
+          2.889
+        ],
+        [
+          90,
+          -0.441,
+          0.147,
+          -0.392,
+          1.961,
+          1.971
+        ],
+        [
+          105,
+          -0.882,
+          -0.343,
+          -0.637,
+          0.904,
+          0.904
+        ],
+        [
+          120,
+          -1.078,
+          -0.588,
+          -0.98,
+          0.581,
+          0.58
+        ],
+        [
+          135,
+          -1.176,
+          -0.735,
+          -0.735,
+          1.365,
+          1.36
+        ],
+        [
+          150,
+          -2.5,
+          -0.735,
+          -2.304,
+          3.918,
+          3.873
+        ],
+        [
+          165,
+          -2.941,
+          -2.01,
+          -2.451,
+          3.155,
+          3.099
+        ],
+        [
+          180,
+          -2.941,
+          -2.402,
+          -2.696,
+          0.896,
+          0.88
+        ],
+        [
+          195,
+          -3.039,
+          -2.5,
+          -2.549,
+          1.116,
+          1.096
+        ],
+        [
+          210,
+          -2.598,
+          -2.353,
+          -2.549,
+          0.524,
+          0.516
+        ],
+        [
+          225,
+          -3.529,
+          -2.549,
+          -3.186,
+          1.595,
+          1.563
+        ],
+        [
+          240,
+          -3.431,
+          -2.941,
+          -3.137,
+          0.953,
+          0.934
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-ETH",
+      "at": 1797912900000,
+      "reference": 2043000,
+      "leaderFilter": false,
+      "success3": false,
+      "maxRisePct": 0,
+      "maxFallPct": -3.7689672050905565,
+      "dipMinutes": 75,
+      "targetMinutes": null,
+      "dipClosePct": -2.447381302006857,
+      "dipLowPct": -2.643171806167399,
+      "preTargetMaxFallPct": -3.7689672050905565,
+      "afterTargetMinPct": null,
+      "firstAnchorReclaimMinutes": null,
+      "firstThresholdReclaimMinutes": null,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797917400000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -2.447381302006857,
+        "maxFallPct": -2.643171806167399,
+        "shortSupport": 2038000,
+        "anchorHourSupport": 1999000,
+        "anchorHour4hPct": 1.2884043607532147,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": -0.43113845589173305,
+        "activity": {
+          "volume": 3.91833674822505,
+          "turnover": 3.873436943207361
+        },
+        "closeAboveShortSupport": false,
+        "previousHighBreak": false,
+        "currentV108Invalidation": true,
+        "dip": {
+          "closePct": -2.447381302006857,
+          "lowPct": -2.643171806167399,
+          "lowerWickFraction": 0.1111111111111111,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 2.1054562371586774,
+          "turnoverRatio": 2.0986417214577777
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": null,
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -0.587,
+          0,
+          -0.538,
+          1.961,
+          1.971
+        ],
+        [
+          30,
+          -1.028,
+          -0.489,
+          -0.783,
+          0.904,
+          0.904
+        ],
+        [
+          45,
+          -1.224,
+          -0.734,
+          -1.126,
+          0.581,
+          0.58
+        ],
+        [
+          60,
+          -1.322,
+          -0.881,
+          -0.881,
+          1.365,
+          1.36
+        ],
+        [
+          75,
+          -2.643,
+          -0.881,
+          -2.447,
+          3.918,
+          3.873
+        ],
+        [
+          90,
+          -3.084,
+          -2.154,
+          -2.594,
+          3.155,
+          3.099
+        ],
+        [
+          105,
+          -3.084,
+          -2.545,
+          -2.839,
+          0.896,
+          0.88
+        ],
+        [
+          120,
+          -3.182,
+          -2.643,
+          -2.692,
+          1.116,
+          1.096
+        ],
+        [
+          135,
+          -2.741,
+          -2.496,
+          -2.692,
+          0.524,
+          0.516
+        ],
+        [
+          150,
+          -3.671,
+          -2.692,
+          -3.328,
+          1.595,
+          1.563
+        ],
+        [
+          165,
+          -3.573,
+          -3.084,
+          -3.279,
+          0.953,
+          0.934
+        ],
+        [
+          180,
+          -3.769,
+          -3.231,
+          -3.524,
+          1.416,
+          1.386
+        ],
+        [
+          195,
+          -3.622,
+          -3.279,
+          -3.328,
+          0.374,
+          0.367
+        ],
+        [
+          210,
+          -3.475,
+          -3.133,
+          -3.377,
+          0.278,
+          0.273
+        ],
+        [
+          225,
+          -3.524,
+          -3.231,
+          -3.377,
+          0.719,
+          0.707
+        ],
+        [
+          240,
+          -3.671,
+          -3.377,
+          -3.524,
+          0.68,
+          0.669
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-ETH",
+      "at": 1797914700000,
+      "reference": 2027000,
+      "leaderFilter": false,
+      "success3": false,
+      "maxRisePct": 0.049333991119882015,
+      "maxFallPct": -3.0093734583127807,
+      "dipMinutes": 60,
+      "targetMinutes": null,
+      "dipClosePct": -1.8253576714356234,
+      "dipLowPct": -2.3186975826344325,
+      "preTargetMaxFallPct": -3.0093734583127807,
+      "afterTargetMinPct": null,
+      "firstAnchorReclaimMinutes": null,
+      "firstThresholdReclaimMinutes": 60,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797918300000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.8253576714356234,
+        "maxFallPct": -2.3186975826344325,
+        "shortSupport": 2022000,
+        "anchorHourSupport": 1999000,
+        "anchorHour4hPct": 1.2884043607532147,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": true,
+        "relative1hPP": -0.333833343267953,
+        "activity": {
+          "volume": 3.1552179668771387,
+          "turnover": 3.0989144413360283
+        },
+        "closeAboveShortSupport": false,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.8253576714356234,
+          "lowPct": -2.3186975826344325,
+          "lowerWickFraction": 0.5263157894736842,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 2.585874430358673,
+          "turnoverRatio": 2.552169516037457
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": null,
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -0.444,
+          0.049,
+          -0.345,
+          0.581,
+          0.58
+        ],
+        [
+          30,
+          -0.543,
+          -0.099,
+          -0.099,
+          1.365,
+          1.36
+        ],
+        [
+          45,
+          -1.875,
+          -0.099,
+          -1.677,
+          3.918,
+          3.873
+        ],
+        [
+          60,
+          -2.319,
+          -1.381,
+          -1.825,
+          3.155,
+          3.099
+        ],
+        [
+          75,
+          -2.319,
+          -1.776,
+          -2.072,
+          0.896,
+          0.88
+        ],
+        [
+          90,
+          -2.417,
+          -1.875,
+          -1.924,
+          1.116,
+          1.096
+        ],
+        [
+          105,
+          -1.973,
+          -1.727,
+          -1.924,
+          0.524,
+          0.516
+        ],
+        [
+          120,
+          -2.911,
+          -1.924,
+          -2.565,
+          1.595,
+          1.563
+        ],
+        [
+          135,
+          -2.812,
+          -2.319,
+          -2.516,
+          0.953,
+          0.934
+        ],
+        [
+          150,
+          -3.009,
+          -2.467,
+          -2.763,
+          1.416,
+          1.386
+        ],
+        [
+          165,
+          -2.861,
+          -2.516,
+          -2.565,
+          0.374,
+          0.367
+        ],
+        [
+          180,
+          -2.713,
+          -2.368,
+          -2.615,
+          0.278,
+          0.273
+        ],
+        [
+          195,
+          -2.763,
+          -2.467,
+          -2.615,
+          0.719,
+          0.707
+        ],
+        [
+          210,
+          -2.911,
+          -2.615,
+          -2.763,
+          0.68,
+          0.669
+        ],
+        [
+          225,
+          -2.763,
+          -1.924,
+          -2.023,
+          0.772,
+          0.764
+        ],
+        [
+          240,
+          -2.22,
+          -1.628,
+          -1.776,
+          2.411,
+          2.399
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-ENA",
+      "at": 1797893100000,
+      "reference": 167,
+      "leaderFilter": true,
+      "success3": false,
+      "maxRisePct": 0,
+      "maxFallPct": -2.39520958083832,
+      "dipMinutes": 150,
+      "targetMinutes": null,
+      "dipClosePct": -1.7964071856287456,
+      "dipLowPct": -2.39520958083832,
+      "preTargetMaxFallPct": -2.39520958083832,
+      "afterTargetMinPct": null,
+      "firstAnchorReclaimMinutes": null,
+      "firstThresholdReclaimMinutes": 150,
+      "firstPrice": {
+        "asOf": 1797906600000,
+        "pathStatus": "RECLAIM_PRICE_ACTIVITY",
+        "closePct": -1.19760479041916,
+        "maxFallPct": -2.39520958083832,
+        "shortSupport": 164,
+        "anchorHourSupport": 162,
+        "anchorHour4hPct": 0.6097560975609762,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": -0.5478266457289882,
+        "activity": {
+          "volume": 1.6587071529406363,
+          "turnover": 1.6446579739181533
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.7964071856287456,
+          "lowPct": -2.39520958083832,
+          "lowerWickFraction": 0.5,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.7245309946536571,
+          "turnoverRatio": 1.7349114047249228
+        },
+        "candidatePrice": true,
+        "candidateActivity": true,
+        "minutes": 225,
+        "postCloseHighPct": 0.60606060606061,
+        "postCloseLowPct": -0.60606060606061
+      },
+      "firstActivity": {
+        "asOf": 1797906600000,
+        "pathStatus": "RECLAIM_PRICE_ACTIVITY",
+        "closePct": -1.19760479041916,
+        "maxFallPct": -2.39520958083832,
+        "shortSupport": 164,
+        "anchorHourSupport": 162,
+        "anchorHour4hPct": 0.6097560975609762,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": -0.5478266457289882,
+        "activity": {
+          "volume": 1.6587071529406363,
+          "turnover": 1.6446579739181533
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": true,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.7964071856287456,
+          "lowPct": -2.39520958083832,
+          "lowerWickFraction": 0.5,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.7245309946536571,
+          "turnoverRatio": 1.7349114047249228
+        },
+        "candidatePrice": true,
+        "candidateActivity": true,
+        "minutes": 225,
+        "postCloseHighPct": 0.60606060606061,
+        "postCloseLowPct": -0.60606060606061
+      },
+      "atDip": {
+        "asOf": 1797902100000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.7964071856287456,
+        "maxFallPct": -2.39520958083832,
+        "shortSupport": 164,
+        "anchorHourSupport": 162,
+        "anchorHour4hPct": 0.6097560975609762,
+        "anchorHourAboveMA20": false,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": -0.8425241951412255,
+        "activity": {
+          "volume": 1.502807029219052,
+          "turnover": 1.4811872348209594
+        },
+        "closeAboveShortSupport": true,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.7964071856287456,
+          "lowPct": -2.39520958083832,
+          "lowerWickFraction": 0.5,
+          "closeAboveShortSupport": true,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.7245309946536571,
+          "turnoverRatio": 1.7349114047249228
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": null,
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -0.599,
+          0,
+          0,
+          1.949,
+          1.969
+        ],
+        [
+          30,
+          -1.198,
+          0,
+          -0.599,
+          2.415,
+          2.427
+        ],
+        [
+          45,
+          -0.599,
+          0,
+          -0.599,
+          2.718,
+          2.732
+        ],
+        [
+          60,
+          -1.198,
+          -0.599,
+          -0.599,
+          0.432,
+          0.433
+        ],
+        [
+          75,
+          -1.198,
+          -0.599,
+          -0.599,
+          0.177,
+          0.178
+        ],
+        [
+          90,
+          -1.198,
+          -0.599,
+          -0.599,
+          0.573,
+          0.574
+        ],
+        [
+          105,
+          -1.198,
+          -0.599,
+          -1.198,
+          0.494,
+          0.493
+        ],
+        [
+          120,
+          -1.796,
+          -1.198,
+          -1.198,
+          1.272,
+          1.265
+        ],
+        [
+          135,
+          -1.796,
+          -1.198,
+          -1.796,
+          0.167,
+          0.165
+        ],
+        [
+          150,
+          -2.395,
+          -1.198,
+          -1.796,
+          1.503,
+          1.481
+        ],
+        [
+          165,
+          -2.395,
+          -1.796,
+          -1.796,
+          0.113,
+          0.112
+        ],
+        [
+          180,
+          -2.395,
+          -1.796,
+          -2.395,
+          0.977,
+          0.963
+        ],
+        [
+          195,
+          -2.395,
+          -1.796,
+          -1.796,
+          0.251,
+          0.248
+        ],
+        [
+          210,
+          -2.395,
+          -1.796,
+          -2.395,
+          0.366,
+          0.362
+        ],
+        [
+          225,
+          -2.395,
+          -1.198,
+          -1.198,
+          1.659,
+          1.645
+        ],
+        [
+          240,
+          -1.796,
+          -0.599,
+          -0.599,
+          0.594,
+          0.592
+        ]
+      ]
+    },
+    {
+      "symbol": "KRW-ENA",
+      "at": 1797910200000,
+      "reference": 165,
+      "leaderFilter": false,
+      "success3": false,
+      "maxRisePct": 0.60606060606061,
+      "maxFallPct": -3.6363636363636376,
+      "dipMinutes": 105,
+      "targetMinutes": null,
+      "dipClosePct": -1.8181818181818188,
+      "dipLowPct": -2.4242424242424288,
+      "preTargetMaxFallPct": -3.6363636363636376,
+      "afterTargetMinPct": null,
+      "firstAnchorReclaimMinutes": null,
+      "firstThresholdReclaimMinutes": 105,
+      "firstPrice": null,
+      "firstActivity": null,
+      "atDip": {
+        "asOf": 1797916500000,
+        "pathStatus": "DIP_OBSERVED",
+        "closePct": -1.8181818181818188,
+        "maxFallPct": -2.4242424242424288,
+        "shortSupport": 164,
+        "anchorHourSupport": 163,
+        "anchorHour4hPct": -0.5988023952095856,
+        "anchorHourAboveMA20": true,
+        "hourCloseHeld": true,
+        "currentHourAboveMA20": false,
+        "relative1hPP": -1.269870969345166,
+        "activity": {
+          "volume": 1.5382786094713623,
+          "turnover": 1.5170438367124668
+        },
+        "closeAboveShortSupport": false,
+        "previousHighBreak": false,
+        "currentV108Invalidation": false,
+        "dip": {
+          "closePct": -1.8181818181818188,
+          "lowPct": -2.4242424242424288,
+          "lowerWickFraction": 0.5,
+          "closeAboveShortSupport": false,
+          "lowBelowShortSupport": true,
+          "volumeRatio": 1.0349589421594323,
+          "turnoverRatio": 1.022248419310859
+        },
+        "candidatePrice": false,
+        "candidateActivity": false
+      },
+      "atTarget": null,
+      "gradesAfterDip": {},
+      "path": [
+        [
+          15,
+          -0.606,
+          0.606,
+          -0.606,
+          0.667,
+          0.666
+        ],
+        [
+          30,
+          -0.606,
+          0,
+          0,
+          1.36,
+          1.355
+        ],
+        [
+          45,
+          -0.606,
+          0,
+          0,
+          0.408,
+          0.407
+        ],
+        [
+          60,
+          -1.212,
+          0,
+          -1.212,
+          1.598,
+          1.586
+        ],
+        [
+          75,
+          -1.818,
+          -0.606,
+          -1.212,
+          1.47,
+          1.45
+        ],
+        [
+          90,
+          -1.818,
+          -1.212,
+          -1.212,
+          0.723,
+          0.717
+        ],
+        [
+          105,
+          -2.424,
+          -1.212,
+          -1.818,
+          1.538,
+          1.517
+        ],
+        [
+          120,
+          -3.03,
+          -1.212,
+          -3.03,
+          4.211,
+          4.136
+        ],
+        [
+          135,
+          -3.636,
+          -2.424,
+          -2.424,
+          1.042,
+          1.019
+        ],
+        [
+          150,
+          -3.03,
+          -2.424,
+          -3.03,
+          5.046,
+          4.945
+        ],
+        [
+          165,
+          -3.636,
+          -2.424,
+          -3.03,
+          0.31,
+          0.306
+        ],
+        [
+          180,
+          -3.03,
+          -2.424,
+          -3.03,
+          0.244,
+          0.241
+        ],
+        [
+          195,
+          -3.636,
+          -2.424,
+          -3.636,
+          0.702,
+          0.691
+        ],
+        [
+          210,
+          -3.636,
+          -2.424,
+          -3.03,
+          0.24,
+          0.236
+        ],
+        [
+          225,
+          -3.636,
+          -2.424,
+          -3.03,
+          0.349,
+          0.343
+        ],
+        [
+          240,
+          -3.636,
+          -2.424,
+          -3.03,
+          1.746,
+          1.721
+        ]
+      ]
+    }
+  ],
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "gradeOverride": false,
+  "limitations": "In-sample same morning, overlapping episodes, 5 distinct markets, 3 positive leader episodes only 2 distinct markets. Candles not actual directional trade tape. Before target candidates are close-confirmed and do not imply fill. No parameter calibration, no causal inference."
+}
