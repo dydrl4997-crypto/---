@@ -1,0 +1,821 @@
+{
+  "schema": "dark-strength-holdout-result-v1",
+  "scope": 15,
+  "benchmark": "KRW-BTC",
+  "symbolSlots": 600,
+  "sameV108BranchDecisions": 1800,
+  "allBranchRows": 1920,
+  "baselineStateIdentical": true,
+  "availableRelativeSlots": 482,
+  "indicatorAvailability": {
+    "15m_adx14": 416,
+    "15m_mfi14": 468,
+    "15m_cmf20": 468,
+    "1h_adx14": 400,
+    "1h_mfi14": 541,
+    "1h_cmf20": 541
+  },
+  "allLabeledSlots": 494,
+  "allOutcomeSlots": {
+    "up3": 176,
+    "up5": 108,
+    "up10": 41
+  },
+  "branchPolicyCountsIncludingBenchmark": {
+    "baselineBminus": 64,
+    "leaderFilterBminus": 22,
+    "accelerationUnionBminus": 64
+  },
+  "balancedMissReasons": {
+    "EARLY_ACTIVITY_BELOW_FLOOR": 174,
+    "EARLY_PRICE_STRUCTURE_UNVERIFIED": 82,
+    "PULLBACK_STRUCTURE_OR_SELL_RISK": 58,
+    "WATCH_CORE_1h_UNVERIFIED": 41,
+    "WATCH_CORE_15m_UNVERIFIED": 45,
+    "REBOUND_STRUCTURE_OR_SELL_RISK": 11,
+    "ROLLING_TURNOVER_FLOOR_NOT_PROVEN": 4,
+    "CONTEXT_SUPPORT_LOSS": 4
+  },
+  "results": {
+    "baselineBminus": {
+      "marketSlots": 48,
+      "labeledSlots": 47,
+      "unknownOutcomeSlots": 1,
+      "markets": 8,
+      "positiveSlots": {
+        "up3": 20,
+        "up5": 15,
+        "up10": 14
+      },
+      "episodes": 24,
+      "labeledEpisodes": 23,
+      "episodePositive": {
+        "up3": 9,
+        "up5": 6,
+        "up10": 5
+      },
+      "episodePath": {
+        "DOWN2_FIRST": 10,
+        "UP3_FIRST": 4,
+        "NEITHER": 9
+      },
+      "episodeExamples": [
+        {
+          "symbol": "KRW-HOME",
+          "at": 1797906600000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 27.469879518072272,
+            "mae": -4.518072289156638,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-HOME",
+          "at": 1797910200000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 3.5137701804368593,
+            "mae": -12.999894481375973,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-FRAX",
+          "at": 1797913800000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 4.121475054229928,
+            "mae": -3.253796095444683,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 120
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797883200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": false,
+            "mfe": 9.484536082474238,
+            "mae": -5.927835051546381,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 105
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797889500000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 41.98317614070866,
+            "mae": -1.580423145551868,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797892200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 40.055318078953974,
+            "mae": -1.533819461905972,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 45
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797894900000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 35.16136859985441,
+            "mae": -2.936180538704203,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797899400000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 33.18986131037782,
+            "mae": 0.8847441415590573,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797908400000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 4.125816993464038,
+            "mae": -19.832516339869276,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-HUMA",
+          "at": 1797890400000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.9866511897852481,
+            "mae": -1.8572257690075422,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HUMA",
+          "at": 1797895800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.5859159028080994,
+            "mae": -1.5859159028080883,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797892200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.5949429846306309,
+            "mae": -0.8924144769459574,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797894000000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.2884043607532147,
+            "mae": -0.9415262636273569,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797895800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 2.037773359840944,
+            "mae": -0.6461232604373812,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797901200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.9870839542970753,
+            "mae": -0.6954793840039719,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797904800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.7343904856293335,
+            "mae": -1.8830525272547027,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797908400000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.637254901960782,
+            "mae": -3.529411764705881,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797912900000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0,
+            "mae": -3.7689672050905565,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797914700000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.049333991119882015,
+            "mae": -3.0093734583127807,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ENA",
+          "at": 1797893100000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0,
+            "mae": -2.39520958083832,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ENA",
+          "at": 1797910200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.60606060606061,
+            "mae": -3.6363636363636376,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HYPE",
+          "at": 1797901200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.1958997722095743,
+            "mae": -0.7972665148063829,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HYPE",
+          "at": 1797903900000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.7754868270332125,
+            "mae": -0.45819014891179677,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-MAPO",
+          "at": 1797900300000,
+          "outcome": null
+        }
+      ]
+    },
+    "leaderFilterBminus": {
+      "marketSlots": 17,
+      "labeledSlots": 17,
+      "unknownOutcomeSlots": 0,
+      "markets": 3,
+      "positiveSlots": {
+        "up3": 14,
+        "up5": 12,
+        "up10": 11
+      },
+      "episodes": 7,
+      "labeledEpisodes": 7,
+      "episodePositive": {
+        "up3": 6,
+        "up5": 5,
+        "up10": 4
+      },
+      "episodePath": {
+        "DOWN2_FIRST": 4,
+        "UP3_FIRST": 3
+      },
+      "episodeExamples": [
+        {
+          "symbol": "KRW-HOME",
+          "at": 1797910200000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 3.5137701804368593,
+            "mae": -12.999894481375973,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797883200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": false,
+            "mfe": 9.484536082474238,
+            "mae": -5.927835051546381,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 105
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797889500000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 41.98317614070866,
+            "mae": -1.580423145551868,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797892200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 40.055318078953974,
+            "mae": -1.533819461905972,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 45
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797894900000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 35.16136859985441,
+            "mae": -2.936180538704203,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797899400000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 33.18986131037782,
+            "mae": 0.8847441415590573,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-ENA",
+          "at": 1797893100000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0,
+            "mae": -2.39520958083832,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        }
+      ]
+    },
+    "accelerationUnionBminus": {
+      "marketSlots": 48,
+      "labeledSlots": 47,
+      "unknownOutcomeSlots": 1,
+      "markets": 8,
+      "positiveSlots": {
+        "up3": 20,
+        "up5": 15,
+        "up10": 14
+      },
+      "episodes": 24,
+      "labeledEpisodes": 23,
+      "episodePositive": {
+        "up3": 9,
+        "up5": 6,
+        "up10": 5
+      },
+      "episodePath": {
+        "DOWN2_FIRST": 10,
+        "UP3_FIRST": 4,
+        "NEITHER": 9
+      },
+      "episodeExamples": [
+        {
+          "symbol": "KRW-HOME",
+          "at": 1797906600000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 27.469879518072272,
+            "mae": -4.518072289156638,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-HOME",
+          "at": 1797910200000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 3.5137701804368593,
+            "mae": -12.999894481375973,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-FRAX",
+          "at": 1797913800000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 4.121475054229928,
+            "mae": -3.253796095444683,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 120
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797883200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": false,
+            "mfe": 9.484536082474238,
+            "mae": -5.927835051546381,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 105
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797889500000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 41.98317614070866,
+            "mae": -1.580423145551868,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797892200000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 40.055318078953974,
+            "mae": -1.533819461905972,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 45
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797894900000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 35.16136859985441,
+            "mae": -2.936180538704203,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": 30
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797899400000,
+          "outcome": {
+            "up3": true,
+            "up5": true,
+            "up10": true,
+            "mfe": 33.18986131037782,
+            "mae": 0.8847441415590573,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-GEN",
+          "at": 1797908400000,
+          "outcome": {
+            "up3": true,
+            "up5": false,
+            "up10": false,
+            "mfe": 4.125816993464038,
+            "mae": -19.832516339869276,
+            "preference": "UP3_FIRST",
+            "leadMinutes": 15
+          }
+        },
+        {
+          "symbol": "KRW-HUMA",
+          "at": 1797890400000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.9866511897852481,
+            "mae": -1.8572257690075422,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HUMA",
+          "at": 1797895800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.5859159028080994,
+            "mae": -1.5859159028080883,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797892200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.5949429846306309,
+            "mae": -0.8924144769459574,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797894000000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.2884043607532147,
+            "mae": -0.9415262636273569,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797895800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 2.037773359840944,
+            "mae": -0.6461232604373812,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797901200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.9870839542970753,
+            "mae": -0.6954793840039719,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797904800000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.7343904856293335,
+            "mae": -1.8830525272547027,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797908400000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.637254901960782,
+            "mae": -3.529411764705881,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797912900000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0,
+            "mae": -3.7689672050905565,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ETH",
+          "at": 1797914700000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.049333991119882015,
+            "mae": -3.0093734583127807,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ENA",
+          "at": 1797893100000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0,
+            "mae": -2.39520958083832,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-ENA",
+          "at": 1797910200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 0.60606060606061,
+            "mae": -3.6363636363636376,
+            "preference": "DOWN2_FIRST",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HYPE",
+          "at": 1797901200000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.1958997722095743,
+            "mae": -0.7972665148063829,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-HYPE",
+          "at": 1797903900000,
+          "outcome": {
+            "up3": false,
+            "up5": false,
+            "up10": false,
+            "mfe": 1.7754868270332125,
+            "mae": -0.45819014891179677,
+            "preference": "NEITHER",
+            "leadMinutes": null
+          }
+        },
+        {
+          "symbol": "KRW-MAPO",
+          "at": 1797900300000,
+          "outcome": null
+        }
+      ]
+    }
+  },
+  "apiCalls": 64,
+  "apiErrors": 0,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "gradeOverride": false,
+  "legacyScannerUsed": false,
+  "limitations": "Frozen sample observed previous day, later time holdout not representative whole market. Overlapping slots/episodes dependent; +3/5/10% future high labels are path observations not fills or PnL. Historical quote/tape/warning unknown. No automatic policy change."
+}
