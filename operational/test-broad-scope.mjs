@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {select} from './broad-user-scan.mjs';
+const all=[{market:'KRW-BTC',market_warning:'NONE'},...Array.from({length:100},(_,i)=>({market:'KRW-C'+i,market_warning:i===99?'CAUTION':'NONE'}))];
+const q=all.map((m,i)=>({symbol:m.market,turnover:4e8+i*1e7,change:(i-50)/100}));const watch=[{symbol:'KRW-C0'},{symbol:'KRW-C1'}];
+const chosen=select(all,q,{watch});assert.equal(chosen.length,60);assert.equal(new Set(chosen.map(r=>r.symbol)).size,60);assert.deepEqual(chosen.slice(0,3).map(r=>r.symbol),['KRW-BTC','KRW-C0','KRW-C1']);assert(!chosen.some(r=>r.symbol==='KRW-C99'));assert.equal(select(all,q,null,[],30).length,30);assert.equal(select(all,q.slice(0,5),null).length,5);assert.throws(()=>select(all,q,null,[],61));assert.throws(()=>select(all,q,null,all.slice(1,61).map(r=>r.market)));assert.throws(()=>select(all,q,null,['KRW-DOESNOTEXIST']));assert.equal(select(all,q,null,['KRW-C0','KRW-C1']).length,3);
+console.log('DARK_BROAD_SCOPE_TEST 10 PASS');
