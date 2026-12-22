@@ -1,0 +1,144 @@
+{
+  "schema": "dark-upgrade-actual-archive-v1",
+  "startedAt": 1797903865150,
+  "provenance": "EXACT_PREVIOUSLY_STORED_BITHUMB_CANDLES_RETROSPECTIVE",
+  "policy": "v2",
+  "liveExchangeCalls": 0,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "productionPublished": false,
+  "optionalLiveQuoteTapeRepairDisabled": true,
+  "priorRunId": "50575958347",
+  "priorStateSha": "bbcd78cfc6db151e2e63733f45175955f801ef8647377e3a33967d499c94a56c",
+  "slot": 1797737400000,
+  "baselineSlot": 1797736500000,
+  "universe": 489,
+  "archiveMarkets": 489,
+  "baseline": {
+    "original": {
+      "status": "PARTIAL",
+      "valid": 64,
+      "partial": 318,
+      "invalid": 107,
+      "scope": 489,
+      "primary": 489,
+      "cacheHits": 0,
+      "stats": {
+        "requests": 1968,
+        "candles": 1956,
+        "rows": 379126,
+        "jsonBytes": 89581391,
+        "unsupported": 0
+      },
+      "provider": null,
+      "windowSha": "276f3617be21f102d487b6c755dfed034ba23482ebc2482e0cb9dcb4dc496e61"
+    },
+    "candidate": {
+      "status": "PARTIAL",
+      "valid": 64,
+      "partial": 318,
+      "invalid": 107,
+      "scope": 489,
+      "primary": 489,
+      "cacheHits": 0,
+      "stats": {
+        "requests": 1968,
+        "candles": 1956,
+        "rows": 379126,
+        "jsonBytes": 89581391,
+        "unsupported": 0
+      },
+      "provider": {
+        "modes": {
+          "FULL": 1956
+        },
+        "fallbacks": {
+          "INITIAL_FULL": 1956
+        },
+        "failures": {},
+        "proofFrames": 1956,
+        "postScanChanged": 0,
+        "unverified": 0
+      },
+      "windowSha": "276f3617be21f102d487b6c755dfed034ba23482ebc2482e0cb9dcb4dc496e61"
+    },
+    "decisionsEqual": true,
+    "activeWindowEqual": true
+  },
+  "comparison": {
+    "original": {
+      "status": "PARTIAL",
+      "valid": 66,
+      "partial": 228,
+      "invalid": 195,
+      "scope": 489,
+      "primary": 489,
+      "cacheHits": 931,
+      "stats": {
+        "requests": 1037,
+        "candles": 1025,
+        "rows": 19775,
+        "jsonBytes": 4632745,
+        "unsupported": 0
+      },
+      "provider": null,
+      "windowSha": "81d9032d4904fcf70c0055c76c3530fe452b49252b123be49a05b12e7d524a49"
+    },
+    "candidate": {
+      "status": "PARTIAL",
+      "valid": 66,
+      "partial": 228,
+      "invalid": 195,
+      "scope": 489,
+      "primary": 489,
+      "cacheHits": 931,
+      "stats": {
+        "requests": 1037,
+        "candles": 1025,
+        "rows": 19775,
+        "jsonBytes": 4632745,
+        "unsupported": 0
+      },
+      "provider": {
+        "modes": {
+          "INCREMENTAL": 1005,
+          "FULL": 20,
+          "REUSE": 931
+        },
+        "fallbacks": {
+          "BACKFILL_REQUIRED": 13,
+          "CACHE_HISTORY_SHORT": 7
+        },
+        "failures": {},
+        "proofFrames": 1956,
+        "postScanChanged": 0,
+        "unverified": 0
+      },
+      "windowSha": "81d9032d4904fcf70c0055c76c3530fe452b49252b123be49a05b12e7d524a49"
+    },
+    "decisionScope": 489,
+    "decisionMatches": 489,
+    "activeWindowEqual": true,
+    "differenceExamples": []
+  },
+  "downstream": {
+    "scope": 489,
+    "originalGrades": {
+      "UNRATED": 1467
+    },
+    "candidateGrades": {
+      "UNRATED": 1467
+    },
+    "strategyMatches": 489,
+    "riskMatches": 489,
+    "contextMatches": 489,
+    "waveMatches": 489,
+    "p1RowsMatch": 489,
+    "p1CandidateCounts": [
+      0,
+      0
+    ]
+  },
+  "result": "ARCHIVE_PARITY_PASS",
+  "finishedAt": 1797903892284
+}
