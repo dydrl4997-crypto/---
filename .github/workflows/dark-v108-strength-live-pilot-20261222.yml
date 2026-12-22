@@ -1,0 +1,39 @@
+name: DARK current V108 direct collector strength live pilot
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-v108-strength-live-pilot-20261222.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test current research priority and collector
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          python3 operational/test-early-strength-research.py
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          node operational/test-current-v108-snapshot.mjs dark-r14/scanner
+          node operational/test-current-v108-collect.mjs dark-r14/scanner
+      - name: Actual 3-market public collector-to-current V108 integration
+        run: node operational/live-current-strength-pilot.mjs dark-r14/scanner ephemeral-live-strength
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dark-current-strength-live-summary
+          path: ephemeral-live-strength/live-summary.json
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Delete transient raw material
+        if: always()
+        run: rm -f ephemeral-live-strength/transient-report.json
