@@ -47,6 +47,14 @@ class Test(unittest.TestCase):
   old=m.lifecycle(None,dict(grade='B',currentValidGrade='B',status='TRACK'),T);x=m.lifecycle(old,dict(grade='B',currentValidGrade=None,status='INVALIDATED'),T+Q);self.assertEqual(x['event'],'INVALIDATED');self.assertIsNone(x['currentGrade']);self.assertEqual(x['firstGrade'],'B')
  def test_repeated_not_new_event(self):
   r=dict(grade='B',currentValidGrade='B',status='TRACK',internalBStage='FOCUSED_WATCH');old=m.lifecycle(None,r,T);x=m.lifecycle(old,r,T+Q);self.assertEqual(x['event'],'UNCHANGED');self.assertEqual(len(x['history']),1)
+ def test_research_priority_no_grade_or_watch_change(self):
+  b,s,p=self.fixture();p['PULLBACK']['balanced']['evidence']['trigger15']=False
+  for i,bar in enumerate(s['15m'][-5:]):bar.update(open=98+i*.5,close=98+i*.5,high=99+i*.5,low=97+i*.5)
+  btc,btcs,btcp=self.fixture();btc['symbol']='KRW-BTC';btc['koreanName']='BTC';
+  for k in btcp:
+   for x in btcp[k].values():x.update(state='NO_SETUP',signals=[],risks=[])
+  batch=dict(asOf=T,finishedAt=T+3000,rows=[dict(source=b,sets=s,branches=p),dict(source=btc,sets=btcs,branches=btcp)],ordersEnabled=False,alertsEnabled=False,legacyScannerUsed=False)
+  x,state=engine.run(batch);self.assertEqual(x['earlyResearchPriority'][0]['symbol'],'KRW-TEST');self.assertEqual(x['watchSelected'][0]['grade'],'BMINUS');self.assertFalse(x['earlyResearchPriority'][0]['entryAllowed']);self.assertEqual(x['counts']['BMINUS'],1)
  def test_batch_duplicate_rejected(self):
   b,s,p=self.fixture();r=dict(source=b,sets=s,branches=p);batch=dict(asOf=T,finishedAt=T+3000,rows=[r,r],ordersEnabled=False,alertsEnabled=False,legacyScannerUsed=False);self.assertRaises(AssertionError,engine.run,batch)
  def test_batch_state_and_safety(self):
