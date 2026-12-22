@@ -1,0 +1,460 @@
+{
+  "schema": "dark-rise-collection-v1",
+  "dayStart": 1797778800000,
+  "dayEnd": 1797865200000,
+  "begin": 1797735600000,
+  "finish": 1797879600000,
+  "now": 1797926753744,
+  "stats": {
+    "calls": 120,
+    "errors": 0,
+    "paths": {
+      "v1/candles/minutes/15": 30,
+      "v1/candles/minutes/30": 30,
+      "v1/candles/minutes/60": 30,
+      "v1/candles/minutes/240": 30
+    },
+    "halt": null
+  },
+  "selection": "EXACT_PREVIOUS_10_WINNERS_5_CONTROLS_NO_DAILY_REQUERY",
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "legacyScannerUsed": false,
+  "priorCollectionRun": 51003431989,
+  "dailyChecked": 489,
+  "dailyRequeried": false,
+  "cohorts": [
+    {
+      "symbol": "KRW-HOME",
+      "name": "디파이앱",
+      "priorClose": 4.185,
+      "open": 4.182,
+      "close": 9.83,
+      "high": 10.95,
+      "low": 4.023,
+      "turnover": 21949961975.780403,
+      "pct": 134.88649940262846,
+      "openPct": 135.05499760879957,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-FRAX",
+      "name": "프랙스",
+      "priorClose": 423,
+      "open": 426,
+      "close": 503,
+      "high": 593,
+      "low": 398,
+      "turnover": 8529956793.6642065,
+      "pct": 18.91252955082743,
+      "openPct": 18.075117370892023,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-GEN",
+      "name": "젠레이어",
+      "priorClose": 31.77,
+      "open": 31.77,
+      "close": 36.91,
+      "high": 42.76,
+      "low": 31.31,
+      "turnover": 4997470279.627821,
+      "pct": 16.178785017311913,
+      "openPct": 16.178785017311913,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-KAT",
+      "name": "카타나",
+      "priorClose": 2.903,
+      "open": 2.904,
+      "close": 3.894,
+      "high": 5.048,
+      "low": 2.8,
+      "turnover": 4927411043.487783,
+      "pct": 34.1370995521874,
+      "openPct": 34.09090909090911,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-AIOZ",
+      "name": "아이오즈네트워크",
+      "priorClose": 73.52,
+      "open": 73.76,
+      "close": 87.82,
+      "high": 192,
+      "low": 71.48,
+      "turnover": 4368800369.038207,
+      "pct": 19.450489662676816,
+      "openPct": 19.06182212581342,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-GWEI",
+      "name": "이더가스",
+      "priorClose": 14.27,
+      "open": 14.27,
+      "close": 16.79,
+      "high": 17.06,
+      "low": 13.86,
+      "turnover": 3173686935.9526157,
+      "pct": 17.659425367904703,
+      "openPct": 17.659425367904703,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-META2",
+      "name": "메타다오",
+      "priorClose": 2387,
+      "open": 2380,
+      "close": 2995,
+      "high": 3800,
+      "low": 2343,
+      "turnover": 2988230655.105891,
+      "pct": 25.471302890657732,
+      "openPct": 25.84033613445378,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-HUMA",
+      "name": "후마파이낸스",
+      "priorClose": 6.549,
+      "open": 6.525,
+      "close": 7.3,
+      "high": 8.153,
+      "low": 6.441,
+      "turnover": 2050921366.6712713,
+      "pct": 11.467399602992812,
+      "openPct": 11.877394636015314,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "name": "인튜이션",
+      "priorClose": 110,
+      "open": 109,
+      "close": 127,
+      "high": 130,
+      "low": 106,
+      "turnover": 1083846868.9879498,
+      "pct": 15.454545454545453,
+      "openPct": 16.5137614678899,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-XDP",
+      "name": "도플러파이낸스",
+      "priorClose": 14.77,
+      "open": 14.84,
+      "close": 17.4,
+      "high": 17.85,
+      "low": 14.84,
+      "turnover": 377089054.80044967,
+      "pct": 17.806364251861883,
+      "openPct": 17.250673854447427,
+      "cohort": "WINNER"
+    },
+    {
+      "symbol": "KRW-ETH",
+      "name": "이더리움",
+      "priorClose": 2072000,
+      "open": 2071000,
+      "close": 2010000,
+      "high": 2116000,
+      "low": 1997000,
+      "turnover": 39661830117.513306,
+      "pct": -2.992277992277992,
+      "openPct": -2.945436986962824,
+      "cohort": "CONTROL",
+      "matchedTo": "KRW-HOME"
+    },
+    {
+      "symbol": "KRW-ENA",
+      "name": "에테나",
+      "priorClose": 171,
+      "open": 172,
+      "close": 166,
+      "high": 175,
+      "low": 164,
+      "turnover": 5730556697.670686,
+      "pct": -2.92397660818714,
+      "openPct": -3.488372093023251,
+      "cohort": "CONTROL",
+      "matchedTo": "KRW-GEN"
+    },
+    {
+      "symbol": "KRW-HYPE",
+      "name": "하이퍼리퀴드",
+      "priorClose": 89250,
+      "open": 89250,
+      "close": 90600,
+      "high": 92250,
+      "low": 88950,
+      "turnover": 3369730099.6951556,
+      "pct": 1.5126050420168013,
+      "openPct": 1.5126050420168013,
+      "cohort": "CONTROL",
+      "matchedTo": "KRW-GWEI"
+    },
+    {
+      "symbol": "KRW-MAPO",
+      "name": "맵프로토콜",
+      "priorClose": 0.5131,
+      "open": 0.5262,
+      "close": 0.5048,
+      "high": 0.6185,
+      "low": 0.4835,
+      "turnover": 1890749406.953505,
+      "pct": -1.6176183979730974,
+      "openPct": -4.066894716837699,
+      "cohort": "CONTROL",
+      "matchedTo": "KRW-HUMA"
+    },
+    {
+      "symbol": "KRW-ZEST",
+      "name": "제스트프로토콜",
+      "priorClose": 127,
+      "open": 129,
+      "close": 124,
+      "high": 143,
+      "low": 118,
+      "turnover": 367626533.5659765,
+      "pct": -2.3622047244094446,
+      "openPct": -3.875968992248058,
+      "cohort": "CONTROL",
+      "matchedTo": "KRW-XDP"
+    }
+  ],
+  "frames": [
+    {
+      "symbol": "KRW-FRAX",
+      "errors": {},
+      "counts": {
+        "15m": 360,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "bb5c8139712d76e4a10747385a84f3c7d76969d99f6b90da25b16a810e1ff7f6"
+    },
+    {
+      "symbol": "KRW-HOME",
+      "errors": {},
+      "counts": {
+        "15m": 351,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "9e425880080a3347316d16d90cc1cf33e71c85441ddae68ea4e4e3babbc74e4b"
+    },
+    {
+      "symbol": "KRW-GEN",
+      "errors": {},
+      "counts": {
+        "15m": 359,
+        "30m": 214,
+        "1h": 107,
+        "4h": 27
+      },
+      "sha": "0c8c0a9c658d4fef84ea9193b2dbece0fffa33a232c080a5d7179a67430e675e"
+    },
+    {
+      "symbol": "KRW-KAT",
+      "errors": {},
+      "counts": {
+        "15m": 341,
+        "30m": 276,
+        "1h": 239,
+        "4h": 210
+      },
+      "sha": "86af1c575c1ce439701597850f762d56fd98ffadd437d5362d2ade7084c2cfd0"
+    },
+    {
+      "symbol": "KRW-AIOZ",
+      "errors": {},
+      "counts": {
+        "15m": 278,
+        "30m": 246,
+        "1h": 226,
+        "4h": 210
+      },
+      "sha": "bb2736e3912debc22ab8602aa24cf89b386eb52bd50a7f1fef24738578b16fb6"
+    },
+    {
+      "symbol": "KRW-GWEI",
+      "errors": {},
+      "counts": {
+        "15m": 352,
+        "30m": 278,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "a335fa1af4b94fa1220a60e39a036deb2705202b1442c7d36bd8f906307b7869"
+    },
+    {
+      "symbol": "KRW-META2",
+      "errors": {},
+      "counts": {
+        "15m": 299,
+        "30m": 258,
+        "1h": 234,
+        "4h": 210
+      },
+      "sha": "4c2224199f2e2ce610d09c2d53e66859d5af347ae117ed9fd03e707ba3a31309"
+    },
+    {
+      "symbol": "KRW-HUMA",
+      "errors": {},
+      "counts": {
+        "15m": 340,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "38c1573a5345740460ab99a0727be8e075b2a18f48a54cabe2889112aa27ba02"
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "errors": {},
+      "counts": {
+        "15m": 352,
+        "30m": 279,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "084cb071ec8bffccc30c68a9839757ac6fefbdb389fe4f16126606e5e7eb49c7"
+    },
+    {
+      "symbol": "KRW-XDP",
+      "errors": {},
+      "counts": {
+        "15m": 329,
+        "30m": 272,
+        "1h": 239,
+        "4h": 210
+      },
+      "sha": "8da480610da07f27c472950fe8db89cc83e35a1bcf8fbb26929b40afe8c492d2"
+    },
+    {
+      "symbol": "KRW-ETH",
+      "errors": {},
+      "counts": {
+        "15m": 360,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "da39ec3b62234ca96670424be4fcf0a4993346f4dd59e94593a5dfeabab10a33"
+    },
+    {
+      "symbol": "KRW-ENA",
+      "errors": {},
+      "counts": {
+        "15m": 360,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "9f8796e0f36119ec85b0eaf35eec83cdff8d12830fc1c512a0aca3f2f8ddcc23"
+    },
+    {
+      "symbol": "KRW-HYPE",
+      "errors": {},
+      "counts": {
+        "15m": 360,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "9cbf43e64925e2978015da97e3747714f3bee7e89adf71aa3ff4ca37895449a6"
+    },
+    {
+      "symbol": "KRW-MAPO",
+      "errors": {},
+      "counts": {
+        "15m": 347,
+        "30m": 280,
+        "1h": 240,
+        "4h": 210
+      },
+      "sha": "595ef7e049bcc5b7ff816c9dc6a26914e8640734336ba8226ecbaac5732d8430"
+    },
+    {
+      "symbol": "KRW-ZEST",
+      "errors": {},
+      "counts": {
+        "15m": 286,
+        "30m": 257,
+        "1h": 235,
+        "4h": 210
+      },
+      "sha": "9ebd7f4efaf3c7f0f83b6dac72198a7a0e359908d13122ad7283f118666159b9"
+    }
+  ],
+  "priorFrameParity": [
+    {
+      "symbol": "KRW-FRAX",
+      "match": true
+    },
+    {
+      "symbol": "KRW-HOME",
+      "match": true
+    },
+    {
+      "symbol": "KRW-GEN",
+      "match": true
+    },
+    {
+      "symbol": "KRW-KAT",
+      "match": true
+    },
+    {
+      "symbol": "KRW-AIOZ",
+      "match": true
+    },
+    {
+      "symbol": "KRW-GWEI",
+      "match": true
+    },
+    {
+      "symbol": "KRW-META2",
+      "match": true
+    },
+    {
+      "symbol": "KRW-HUMA",
+      "match": true
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "match": true
+    },
+    {
+      "symbol": "KRW-XDP",
+      "match": true
+    },
+    {
+      "symbol": "KRW-ETH",
+      "match": true
+    },
+    {
+      "symbol": "KRW-ENA",
+      "match": true
+    },
+    {
+      "symbol": "KRW-HYPE",
+      "match": true
+    },
+    {
+      "symbol": "KRW-MAPO",
+      "match": true
+    },
+    {
+      "symbol": "KRW-ZEST",
+      "match": true
+    }
+  ],
+  "result": "COLLECTED_AND_CURRENT_STRATEGY_PROFILES_READY",
+  "finishedAt": 1797926782189,
+  "dailyFailures": []
+}
