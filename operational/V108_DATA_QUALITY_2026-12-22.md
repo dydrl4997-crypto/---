@@ -1,0 +1,21 @@
+# V108 data quality / search and development follow-up, 2026-12-22 KST
+
+## Actual latest published feed
+- run 51063903638, 22:00 KST cutoff; finish 22:01:24.726 KST. Source: current-v108/latest.json on dark-v108-user-feed, read via GitHub.
+- 489 listed, 117 fresh-trade timestamps, 372 not verified by the 60-second threshold, 65 eligible by turnover, 10 detailed, 63 calls and 0 API errors, seven OK/three partial.
+- XRP technical rebound B- (watch only, entryAllowed false), 29 other branch observations ungraded. No A/B. MEME and O actual trade summary reconciled; other eight unknown.
+- Partial data: MIRA 59/11/1/0 gaps (15m/30m/1h/4h); MEME 32/5/0/0; HOME 7/0/1/0; aggregate 98/16/2/0 timeframe gap counts. These are gap observations, not unique bad candles and NOT proven source errors or normal no-trade. All latest bars present and sourceFresh true for these scope rows.
+- First run 51056812138 at 21:15 had 104 fresh / 385 unverified; no A/B/B-. The 22:00 output is not an adjacent-slot continuity test or performance claim.
+
+## Code inspection and isolated solution
+- user-scan.mjs conflated no recent trades, missing/duplicate row, wrong fields, future timestamps, batch failure, and scan-time aging into unverified. Additionally invalid batch response could be retained after catch, so later .filter could throw or use invalid batch. Existing 60-second trade timestamp threshold is deliberately unchanged. Trade age does NOT establish broken API or confirmed no-trade.
+- Candidate operational/v108-data-quality.mjs categorizes FRESH / LAST_TRADE_OLD / AGED_DURING_SCAN / MISSING_ROW / DUPLICATE_ROW / INVALID_FIELDS / FUTURE_TRADE_TIMESTAMP / BATCH_ERROR / INVALID_BATCH. Malformed or out-of-scope batch quarantined. Aggregate frame counts complete/gapped/latest missing/unverified by timeframe. No raw persistence, no synthetic values, no risk gate change.
+- operational/quality-user-scan.mjs imports it as isolated copy of current user scanner. Selection strategy and max 76 requests unchanged. 
+- Local quality unit tests 26 PASS, candidate scope regression 8 PASS, original scope 8 PASS, original Worker tests 12 PASS. Source head 4f2bff06b2add7577a2ba6b44cb8e7fd186460ed. No claim of live result until actual workflow finishes.
+- Actual single read-only workflow commit 084e091009b2c870b4ce8c7652cc698b799c9e45, run 51064884474 https://github.com/dydrl4997-crypto/---/actions/runs/51064884474, observed in_progress. No publication, no schedule, no orders/alerts, no raw retained. Read job steps and actual DARK_V108_QUALITY_ACTUAL log first. Do not rerun merely because pending. If failure, record cause, isolate fix, verify, avoid unnecessary repeat calls (429/503 stop).
+
+## Tomorrow morning 07:00 KST report action list
+1. Verify this run's terminal result, exact actual data quality class counts, scope, request budget, failures and tests. Check current published feed for new scan/old report protection separately; if result not obtained mark pending, not solved.
+2. Rank root cause and next immediate action: distinguish old trades vs missing data; compare candidate count/selection and validity on same frozen input. Where possible choose a few most recent unresolved candle gap slots in MIRA/MEME/HOME, determine whether existing higher TF reconciles and whether bounded actual trade coverage corroborates. Never fabricate bars or call an API with inadequate proof. If actual data unverified, classify UNKNOWN.
+3. Review partial-data plan: recently missing genuine bars repair first, last trade old separate watch study, no score/threshold relax, incremental proof retention and independent runner restore only when validated. Assess actual read-only code / UI / freshness / B- follow-up XRP. Precise source data coverage and data quality same-run parity required before any production promotion.
+4. Report solved/partial/unsolved, actual run IDs and logs, proposed fixes vs deployed, errors and root causes, exact next priority and expected completion criteria / user intervention or cost. Keep original 07:00 report / free scope, no alerts/orders/operating schedule or paid upgrades. The existing manual scanner production deployment remains 539a8cb1; candidate not deployed.
