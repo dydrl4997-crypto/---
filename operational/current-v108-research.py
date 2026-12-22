@@ -9,7 +9,7 @@ SAFE={'ordersEnabled':False,'alertsEnabled':False,'entryAllowed':False,'producti
 SCHEMA='dark-current-v108-unified-v1'
 def load(path,name):
  s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-G=load(HERE/'grade-selection-shadow.py','current_selection');W=load(HERE/'bminus-watch-shadow.py','current_watch')
+G=load(HERE/'grade-selection-shadow.py','current_selection');W=load(HERE/'bminus-watch-shadow.py','current_watch');E=load(HERE/'early-strength-research.py','early_strength')
 def clean_grade(g):return 'B' if g=='BPLUS' else g if g in RANK else None
 def names(xs):return sorted({str(x) for x in xs})
 def val(x):return type(x) in (int,float) and math.isfinite(x)
@@ -56,7 +56,7 @@ def lifecycle(old,rec,t):
 class Engine:
  def __init__(self,root,threshold=1.15):
   self.v=load(root/'server/strategy-research-v108.py','unified_v108');self.c=load(root/'server/context-research-v113.py','unified_context');self.wave=load(root/'server/wave-watch-v114.py','unified_wave');self.threshold=threshold;self.tracking=load(root/'server/tracking-research-v109.py','unified_tracking')
- def evaluate(self,base,sets,profiles,t,finish):
+ def evaluate(self,base,sets,profiles,t,finish,benchmark=None):
   assert all(b['end']<=t for arr in sets.values() for b in arr),'future candle'
   assert base.get('tier') is None and base.get('score') is None,'legacy grade input forbidden'
   assert set(profiles)==set(KINDS)
@@ -64,7 +64,7 @@ class Engine:
   pair=self.c.window(base,sets,'15m',t,2) or self.c.window(base,sets,'15m',t,1)
   flow=self.c.flow(base,{'tape':base.get('researchTapeV110'),'flowObservedAt':base.get('researchFlowObservedAt')},pair,t,finish)
   wave={tf:self.wave.wave(self.wave.frame_window(base,sets,tf,t)) for tf in self.wave.FRAMES}
-  out={}
+  diag=E.diagnostics(base,sets,benchmark,t);out={}
   for k,p in profiles.items():
    bb,ss,cc=p['balanced'],p['sensitive'],p['conservative'];assert all(x.get('entryAllowed') is False and (x.get('legacy') or {}).get('tier') is None for x in (bb,ss,cc))
    z=self.v.evaluate({'globalRisks':[],'legacy':{}},bb,cc,base,sets,k,t,finish);assert not z['entryAllowed'] and z.get('legacyProxy') is None
@@ -75,19 +75,19 @@ class Engine:
    side=flow.get('side','UNKNOWN') if flow.get('status')=='RECONCILED_SUMMARY' else 'UNKNOWN'
    d=G.decide(dict(symbol=base['symbol'],kind=k,state=bb['state'],grade=z.get('grade'),score=z.get('score'),phase=phase,families=z.get('evidenceFamilies',[]),hard=hard,veto=z.get('executionGates',[]),plan=z.get('plan'),quotePlan=z.get('quotePlan'),corePass=z.get('corePass'),coreKnown=False if cw and any(x!='OK' for x in cw.values()) else None,flow=side,fullActivity=co.get('activity')==20 if 'activity' in co else None,turnover24h=base.get('turnover24h'),quoteFresh=z.get('quoteFreshAtReport'),supportLoss=(geom or {}).get('supportLoss')))
    w=W.decide_watch(base,sets,bb,k,t,bool((geom or {}).get('supportLoss')),self.threshold)
-   x=state_of(z,d,w,base,geom,p);x['profiles']={name:{'state':b['state'],'signals':[{'id':q.get('id'),'level':q.get('level'),'name':q.get('name')} for q in b.get('signals',[])],'risks':b.get('risks',[])} for name,b in p.items()};out[k]=x
-  return {'symbol':base['symbol'],'name':base.get('koreanName',base['symbol']),'branches':out,'context':{'geometry':geom,'flow':flow,'wave':wave,'divergences':base.get('divergences',[]),'special':base.get('specialResearch',{}),'dataHealth':{h['tf']:{'latest':h.get('latest'),'gaps':len(h.get('gaps',[])),'sourceFresh':h.get('sourceFresh')} for h in base.get('dataHealth',[])},'gapPolicy':base.get('gapPolicy',{})},'turnover24h':base.get('turnover24h'),**SAFE}
+   x=state_of(z,d,w,base,geom,p);loose=W.decide_watch(base,sets,bb,k,t,bool((geom or {}).get('supportLoss')),1.0);x['earlyResearch']=E.alternatives(w,loose,diag,current_grade=x['grade'],invalid=x['status'] in ('INVALIDATED','DATA_UNVERIFIED') or base.get('dataStatus')=='INVALID');x['profiles']={name:{'state':b['state'],'signals':[{'id':q.get('id'),'level':q.get('level'),'name':q.get('name')} for q in b.get('signals',[])],'risks':b.get('risks',[])} for name,b in p.items()};out[k]=x
+  return {'symbol':base['symbol'],'name':base.get('koreanName',base['symbol']),'branches':out,'context':{'earlyStrengthResearch':diag,'geometry':geom,'flow':flow,'wave':wave,'divergences':base.get('divergences',[]),'special':base.get('specialResearch',{}),'dataHealth':{h['tf']:{'latest':h.get('latest'),'gaps':len(h.get('gaps',[])),'sourceFresh':h.get('sourceFresh')} for h in base.get('dataHealth',[])},'gapPolicy':base.get('gapPolicy',{})},'turnover24h':base.get('turnover24h'),**SAFE}
  def run(self,batch,prior=None):
   t=batch['asOf'];finish=batch['finishedAt'];assert type(t) is int and t%STEP==0 and t<=finish<t+STEP
   assert batch['ordersEnabled'] is False and batch['alertsEnabled'] is False and batch['legacyScannerUsed'] is False
   prior=prior or {};assert not prior or prior.get('schema')==SCHEMA
   if prior and prior['asOf']>=t:raise ValueError('duplicate or older cutoff')
-  old=prior.get('branches',{});state={};rows=[];counts=collections.Counter();events=[];watches={};seen=set()
+  old=prior.get('branches',{});state={};rows=[];counts=collections.Counter();events=[];watches={};seen=set();research_counts=collections.Counter();bench=[r for r in batch['rows'] if r['source']['symbol']=='KRW-BTC'];benchmark=bench[0] if len(bench)==1 else None
   for r in batch['rows']:
    b=r['source'];sym=b['symbol'];assert sym not in seen;seen.add(sym)
-   x=self.evaluate(b,r['sets'],r['branches'],t,finish)
+   x=self.evaluate(b,r['sets'],r['branches'],t,finish,benchmark)
    for k,z in x['branches'].items():
-    key=sym+'|'+k;life=lifecycle(old.get(key),z,t);z.update(life);counts[z['currentGrade'] or 'UNRATED']+=1
+    research_counts.update(n for n in ('baselineBminus','leaderFilterBminus','accelerationAddedBminus','accelerationUnionBminus') if z['earlyResearch'][n]);key=sym+'|'+k;life=lifecycle(old.get(key),z,t);z.update(life);counts[z['currentGrade'] or 'UNRATED']+=1
     # Preserve bounded price-path audit of prior observed B-/B/A, never enter future outcomes into the score.
     audits=copy.deepcopy(old.get(key,{}).get('pathAudits',[]));bars=r['sets'].get('15m',[])
     for a in audits:
@@ -106,7 +106,7 @@ class Engine:
    if k not in state and k.split('|')[0] not in seen:state[k]={**v,'currentGrade':None,'currentValidGrade':None,'event':'NOT_OBSERVED','lastObservationAt':t}
   q=sorted(watches.values(),key=lambda x:(-RANK[x['grade']],-(x['turnover24h'] if val(x['turnover24h']) else 0),x['symbol']))
   selected=[x for x in q if val(x['turnover24h']) and x['turnover24h']>=3e8][:10]
-  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
+  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'earlyResearchSummary':{'counts':dict(research_counts),'policy':'SHADOW_COMPARISON_ONLY','baselineGradeUnchanged':True,'benchmarkAvailable':benchmark is not None,'gradeOverride':False},'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
 def save(path,obj):
  path=pathlib.Path(path);path.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf-8') as f:json.dump(obj,f,ensure_ascii=False,allow_nan=False,separators=(',',':'));temp=f.name
