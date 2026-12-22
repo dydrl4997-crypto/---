@@ -1,0 +1,167 @@
+{
+  "schema": "dark-incremental-actual-comparison-v1",
+  "provenance": "ACTUAL_BITHUMB_HISTORICAL_CANDLES",
+  "slots": [
+    1797893100000,
+    1797894000000,
+    1797894900000
+  ],
+  "startedAt": 1797902991579,
+  "scope": "12 stratified markets, closed bars only, retrospective; not live entry, no historical ticker/trade evidence",
+  "safety": {
+    "ordersEnabled": false,
+    "alertsEnabled": false,
+    "productionPublished": false
+  },
+  "stat": {
+    "selection": {
+      "calls": 12,
+      "rows": 991,
+      "jsonBytes": 394401,
+      "errors": 0,
+      "ms": 2790
+    },
+    "baseline": {
+      "calls": 48,
+      "rows": 9546,
+      "jsonBytes": 2949748,
+      "errors": 0,
+      "ms": 9960
+    },
+    "fullReference": {
+      "calls": 96,
+      "rows": 19094,
+      "jsonBytes": 5900313,
+      "errors": 0,
+      "ms": 19537
+    },
+    "candidate": {
+      "calls": 78,
+      "rows": 10342,
+      "jsonBytes": 3156056,
+      "errors": 0,
+      "ms": 15765
+    },
+    "dailyCheck": {
+      "calls": 3,
+      "rows": 6,
+      "jsonBytes": 2321,
+      "errors": 0,
+      "ms": 585
+    }
+  },
+  "marketUniverse": 489,
+  "sample": [
+    "KRW-BTC",
+    "KRW-ETH",
+    "KRW-SOL",
+    "KRW-USDT",
+    "KRW-HOME",
+    "KRW-BTW",
+    "KRW-KGEN",
+    "KRW-DOOD",
+    "KRW-MANTA",
+    "KRW-USDG",
+    "KRW-PYUSD",
+    "KRW-USDE"
+  ],
+  "sampleCount": 12,
+  "baselineFailures": 0,
+  "comparisons": [
+    {
+      "slot": 1797894000000,
+      "expectedFrames": 48,
+      "matchedFrames": 48,
+      "mismatchedFrames": 0,
+      "failedFrames": 0,
+      "comparedBars": 9126,
+      "indicatorFrames": 48,
+      "indicatorMatches": 48,
+      "modes": {
+        "INCREMENTAL": 23,
+        "FULL": 25
+      },
+      "mismatches": [],
+      "quality": {
+        "latest": 36,
+        "latestMissing": 12
+      },
+      "replay": {
+        "scope": 12,
+        "sourceExact": true,
+        "strategyExact": true,
+        "riskExact": true,
+        "positionExact": true,
+        "gradeCounts": {
+          "UNRATED": 36
+        },
+        "sourceGrades": {
+          "C": 9,
+          "U": 3
+        },
+        "fullWindowHash": "a228622386e18b22df1b3213d97eca93770ce16396c569d05dc07a34cc9937f6",
+        "candidateWindowHash": "a228622386e18b22df1b3213d97eca93770ce16396c569d05dc07a34cc9937f6",
+        "historicalQuoteStatus": "NOT_AVAILABLE_NO_LIVE_ENTRY"
+      }
+    },
+    {
+      "slot": 1797894900000,
+      "expectedFrames": 48,
+      "matchedFrames": 48,
+      "mismatchedFrames": 0,
+      "failedFrames": 0,
+      "comparedBars": 9126,
+      "indicatorFrames": 48,
+      "indicatorMatches": 48,
+      "modes": {
+        "INCREMENTAL": 5,
+        "REUSE": 18,
+        "FULL": 25
+      },
+      "mismatches": [],
+      "quality": {
+        "latest": 36,
+        "latestMissing": 12
+      },
+      "replay": {
+        "scope": 12,
+        "sourceExact": true,
+        "strategyExact": true,
+        "riskExact": true,
+        "positionExact": true,
+        "gradeCounts": {
+          "UNRATED": 36
+        },
+        "sourceGrades": {
+          "C": 9,
+          "U": 3
+        },
+        "fullWindowHash": "61b8e3ada992850fb6259d76c7072a782541f969eb8f531eed688d0ade43ca04",
+        "candidateWindowHash": "61b8e3ada992850fb6259d76c7072a782541f969eb8f531eed688d0ade43ca04",
+        "historicalQuoteStatus": "NOT_AVAILABLE_NO_LIVE_ENTRY"
+      }
+    }
+  ],
+  "dailyBoundaryTests": [
+    {
+      "market": "KRW-BTC",
+      "valid": false,
+      "latestClosedEnd": 1797951600000,
+      "expected": 1797897600000
+    },
+    {
+      "market": "KRW-ETH",
+      "valid": false,
+      "latestClosedEnd": 1797951600000,
+      "expected": 1797897600000
+    },
+    {
+      "market": "KRW-SOL",
+      "valid": false,
+      "latestClosedEnd": 1797951600000,
+      "expected": 1797897600000
+    }
+  ],
+  "result": "SAMPLE_PARITY_INCOMPLETE_OR_DIFFERENT",
+  "finishedAt": 1797903042037
+}
