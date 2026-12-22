@@ -1,0 +1,174 @@
+{
+  "provenance": "PUBLISHED_ACTUAL_SEARCH_REPORT_NOT_RAW_REPLAY",
+  "asOf": 1797737400000,
+  "priorRunId": "50575958347",
+  "liveExchangeCalls": 0,
+  "schema": "dark-grade-selection-shadow-v1",
+  "scope": 489,
+  "branchRows": 1467,
+  "statusCounts": {
+    "NO_SETUP": 459,
+    "OBSERVATION_UNRATED": 125,
+    "RISK_BLOCKED": 56,
+    "DATA_UNVERIFIED": 821,
+    "SEPARATE_MARKET": 6
+  },
+  "byStrategy": {
+    "PULLBACK": {
+      "grades": {
+        "UNRATED": 489
+      },
+      "status": {
+        "NO_SETUP": 217,
+        "DATA_UNVERIFIED": 214,
+        "OBSERVATION_UNRATED": 46,
+        "RISK_BLOCKED": 10,
+        "SEPARATE_MARKET": 2
+      }
+    },
+    "REBOUND": {
+      "grades": {
+        "UNRATED": 486,
+        "C": 2,
+        "B": 1
+      },
+      "status": {
+        "OBSERVATION_UNRATED": 72,
+        "RISK_BLOCKED": 33,
+        "DATA_UNVERIFIED": 234,
+        "NO_SETUP": 148,
+        "SEPARATE_MARKET": 2
+      }
+    },
+    "MOMENTUM": {
+      "grades": {
+        "UNRATED": 488,
+        "BPLUS": 1
+      },
+      "status": {
+        "NO_SETUP": 94,
+        "RISK_BLOCKED": 13,
+        "DATA_UNVERIFIED": 373,
+        "OBSERVATION_UNRATED": 7,
+        "SEPARATE_MARKET": 2
+      }
+    }
+  },
+  "ratedCount": 4,
+  "ratedExamples": [
+    {
+      "symbol": "KRW-AT",
+      "name": "아프로",
+      "kind": "REBOUND",
+      "sourceGrade": "C",
+      "sourceScore": 50,
+      "observationGrade": "C",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "C",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "CORE_NOT_PASSED",
+        "NET_RR_BELOW_1_5",
+        "STRICT_REBOUND_STRUCTURE_MISSING"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-AT",
+      "name": "아프로",
+      "kind": "MOMENTUM",
+      "sourceGrade": "BPLUS",
+      "sourceScore": 79,
+      "observationGrade": "BPLUS",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "BPLUS",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "PRICE_STRUCTURE_AND_TRIGGER",
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "ACTIVITY_DETAIL_UNVERIFIED",
+        "CORE_NOT_PASSED",
+        "FRESH_QUOTE_REQUIRED",
+        "NET_RR_BELOW_1_5",
+        "ORIGINAL_CORE_NOT_PASSED",
+        "QUOTE_PLAN_UNVERIFIED"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-EGLD",
+      "name": "멀티버스엑스",
+      "kind": "REBOUND",
+      "sourceGrade": "B",
+      "sourceScore": 65,
+      "observationGrade": "B",
+      "firstGrade": "B",
+      "lastConfirmedGrade": "B",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "PRICE_STRUCTURE_AND_TRIGGER",
+        "VERIFIED_EXECUTED_BUY_PRESSURE"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "ACTIVITY_FLOOR_MISSING",
+        "CORE_NOT_PASSED",
+        "NET_LOSS_ABOVE_RESEARCH_CAP",
+        "NET_LOSS_OUTSIDE_CAP",
+        "NET_RR_BELOW_1_5",
+        "QUOTE_REBOUND_DISTANCE_UNVERIFIED",
+        "REBOUND_DISTANCE_UNVERIFIED",
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    },
+    {
+      "symbol": "KRW-ARK",
+      "name": "아크",
+      "kind": "REBOUND",
+      "sourceGrade": "C",
+      "sourceScore": 61,
+      "observationGrade": "C",
+      "firstGrade": "C",
+      "lastConfirmedGrade": "C",
+      "selectionGrade": null,
+      "phase": "BALANCED_OBSERVED",
+      "families": [
+        "VERIFIED_EXECUTED_BUY_PRESSURE",
+        "VOLUME_AND_TURNOVER"
+      ],
+      "status": "RISK_BLOCKED",
+      "reasons": [
+        "CLOSED_TRIGGER_MISSING",
+        "CORE_NOT_PASSED",
+        "NET_RR_BELOW_1_5"
+      ],
+      "entryAllowed": false,
+      "ordersEnabled": false,
+      "alertsEnabled": false
+    }
+  ],
+  "selectionGrades": {},
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "entryAllowed": false,
+  "productionPublished": false
+}
