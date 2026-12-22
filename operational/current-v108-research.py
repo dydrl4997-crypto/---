@@ -106,7 +106,13 @@ class Engine:
    if k not in state and k.split('|')[0] not in seen:state[k]={**v,'currentGrade':None,'currentValidGrade':None,'event':'NOT_OBSERVED','lastObservationAt':t}
   q=sorted(watches.values(),key=lambda x:(-RANK[x['grade']],-(x['turnover24h'] if val(x['turnover24h']) else 0),x['symbol']))
   selected=[x for x in q if val(x['turnover24h']) and x['turnover24h']>=3e8][:10]
-  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'earlyResearchSummary':{'counts':dict(research_counts),'policy':'SHADOW_COMPARISON_ONLY','baselineGradeUnchanged':True,'benchmarkAvailable':benchmark is not None,'gradeOverride':False},'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
+  priority=[]
+  for r in rows:
+   ks=[k for k,b in r['branches'].items() if b['currentGrade']=='BMINUS' and b['earlyResearch']['leaderFilterBminus']]
+   if ks:
+    rel=r['context']['earlyStrengthResearch']['relativeStrength'];priority.append({'symbol':r['symbol'],'name':r['name'],'branches':ks,'relative1hPP':rel['relative1hPP'],'relative4hPP':rel['relative4hPP'],'validGradeVerified':any(r['branches'][k]['currentValidGrade']=='BMINUS' for k in ks),'turnover24h':r['turnover24h'],'status':'RESEARCH_WATCH_PRIORITY_ONLY','entryAllowed':False})
+  priority.sort(key=lambda r:(-r['relative1hPP'],-(r['turnover24h'] if val(r['turnover24h']) else 0),r['symbol']))
+  return {'schema':SCHEMA,'asOf':t,'scope':len(seen),'fullMarketCoverage':batch.get('fullMarketCoverage') is True,'counts':dict(counts),'events':events,'watchCandidates':q,'watchSelected':selected,'rows':rows,'market':batch.get('market'),'positionContext':batch.get('positionContext',{'status':'NO_POSITION_INPUT'}),'threshold':self.threshold,'earlyResearchPriority':priority[:10],'earlyResearchSummary':{'counts':dict(research_counts),'policy':'SHADOW_COMPARISON_ONLY','baselineGradeUnchanged':True,'benchmarkAvailable':benchmark is not None,'gradeOverride':False},'legacyScannerUsed':False,'actualProfitVerified':False,**SAFE},{'schema':SCHEMA,'asOf':t,'branches':state,'marketState':batch.get('marketState')}
 def save(path,obj):
  path=pathlib.Path(path);path.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf-8') as f:json.dump(obj,f,ensure_ascii=False,allow_nan=False,separators=(',',':'));temp=f.name
