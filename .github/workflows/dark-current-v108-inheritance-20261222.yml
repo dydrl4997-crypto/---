@@ -1,0 +1,49 @@
+name: DARK current V108 inheritance integration verification
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-current-v108-inheritance-20261222.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check original lock and all connected research regression tests
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          python3 dark-r14/scanner/research-v108/test_strategy.py
+          python3 operational/test-grade-selection-shadow.py
+          python3 operational/test-bminus-watch-shadow.py
+          python3 dark-r14/scanner/research-v113/test_context.py
+          python3 dark-r14/scanner/research-v114/test_wave_watch.py
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          node operational/test-current-v108-snapshot.mjs dark-r14/scanner
+          for f in dark-r14/scanner/tests/test-v{105-market,106-market,115-position-review,90-pullback,901-sensitivity,91-rebound,911-gaps,92-momentum,93-exit-wave,94-integration}.mjs; do node "$f"; done
+      - name: Bounded fixed historical cohort recollection without all-market daily scan
+        run: node operational/collect-bminus-replay.mjs dark-r14/scanner ephemeral-unified operational/evidence/v108-rise-collection-2026-12-22.json
+      - name: Verify unified V108 research and progression on real candles
+        run: python3 operational/replay-current-v108-unified.py dark-r14/scanner ephemeral-unified/input.json ephemeral-unified/retest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dark-current-v108-inheritance-evidence
+          path: |
+            ephemeral-unified/collection.json
+            ephemeral-unified/retest.json
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Delete transient input
+        if: always()
+        run: rm -f ephemeral-unified/input.json
