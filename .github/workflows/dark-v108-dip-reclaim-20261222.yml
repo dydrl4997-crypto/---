@@ -1,0 +1,51 @@
+name: DARK current V108 dip reclaim research
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-v108-dip-reclaim-20261222.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned source, existing and new tests
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          git show 5f8e40e3d796899e98e842d5d0214a1b18e2e6ee:operational/current-v108-research.py > operational/.previous-current-v108-dip.py
+          python3 dark-r14/scanner/research-v108/test_strategy.py
+          python3 operational/test-grade-selection-shadow.py
+          python3 operational/test-bminus-watch-shadow.py
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-early-strength-research.py
+          python3 operational/test-dip-reclaim-research.py
+          node operational/test-current-v108-snapshot.mjs dark-r14/scanner
+          node operational/test-current-v108-collect.mjs dark-r14/scanner
+      - name: Collect only 24 public closed-candle pages
+        run: node operational/collect-dip-reclaim.mjs dark-r14/scanner ephemeral-dip operational/evidence/v108-strength-holdout-2026-12-22.json
+      - name: Reproduce 10 paths, check exact parity and derive causal reclaim diagnostics
+        run: python3 operational/evaluate-dip-reclaim.py dark-r14/scanner ephemeral-dip/input.json ephemeral-dip/result.json operational/.previous-current-v108-dip.py operational/evidence/v108-strength-holdout-2026-12-22.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dark-dip-reclaim-evidence
+          path: |
+            ephemeral-dip/collection.json
+            ephemeral-dip/result.json
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Remove raw candle pages
+        if: always()
+        run: rm -f ephemeral-dip/input.json operational/.previous-current-v108-dip.py
