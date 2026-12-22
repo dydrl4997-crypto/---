@@ -1,0 +1,33 @@
+name: DARK observed daily candle boundary accuracy
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-incremental-daily-boundary-20261222.yml']
+permissions:
+  contents: read
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source and daily boundary safety
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          node operational/test-incremental-daily-boundary.mjs
+      - name: Only nine read-only daily requests; verify actual grid and closed vs provisional
+        run: node operational/live-incremental-daily-audit.mjs dark-r14/scanner daily-evidence
+      - name: Retain aggregate status only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-incremental-daily-summary
+          path: daily-evidence/summary.json
+          if-no-files-found: warn
+          retention-days: 1
