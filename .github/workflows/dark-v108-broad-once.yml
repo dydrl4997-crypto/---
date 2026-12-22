@@ -1,0 +1,57 @@
+name: DARK V108 expanded 60-market isolated proof
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-v108-broad-once.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dark-v108-broad-once
+  cancel-in-progress: false
+jobs:
+  broad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 54bb9183deb72f42e29555c38acd12e075a671d0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen input and expanded scope
+        run: |
+          test "$(git rev-parse HEAD)" = "54bb9183deb72f42e29555c38acd12e075a671d0"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-v108-data-quality.mjs
+          node operational/test-broad-scope.mjs
+          node operational/test-broad-collector.mjs dark-r14/scanner
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+          node operational/test-current-v108-collect.mjs dark-r14/scanner
+      - name: One actual bounded 60-market read-only scan
+        env:
+          DARK_ENGINE_COMMIT: 54bb9183deb72f42e29555c38acd12e075a671d0
+        run: |
+          mkdir -p empty-prior out
+          node operational/broad-user-scan.mjs dark-r14/scanner out empty-prior
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const d=JSON.parse(readFileSync('out/latest.json','utf8'));
+          assert.equal(d.discovery.stage,'BROAD_60_ISOLATED');
+          assert.equal(d.scope,d.rows.length);
+          assert(d.scope>0&&d.scope<=60&&d.api.calls<=280);
+          assert.equal(d.discovery.eligibleFreshCovered+d.discovery.eligibleFreshDeferred,d.discovery.eligibleFreshNoWarning);
+          assert.equal(new Set(d.rows.map(r=>r.symbol)).size,d.scope);
+          assert(d.rows.every(r=>r.branches.length===3&&r.branches.every(b=>b.entryAllowed===false)));
+          assert(!d.ordersEnabled&&!d.alertsEnabled&&!d.entryAllowed&&!d.fullMarketCoverage&&!d.legacyScannerUsed);
+          console.log('DARK_BROAD_ACTUAL '+JSON.stringify({runId:d.runId,asOf:d.asOf,finishedAt:d.finishedAt,scope:d.scope,discovery:d.discovery,quality:d.quality,api:d.api,counts:d.counts,watch:d.watch,bytes:Buffer.byteLength(readFileSync('out/latest.json'))}));
+          JS
+      - name: Delete ephemeral market data
+        if: always()
+        run: rm -rf out empty-prior dark-r14
