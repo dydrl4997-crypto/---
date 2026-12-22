@@ -1,0 +1,265 @@
+{
+  "schema": "dark-unified-v108-fixed-cohort-v1",
+  "symbolTimes": 2175,
+  "branchRows": 6525,
+  "sameFrameHashes": 15,
+  "apiCalls": 120,
+  "apiErrors": 0,
+  "counts": {
+    "UNRATED": 6444,
+    "BMINUS": 68,
+    "C": 1,
+    "B": 12
+  },
+  "transitions": {
+    "BMINUS_TO_B": 1,
+    "B_TO_BMINUS": 1,
+    "B_INTERNAL_PROGRESS": 1
+  },
+  "pathAuditStatuses": {
+    "COMPLETE": 41,
+    "PATH_UNVERIFIED": 1,
+    "PENDING": 7
+  },
+  "sourceGradeCounts": {
+    "UNRATED": 6512,
+    "RATED": 13
+  },
+  "cohorts": {
+    "WINNER": {
+      "markets": 10,
+      "BminusOrBOrABeforeBoundary": 3,
+      "BminusBeforeBoundary": 2,
+      "BBeforeBoundary": 1,
+      "ABeforeBoundary": 0
+    },
+    "CONTROL": {
+      "markets": 5,
+      "BminusOrBOrABeforeBoundary": 3,
+      "BminusBeforeBoundary": 3,
+      "BBeforeBoundary": 2,
+      "ABeforeBoundary": 0
+    }
+  },
+  "symbols": {
+    "KRW-HOME": {
+      "cohort": "WINNER",
+      "first10": 1797847200000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-FRAX": {
+      "cohort": "WINNER",
+      "first10": 1797826500000,
+      "firstByGrade": {
+        "BMINUS": {
+          "at": 1797735600000,
+          "kind": "REBOUND",
+          "before": true
+        }
+      },
+      "preGrades": [
+        "BMINUS"
+      ],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-GEN": {
+      "cohort": "WINNER",
+      "first10": 1797782400000,
+      "firstByGrade": {
+        "BMINUS": {
+          "at": 1797758100000,
+          "kind": "MOMENTUM",
+          "before": true
+        },
+        "B": {
+          "at": 1797821100000,
+          "kind": "MOMENTUM",
+          "before": false
+        }
+      },
+      "preGrades": [
+        "BMINUS"
+      ],
+      "events": {
+        "B_TO_BMINUS": 1
+      },
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-KAT": {
+      "cohort": "WINNER",
+      "first10": 1797856200000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-AIOZ": {
+      "cohort": "WINNER",
+      "first10": 1797835500000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-GWEI": {
+      "cohort": "WINNER",
+      "first10": 1797860700000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-META2": {
+      "cohort": "WINNER",
+      "first10": 1797814800000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-HUMA": {
+      "cohort": "WINNER",
+      "first10": 1797852600000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-TRUST": {
+      "cohort": "WINNER",
+      "first10": 1797855300000,
+      "firstByGrade": {
+        "B": {
+          "at": 1797853500000,
+          "kind": "REBOUND",
+          "before": true
+        }
+      },
+      "preGrades": [
+        "B"
+      ],
+      "events": {
+        "B_INTERNAL_PROGRESS": 1
+      },
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-XDP": {
+      "cohort": "WINNER",
+      "first10": 1797807600000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-ETH": {
+      "cohort": "CONTROL",
+      "first10": null,
+      "firstByGrade": {
+        "BMINUS": {
+          "at": 1797759000000,
+          "kind": "REBOUND",
+          "before": true
+        },
+        "B": {
+          "at": 1797772500000,
+          "kind": "REBOUND",
+          "before": true
+        }
+      },
+      "preGrades": [
+        "B",
+        "BMINUS"
+      ],
+      "events": {
+        "BMINUS_TO_B": 1
+      },
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-ENA": {
+      "cohort": "CONTROL",
+      "first10": null,
+      "firstByGrade": {
+        "BMINUS": {
+          "at": 1797773400000,
+          "kind": "MOMENTUM",
+          "before": true
+        }
+      },
+      "preGrades": [
+        "BMINUS"
+      ],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-HYPE": {
+      "cohort": "CONTROL",
+      "first10": null,
+      "firstByGrade": {
+        "C": {
+          "at": 1797739200000,
+          "kind": "PULLBACK",
+          "before": true
+        },
+        "BMINUS": {
+          "at": 1797750000000,
+          "kind": "PULLBACK",
+          "before": true
+        },
+        "B": {
+          "at": 1797752700000,
+          "kind": "PULLBACK",
+          "before": true
+        }
+      },
+      "preGrades": [
+        "B",
+        "BMINUS",
+        "C"
+      ],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-MAPO": {
+      "cohort": "CONTROL",
+      "first10": 1797779700000,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    },
+    "KRW-ZEST": {
+      "cohort": "CONTROL",
+      "first10": null,
+      "firstByGrade": {},
+      "preGrades": [],
+      "events": {},
+      "valid": 0,
+      "reviews": 0
+    }
+  },
+  "validGrades": 0,
+  "reviews": 0,
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "legacyScannerUsed": false,
+  "productionPublished": false,
+  "limitations": "Same outcome-selected cohort, no historical warning/tape/quotes, no independent holdout, actual trade performance unverified. Current observation and valid grade separated. No raw inputs retained."
+}
