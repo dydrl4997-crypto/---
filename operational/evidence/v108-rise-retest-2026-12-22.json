@@ -1,0 +1,1283 @@
+{
+  "schema": "dark-v108-rise-retrospective-v1",
+  "dateKst": "2026-12-21",
+  "legacyScannerUsed": false,
+  "originalV108Unchanged": true,
+  "scope": 15,
+  "observations": 2175,
+  "branchRows": 6525,
+  "futureExcludedChecks": 2175,
+  "cohorts": {
+    "WINNER": {
+      "markets": 10,
+      "dayCloseMatches": 10,
+      "slotsPerMarket": 145,
+      "grades": {
+        "UNRATED": 4345,
+        "BPLUS": 3,
+        "B": 2
+      },
+      "preGrades": {
+        "UNRATED": 3274,
+        "B": 1,
+        "BPLUS": 1
+      },
+      "phases": {
+        "NO_OBSERVATION": 3600,
+        "SENSITIVE_ONLY": 265,
+        "BALANCED_OBSERVED": 485
+      },
+      "preReasons": {
+        "SOURCE_ENTRY_EXCLUDED": 37,
+        "ACTIVITY_FLOOR_MISSING": 325,
+        "CLOSED_TRIGGER_MISSING": 333,
+        "PLAN_CUTOFF_PRICE_UNAVAILABLE": 17,
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE": 45,
+        "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED": 37,
+        "STRICT_REBOUND_STRUCTURE_MISSING": 178,
+        "CORE_15m_NO_TRADE_OBSERVATION_ONLY": 200,
+        "PLAN_CUTOFF_PRICE_MISMATCH": 81,
+        "NET_RR_BELOW_1_5": 204,
+        "INVALID_TICK_ROUNDED_PLAN": 32,
+        "REBOUND_15분 윗꼬리·매도 압력 의심": 8,
+        "MOMENTUM_15분 정상 공백 관찰만": 7,
+        "MOMENTUM_NO_CHASE_RECHECK": 40,
+        "STRICT_MOMENTUM_STRUCTURE_MISSING": 47,
+        "NET_LOSS_ABOVE_RESEARCH_CAP": 55,
+        "PULLBACK_F02": 29,
+        "ANCHOR_DISTANCE_UNVERIFIED": 74,
+        "PULLBACK_F06": 5,
+        "NO_STRUCTURAL_PLAN": 97,
+        "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING": 100,
+        "CORE_15m_UNKNOWN_GAP": 2,
+        "REBOUND_GAP_OBSERVATION_ONLY": 34,
+        "CORE_1h_NO_TRADE_OBSERVATION_ONLY": 43,
+        "MOMENTUM_1시간 정상 공백 관찰만": 1,
+        "MOMENTUM_15분 데이터 미검증 · 1시간 후보만 관찰": 12,
+        "REBOUND_DISTANCE_UNVERIFIED": 39,
+        "PULLBACK_F04": 36
+      },
+      "transitions": {
+        "B->BPLUS": 1
+      },
+      "technicalOnlyRows": 0,
+      "selectionRows": 0,
+      "firstSensitiveMarkets": 9,
+      "firstSensitiveBefore10Markets": 8,
+      "firstBalancedMarkets": 9,
+      "firstBalancedBefore10Markets": 8,
+      "firstBMarkets": 2,
+      "firstBBefore10Markets": 1,
+      "firstBplusMarkets": 2,
+      "firstBplusBefore10Markets": 1,
+      "firstPaperReadyMarkets": 0,
+      "firstPaperReadyBefore10Markets": 0,
+      "BOrBplusBefore10Markets": 1
+    },
+    "CONTROL": {
+      "markets": 5,
+      "dayCloseMatches": 5,
+      "slotsPerMarket": 145,
+      "grades": {
+        "UNRATED": 2167,
+        "BPLUS": 2,
+        "C": 1,
+        "B": 5
+      },
+      "preGrades": {
+        "UNRATED": 2153,
+        "BPLUS": 1,
+        "C": 1,
+        "B": 5
+      },
+      "phases": {
+        "NO_OBSERVATION": 1560,
+        "BALANCED_OBSERVED": 466,
+        "SENSITIVE_ONLY": 149
+      },
+      "preReasons": {
+        "STRICT_REBOUND_STRUCTURE_MISSING": 212,
+        "ACTIVITY_FLOOR_MISSING": 390,
+        "CLOSED_TRIGGER_MISSING": 408,
+        "NET_RR_BELOW_1_5": 228,
+        "MOMENTUM_NO_CHASE_RECHECK": 52,
+        "STRICT_MOMENTUM_STRUCTURE_MISSING": 63,
+        "INVALID_TICK_ROUNDED_PLAN": 71,
+        "REBOUND_15분 윗꼬리·매도 압력 의심": 15,
+        "REBOUND_DISTANCE_UNVERIFIED": 24,
+        "PULLBACK_F02": 76,
+        "NO_STRUCTURAL_PLAN": 136,
+        "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE": 19,
+        "ANCHOR_DISTANCE_UNVERIFIED": 113,
+        "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING": 117,
+        "PULLBACK_F04": 26,
+        "PULLBACK_F06": 14,
+        "NET_LOSS_ABOVE_RESEARCH_CAP": 33,
+        "CORE_15m_NO_TRADE_OBSERVATION_ONLY": 90,
+        "MOMENTUM_15분 데이터 미검증 · 1시간 후보만 관찰": 20,
+        "CORE_1h_NO_TRADE_OBSERVATION_ONLY": 109,
+        "SOURCE_ENTRY_EXCLUDED": 18,
+        "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED": 18,
+        "REBOUND_GAP_OBSERVATION_ONLY": 52,
+        "PLAN_CUTOFF_PRICE_MISMATCH": 18,
+        "PLAN_CUTOFF_PRICE_UNAVAILABLE": 3,
+        "MOMENTUM_15분 정상 공백 관찰만": 6,
+        "CORE_15m_UNKNOWN_GAP": 1
+      },
+      "transitions": {},
+      "technicalOnlyRows": 0,
+      "selectionRows": 0,
+      "firstSensitiveMarkets": 5,
+      "firstSensitiveBefore10Markets": 5,
+      "firstBalancedMarkets": 5,
+      "firstBalancedBefore10Markets": 5,
+      "firstBMarkets": 1,
+      "firstBBefore10Markets": 1,
+      "firstBplusMarkets": 2,
+      "firstBplusBefore10Markets": 1,
+      "firstPaperReadyMarkets": 0,
+      "firstPaperReadyBefore10Markets": 0,
+      "BOrBplusBefore10Markets": 2
+    }
+  },
+  "limitations": [
+    "Outcome-selected cohort; not prospective precision/recall or strategy profitability.",
+    "Historical warnings, ticker and trade tape unavailable: actual A/B+ eligibility cannot be verified.",
+    "Technical-only row removes UNKNOWN historical warning from diagnostic reason set only; actual decision always blocked.",
+    "Control returns abs<=3% at day close; not false positive label, intraday moves possible.",
+    "Future 4h path relative to signal close; not executable fill or PnL."
+  ],
+  "ordersEnabled": false,
+  "alertsEnabled": false,
+  "productionPublished": false,
+  "symbols": [
+    {
+      "symbol": "KRW-HOME",
+      "name": "디파이앱",
+      "cohort": "WINNER",
+      "pct": 134.88649940262846,
+      "turnover": 21949961975.780403,
+      "validDayClose": true,
+      "first10": 1797847200000,
+      "firstSensitive": {
+        "slot": 1797762600000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 4.196,
+        "before10": true,
+        "signals": [],
+        "hard": [],
+        "soft": [],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797768000000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "R04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "PLAN_CUTOFF_PRICE_UNAVAILABLE",
+          "SOURCE_ENTRY_EXCLUDED",
+          "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-FRAX",
+      "name": "프랙스",
+      "cohort": "WINNER",
+      "pct": 18.91252955082743,
+      "turnover": 8529956793.6642065,
+      "validDayClose": true,
+      "first10": 1797826500000,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 405,
+        "before10": true,
+        "signals": [
+          "R01",
+          "R04",
+          "R07"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_LOSS_ABOVE_RESEARCH_CAP",
+          "NET_RR_BELOW_1_5",
+          "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": {
+          "mfePct": 0.49382716049382047,
+          "maePct": -4.444444444444439,
+          "closePct": -4.444444444444439,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 405,
+        "before10": true,
+        "signals": [
+          "R01",
+          "R04",
+          "R07"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_LOSS_ABOVE_RESEARCH_CAP",
+          "NET_RR_BELOW_1_5",
+          "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": {
+          "mfePct": 0.49382716049382047,
+          "maePct": -4.444444444444439,
+          "closePct": -4.444444444444439,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-GEN",
+      "name": "젠레이어",
+      "cohort": "WINNER",
+      "pct": 16.178785017311913,
+      "turnover": 4997470279.627821,
+      "validDayClose": true,
+      "first10": 1797782400000,
+      "firstSensitive": {
+        "slot": 1797758100000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 32,
+        "before10": true,
+        "signals": [
+          "M04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "MOMENTUM_NO_CHASE_RECHECK",
+          "STRICT_MOMENTUM_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797758100000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 32,
+        "before10": true,
+        "signals": [
+          "M04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "MOMENTUM_NO_CHASE_RECHECK",
+          "STRICT_MOMENTUM_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": null
+      },
+      "firstB": {
+        "slot": 1797840000000,
+        "kind": "PULLBACK",
+        "score": 72,
+        "grade": "B",
+        "price": 36.8,
+        "before10": false,
+        "signals": [
+          "P01",
+          "P02",
+          "P04",
+          "P05",
+          "P06",
+          "P14"
+        ],
+        "hard": [
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_LOSS_ABOVE_RESEARCH_CAP",
+          "NET_RR_BELOW_1_5",
+          "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_fourHour",
+          "REFERENCE_thirty"
+        ],
+        "future4h": {
+          "mfePct": 5.951086956521756,
+          "maePct": -5.923913043478257,
+          "closePct": 0,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstBplus": {
+        "slot": 1797821100000,
+        "kind": "MOMENTUM",
+        "score": 75,
+        "grade": "BPLUS",
+        "price": 40.3,
+        "before10": false,
+        "signals": [
+          "M01",
+          "M04"
+        ],
+        "hard": [
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": {
+          "mfePct": 0.6699751861042325,
+          "maePct": -13.821339950372213,
+          "closePct": -13.771712158808924,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-KAT",
+      "name": "카타나",
+      "cohort": "WINNER",
+      "pct": 34.1370995521874,
+      "turnover": 4927411043.487783,
+      "validDayClose": true,
+      "first10": 1797856200000,
+      "firstSensitive": {
+        "slot": 1797739200000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 2.931,
+        "before10": true,
+        "signals": [],
+        "hard": [],
+        "soft": [],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797789600000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 2.888,
+        "before10": true,
+        "signals": [
+          "R04",
+          "R07"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": null
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-AIOZ",
+      "name": "아이오즈네트워크",
+      "cohort": "WINNER",
+      "pct": 19.450489662676816,
+      "turnover": 4368800369.038207,
+      "validDayClose": true,
+      "first10": 1797835500000,
+      "firstSensitive": null,
+      "firstBalanced": null,
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-GWEI",
+      "name": "이더가스",
+      "cohort": "WINNER",
+      "pct": 17.659425367904703,
+      "turnover": 3173686935.9526157,
+      "validDayClose": true,
+      "first10": 1797860700000,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 14.06,
+        "before10": true,
+        "signals": [
+          "R02",
+          "R04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 14.06,
+        "before10": true,
+        "signals": [
+          "R02",
+          "R04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": null
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-META2",
+      "name": "메타다오",
+      "cohort": "WINNER",
+      "pct": 25.471302890657732,
+      "turnover": 2988230655.105891,
+      "validDayClose": true,
+      "first10": 1797814800000,
+      "firstSensitive": {
+        "slot": 1797841800000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 3058,
+        "before10": false,
+        "signals": [],
+        "hard": [],
+        "soft": [],
+        "future4h": {
+          "mfePct": 20.994113799869197,
+          "maePct": -14.584695879659904,
+          "closePct": 12.622629169391764,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstBalanced": {
+        "slot": 1797865200000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 2995,
+        "before10": false,
+        "signals": [
+          "M04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "MOMENTUM_1시간 정상 공백 관찰만",
+          "MOMENTUM_NO_CHASE_RECHECK",
+          "NET_LOSS_ABOVE_RESEARCH_CAP",
+          "NET_RR_BELOW_1_5",
+          "STOP_DISTANCE_OUTSIDE_EXISTING_RANGE",
+          "STRICT_MOMENTUM_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": {
+          "mfePct": 3.8397328881469184,
+          "maePct": -7.9465776293823005,
+          "closePct": -2.9048414023372326,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-HUMA",
+      "name": "후마파이낸스",
+      "cohort": "WINNER",
+      "pct": 11.467399602992812,
+      "turnover": 2050921366.6712713,
+      "validDayClose": true,
+      "first10": 1797852600000,
+      "firstSensitive": {
+        "slot": 1797739200000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 6.684,
+        "before10": true,
+        "signals": [
+          "R07"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "REBOUND_GAP_OBSERVATION_ONLY",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797739200000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 6.684,
+        "before10": true,
+        "signals": [
+          "R07"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "REBOUND_GAP_OBSERVATION_ONLY",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": null
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-XDP",
+      "name": "도플러파이낸스",
+      "cohort": "WINNER",
+      "pct": 17.806364251861883,
+      "turnover": 377089054.80044967,
+      "validDayClose": true,
+      "first10": 1797807600000,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P04",
+          "P05"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P04",
+          "P05"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-TRUST",
+      "name": "인튜이션",
+      "cohort": "WINNER",
+      "pct": 15.454545454545453,
+      "turnover": 1083846868.9879498,
+      "validDayClose": true,
+      "first10": 1797855300000,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P03",
+          "P04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P03",
+          "P04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstB": {
+        "slot": 1797853500000,
+        "kind": "REBOUND",
+        "score": 72,
+        "grade": "B",
+        "price": 119,
+        "before10": true,
+        "signals": [
+          "R01"
+        ],
+        "hard": [
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "REBOUND_DISTANCE_UNVERIFIED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ],
+        "future4h": {
+          "mfePct": 9.243697478991585,
+          "maePct": -1.6806722689075682,
+          "closePct": 6.72268907563025,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstBplus": {
+        "slot": 1797854400000,
+        "kind": "REBOUND",
+        "score": 75,
+        "grade": "BPLUS",
+        "price": 120,
+        "before10": true,
+        "signals": [
+          "R01"
+        ],
+        "hard": [
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "REBOUND_DISTANCE_UNVERIFIED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": {
+          "mfePct": 8.333333333333325,
+          "maePct": -2.500000000000002,
+          "closePct": 5.000000000000004,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {
+        "B->BPLUS": 1
+      }
+    },
+    {
+      "symbol": "KRW-ETH",
+      "name": "이더리움",
+      "cohort": "CONTROL",
+      "pct": -2.992277992277992,
+      "turnover": 39661830117.513306,
+      "validDayClose": true,
+      "first10": null,
+      "firstSensitive": {
+        "slot": 1797746400000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 2096000,
+        "before10": true,
+        "signals": [
+          "R01",
+          "R04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0.8110687022900853,
+          "maePct": -0.1908396946564861,
+          "closePct": 0.33396946564885344,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstBalanced": {
+        "slot": 1797746400000,
+        "kind": "REBOUND",
+        "score": null,
+        "grade": null,
+        "price": 2096000,
+        "before10": true,
+        "signals": [
+          "R01",
+          "R04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5",
+          "STRICT_REBOUND_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0.8110687022900853,
+          "maePct": -0.1908396946564861,
+          "closePct": 0.33396946564885344,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstB": null,
+      "firstBplus": {
+        "slot": 1797772500000,
+        "kind": "REBOUND",
+        "score": 75,
+        "grade": "BPLUS",
+        "price": 2130000,
+        "before10": true,
+        "signals": [
+          "R01"
+        ],
+        "hard": [
+          "INVALID_TICK_ROUNDED_PLAN",
+          "MARKET_WARNING_OR_UNKNOWN"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0.3286384976525891,
+          "maePct": -3.0985915492957705,
+          "closePct": -1.2206572769953072,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-ENA",
+      "name": "에테나",
+      "cohort": "CONTROL",
+      "pct": -2.92397660818714,
+      "turnover": 5730556697.670686,
+      "validDayClose": true,
+      "first10": null,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": 179,
+        "before10": true,
+        "signals": [
+          "P05",
+          "P06",
+          "P14"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0,
+          "maePct": -3.3519553072625663,
+          "closePct": -2.7932960893854775,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "STOP_TOUCH_FIRST"
+        }
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": 179,
+        "before10": true,
+        "signals": [
+          "P05",
+          "P06",
+          "P14"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0,
+          "maePct": -3.3519553072625663,
+          "closePct": -2.7932960893854775,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "STOP_TOUCH_FIRST"
+        }
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-HYPE",
+      "name": "하이퍼리퀴드",
+      "cohort": "CONTROL",
+      "pct": 1.5126050420168013,
+      "turnover": 3369730099.6951556,
+      "validDayClose": true,
+      "first10": null,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": 89500,
+        "before10": true,
+        "signals": [
+          "P01"
+        ],
+        "hard": [
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "PULLBACK_F02",
+          "PULLBACK_F06"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "REFERENCE_thirty"
+        ],
+        "future4h": {
+          "mfePct": 0.5586592178770999,
+          "maePct": -0.7821229050279377,
+          "closePct": 0.3910614525139744,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": 89500,
+        "before10": true,
+        "signals": [
+          "P01"
+        ],
+        "hard": [
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "PULLBACK_F02",
+          "PULLBACK_F06"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "REFERENCE_thirty"
+        ],
+        "future4h": {
+          "mfePct": 0.5586592178770999,
+          "maePct": -0.7821229050279377,
+          "closePct": 0.3910614525139744,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstB": {
+        "slot": 1797752700000,
+        "kind": "PULLBACK",
+        "score": 67,
+        "grade": "B",
+        "price": 89700,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P06",
+          "P14"
+        ],
+        "hard": [
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NET_RR_BELOW_1_5"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "PULLBACK_ACTIVITY_BELOW_STRICT_1_15",
+          "REFERENCE_thirty"
+        ],
+        "future4h": {
+          "mfePct": 0.4459308807134965,
+          "maePct": -0.16722408026755842,
+          "closePct": 0.22296544035673715,
+          "barPath": "NOT_A_FILL",
+          "targetStopPath": "NEITHER"
+        }
+      },
+      "firstBplus": {
+        "slot": 1797865200000,
+        "kind": "REBOUND",
+        "score": 75,
+        "grade": "BPLUS",
+        "price": 90600,
+        "before10": false,
+        "signals": [
+          "R02",
+          "R04",
+          "R07"
+        ],
+        "hard": [
+          "INVALID_TICK_ROUNDED_PLAN",
+          "MARKET_WARNING_OR_UNKNOWN"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED"
+        ],
+        "future4h": {
+          "mfePct": 0.8278145695364225,
+          "maePct": -3.0353200883002196,
+          "closePct": -3.0353200883002196,
+          "barPath": "NOT_A_FILL"
+        }
+      },
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-MAPO",
+      "name": "맵프로토콜",
+      "cohort": "CONTROL",
+      "pct": -1.6176183979730974,
+      "turnover": 1890749406.953505,
+      "validDayClose": true,
+      "first10": 1797779700000,
+      "firstSensitive": {
+        "slot": 1797735600000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": 0.5205,
+        "before10": true,
+        "signals": [],
+        "hard": [],
+        "soft": [],
+        "future4h": null
+      },
+      "firstBalanced": {
+        "slot": 1797735600000,
+        "kind": "MOMENTUM",
+        "score": null,
+        "grade": null,
+        "price": 0.5205,
+        "before10": true,
+        "signals": [
+          "M04"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_NO_TRADE_OBSERVATION_ONLY",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "MOMENTUM_15분 데이터 미검증 · 1시간 후보만 관찰",
+          "MOMENTUM_NO_CHASE_RECHECK",
+          "NO_STRUCTURAL_PLAN",
+          "STRICT_MOMENTUM_STRUCTURE_MISSING"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT"
+        ],
+        "future4h": null
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    },
+    {
+      "symbol": "KRW-ZEST",
+      "name": "제스트프로토콜",
+      "cohort": "CONTROL",
+      "pct": -2.3622047244094446,
+      "turnover": 367626533.5659765,
+      "validDayClose": true,
+      "first10": null,
+      "firstSensitive": {
+        "slot": 1797739200000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P06"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "PULLBACK_F02",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstBalanced": {
+        "slot": 1797739200000,
+        "kind": "PULLBACK",
+        "score": null,
+        "grade": null,
+        "price": null,
+        "before10": true,
+        "signals": [
+          "P01",
+          "P06"
+        ],
+        "hard": [
+          "ACTIVITY_FLOOR_MISSING",
+          "ANCHOR_DISTANCE_UNVERIFIED",
+          "CLOSED_TRIGGER_MISSING",
+          "CORE_15m_SOURCE_OR_LATEST_UNVERIFIED",
+          "CORE_1h_NO_TRADE_OBSERVATION_ONLY",
+          "HOUR_UPTREND_OR_DEFENDED_ANCHOR_MISSING",
+          "MARKET_WARNING_OR_UNKNOWN",
+          "NO_STRUCTURAL_PLAN",
+          "PULLBACK_F02",
+          "SOURCE_ENTRY_EXCLUDED"
+        ],
+        "soft": [
+          "FLOW_UNVERIFIED",
+          "LEGACY_AGGREGATE_DATA_LIMIT",
+          "REFERENCE_thirty"
+        ]
+      },
+      "firstB": null,
+      "firstBplus": null,
+      "firstPaperReady": null,
+      "technicalOnly": 0,
+      "transitions": {}
+    }
+  ]
+}
