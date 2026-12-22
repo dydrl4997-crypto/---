@@ -1,0 +1,75 @@
+name: DARK V108 manual user scan
+on:
+  workflow_dispatch:
+    inputs:
+      markets:
+        description: '비워두면 원화시장 시세 선별 (최대 10개). 지정: KRW-ETH,KRW-SOL 등 최대 9개 + BTC'
+        required: false
+        type: string
+        default: ''
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dark-v108-user-scan.yml']
+permissions:
+  contents: write
+concurrency:
+  group: dark-v108-user-feed
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bfe326281149d527c171cb50f4343f38dcc8a8ea
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-user-feed
+          path: feed
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned engine and bounded manual scope
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "bfe326281149d527c171cb50f4343f38dcc8a8ea"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+          node operational/test-current-v108-collect.mjs dark-r14/scanner
+          node operational/test-user-scan.mjs
+      - name: Actual read-only scan (no orders or alerts)
+        working-directory: engine
+        env:
+          DARK_MANUAL_MARKETS: ${{ inputs.markets }}
+          DARK_ENGINE_COMMIT: bfe326281149d527c171cb50f4343f38dcc8a8ea
+        run: node operational/user-scan.mjs dark-r14/scanner ../out ../feed/current-v108
+      - name: Publish only validated compact public market observations
+        run: |
+          if ! test -s out/latest.json; then echo "Already current; no publication."; exit 0; fi
+          python3 - <<'PY'
+          import json,pathlib
+          a=json.loads(pathlib.Path('out/latest.json').read_text())
+          b=json.loads(pathlib.Path('out/state.json').read_text())
+          assert a['schema']=='dark-v108-mobile-feed-v1' and 0<a['scope']<=10 and a['asOf']==b['asOf']
+          assert not any(a[k] for k in ('ordersEnabled','alertsEnabled','entryAllowed','legacyScannerUsed','fullMarketCoverage'))
+          assert len(a['rows'])==a['scope'] and all(not x['entryAllowed'] for r in a['rows'] for x in r['branches'])
+          assert pathlib.Path('out/latest.json').stat().st_size<=240000 and pathlib.Path('out/state.json').stat().st_size<=180000
+          PY
+          mkdir -p feed/current-v108
+          cp out/latest.json out/state.json feed/current-v108/
+          cd feed
+          git config user.name 'DARK read-only scanner'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add current-v108/latest.json current-v108/state.json
+          git commit -m "Publish bounded V108 observation run ${GITHUB_RUN_ID}"
+          git push origin HEAD:dark-v108-user-feed
+      - name: Remove ephemeral output
+        if: always()
+        run: rm -rf out engine/dark-r14
