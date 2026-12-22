@@ -1,0 +1,45 @@
+name: DARK B-minus early watch fixed cohort retest 2026-12-22
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-bminus-retest-20261222.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify current V108 and candidate rules
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          python3 dark-r14/scanner/research-v108/test_strategy.py
+          python3 operational/test-grade-selection-shadow.py
+          python3 operational/test-bminus-watch-shadow.py
+      - name: Recollect exact prior fixed 15-market cohort (no daily full scan)
+        run: node operational/collect-bminus-replay.mjs dark-r14/scanner ephemeral-bminus operational/evidence/v108-rise-collection-2026-12-22.json
+      - name: Compare two early watch activity floors with current V108
+        run: python3 operational/evaluate-bminus-replay.py dark-r14/scanner ephemeral-bminus/input.json ephemeral-bminus/retest.json
+      - name: Keep only compact results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-bminus-retest-evidence
+          path: |
+            ephemeral-bminus/collection.json
+            ephemeral-bminus/retest.json
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Remove raw transient input
+        if: always()
+        run: rm -f ephemeral-bminus/input.json
