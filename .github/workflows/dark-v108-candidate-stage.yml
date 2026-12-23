@@ -1,0 +1,39 @@
+name: DARK V108 candidate evidence read-only live stage
+on:
+  push:
+    branches: [dark-v108-candidate-evidence-20261223]
+    paths: [.github/workflows/dark-v108-candidate-stage.yml]
+permissions:
+  contents: read
+concurrency:
+  group: dark-v108-daily-feed
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 61ee3bf03eed44019a86a34c7b4d22e8ffa9e999
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-daily-feed
+          path: feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen engine and candidate gates
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "61ee3bf03eed44019a86a34c7b4d22e8ffa9e999"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-candidate-evidence-v108.mjs dark-r14/scanner
+      - name: Test actual public trade evidence without publishing grades
+        working-directory: engine
+        run: node operational/candidate-evidence-live-v108.mjs dark-r14/scanner ../feed
