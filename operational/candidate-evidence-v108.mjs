@@ -43,7 +43,7 @@ export async function enrichEvidence(root,{source,archive,preliminary,api,now=Da
   if(now()>=deadline-4000||!canProbe())break;
   const b=by.get(x.symbol),tape=tapeOK(b,slot)||alreadyRequested.includes(x.symbol)?b.flow?.tape??{status:'UNVERIFIED'}:await fetchFlow(call,x.symbol,archive.markets[x.symbol]['15m'],guard,3);
   info.requested++;const row={...b,flow:{...b.flow,tape}};
-  if(x.approved&&now()<deadline-2500&&canProbe()){
+  if((x.approved||source.qualityPolicy==='V108_RECENT_CORE_V1')&&now()<deadline-2500&&canProbe()){
    info.minuteRequested++;try{const bars=await requestClosed(call,x.symbol,1,slot,15,slot);row.approvedMinute=minuteEvidence(bars,archive.markets[x.symbol]['15m'].at(-1),slot);if(row.approvedMinute.status==='RECONCILED')info.minuteReconciled++;}catch{row.approvedMinute={status:'UNVERIFIED',asOf:slot,entryAllowed:false};}
   }
   changed.set(x.symbol,row);
