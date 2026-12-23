@@ -49,3 +49,5 @@ jobs:
       - name: Remove ephemeral source
         if: always()
         run: rm -rf engine/dark-r14
+
+# isolated diagnostic and compact payload retest
