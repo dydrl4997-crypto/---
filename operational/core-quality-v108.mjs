@@ -58,3 +58,13 @@ export function summarizeCore(rows){
  }
  return {policy:'V108_RECENT_CORE_V1',scope:rows.length,anyReady,byStrategy,frames,gradeOverride:false,entryAllowed:false};
 }
+// The released profiles already accept QUALIFIED. Use that existing state only
+// inside that strategy's profile evaluation, never change the archived quality
+// label, never certify a time window containing missing/synthetic/no-trade bars.
+export function profileInput(row,sets,kind,t,quality=null){
+ if(row.dataStatus!=='PARTIAL'||row.marketWarning!=='NONE'||row.gapPolicy?.entryExcluded!==false)return row;
+ const q=quality??decisionQuality(row,sets,t),checks=q.strategies?.[kind];
+ if(checks?.state!=='REAL_WINDOW_READY')return row;
+ for(const tf of Object.keys(CORE_WINDOWS[kind])){const h=row.dataHealth?.find(x=>x.tf===tf);if(h?.latest!==true||row.candleEnds?.[tf]!==endAt(t,units[tf]))return row;}
+ return {...row,dataStatus:'QUALIFIED',archiveDataStatus:row.dataStatus,qualityQualification:'RECENT_REAL_CORE_ONLY'};
+}
