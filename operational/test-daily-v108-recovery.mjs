@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import {recoveryPlan,trackingBudget} from './daily-v108-recovery.mjs';
+const t=s=>Date.parse('2026-12-23T'+s+'+09:00'),previous=(full,last=full)=>({day:'2026-12-23',baselineAsOf:t(full),asOf:t(last)});
+const p=previous('14:00:00','14:45:00');
+let q=recoveryPlan(t('15:11:45'),p);assert.equal(q.action,'WAIT');assert.equal(q.kind,'FULL');assert.equal(q.waitUntil,t('15:16:01'));
+q=recoveryPlan(t('15:16:01'),p);assert.equal(q.action,'RUN');assert.equal(q.kind,'FULL');assert.equal(q.due,t('15:00:00'));assert(q.catchUp);
+q=recoveryPlan(t('18:31:01'),p);assert.equal(q.kind,'FULL');assert.equal(q.slot,t('18:30:00'));
+q=recoveryPlan(t('18:31:01'),previous('18:30:00'));assert.equal(q.action,'SKIP');assert.equal(q.reason,'ALREADY_PUBLISHED_SLOT');
+q=recoveryPlan(t('18:39:00'),previous('18:15:00'));assert.equal(q.action,'RUN');assert.equal(q.kind,'TRACK');assert.equal(q.slot,t('18:30:00'));
+q=recoveryPlan(t('17:43:56'),previous('15:15:00','17:15:00'));assert.equal(q.action,'WAIT');assert.equal(q.waitUntil,t('17:46:01'));
+q=recoveryPlan(t('06:45:10'),null);assert.equal(q.action,'WAIT');assert.equal(q.waitUntil,t('06:46:01'));
+q=recoveryPlan(t('06:48:01'),null);assert.equal(q.waitUntil,t('07:01:01'));
+q=recoveryPlan(t('14:59:30'),previous('06:45:00','14:30:00'));assert.equal(q.waitUntil,t('15:01:01'));assert.equal(recoveryPlan(q.waitUntil,previous('06:45:00','14:30:00')).kind,'FULL');
+assert.equal(recoveryPlan(t('23:11:30'),previous('15:00:00','22:45:00')).reason,'NEXT_SLOT_OUTSIDE_WINDOW');
+assert.equal(recoveryPlan(t('23:15:01'),p).reason,'OUTSIDE_OPERATING_WINDOW');assert.equal(recoveryPlan(t('06:30:00'),null).action,'SKIP');
+assert.throws(()=>recoveryPlan(t('18:00:00'),previous('18:15:00')),/FUTURE/);
+assert.equal(trackingBudget({day:'2026-12-23',trackBytes:17500000},'2026-12-23'),true);assert.equal(trackingBudget({day:'2026-12-23',trackBytes:17500001},'2026-12-23'),false);assert.equal(trackingBudget({day:'2026-12-22',trackBytes:18000000},'2026-12-23'),true);assert.throws(()=>trackingBudget({day:'2026-12-23',trackBytes:-1},'2026-12-23'));
+console.log('DARK_SCHEDULE_RECOVERY_TEST PASS (late full, late focus, actual cutoff, rollover, duplicate, operating window, storage guard)');
