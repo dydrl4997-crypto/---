@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {decisionQuality,summarizeCore,floorTurnover} from './core-quality-v108.mjs';
+import {decisionQuality,summarizeCore,floorTurnover,profileInput} from './core-quality-v108.mjs';
 const t=Date.parse('2026-12-23T20:00:00+09:00'),K=9*3600000,minutes={'15m':15,'30m':30,'1h':60,'4h':240};
 const sets=Object.fromEntries(Object.entries(minutes).map(([tf,m])=>{const u=m*60000,e=Math.floor((t+K)/u)*u-K;return [tf,Array.from({length:200},(_,i)=>({time:e-(200-i)*u,end:e-(199-i)*u,open:100,high:100,low:100,close:100,volume:2,turnover:20000000}))]}));
 const health=(a,gaps={})=>Object.entries(a).map(([tf,b])=>({tf,expected:Math.floor((t+K)/(minutes[tf]*60000))*(minutes[tf]*60000)-K,sourceFresh:true,error:null,count:b.length,latest:true,gaps:gaps[tf]??[]}));
@@ -16,3 +16,12 @@ assert.equal(floorTurnover(sets['15m'],t),96*20000000);assert.equal(floorTurnove
 assert.deepEqual(sets,initial);assert.equal(summarizeCore([{decisionQuality:a},{decisionQuality:known}]).anyReady,1);
 const bad=structuredClone(sets);bad['4h'].at(-1).volume=0;assert.equal(q(bad).strategies.REBOUND.state,'CORE_UNVERIFIED');assert.equal(q(bad).strategies.PULLBACK.state,'REAL_WINDOW_READY');
 console.log('DARK_RECENT_CORE_TEST PASS (history vs recent, confirmed zero, unknown stop, no synthetic, independent core windows)');
+
+const good={dataStatus:'PARTIAL',marketWarning:'NONE',gapPolicy:{entryExcluded:false},dataHealth:health(reduced,{'15m':[{time:g.time,end:g.end,kind:'NO_TRADE_SUPPORTED'}]}),candleEnds:Object.fromEntries(Object.entries(reduced).map(([k,v])=>[k,v.at(-1).end]))};
+assert.equal(profileInput(good,reduced,'PULLBACK',t).dataStatus,'PARTIAL');
+const historical=structuredClone(sets),o=historical['15m'].splice(0,1)[0],goodOld={...good,dataHealth:health(historical,{'15m':[{time:o.time,end:o.end,kind:'UNKNOWN'}]}),candleEnds:Object.fromEntries(Object.entries(historical).map(([k,v])=>[k,v.at(-1).end]))};
+assert.equal(profileInput(goodOld,historical,'PULLBACK',t).dataStatus,'QUALIFIED');assert.equal(goodOld.dataStatus,'PARTIAL');
+assert.equal(profileInput({...goodOld,marketWarning:'CAUTION'},historical,'PULLBACK',t).dataStatus,'PARTIAL');
+assert.equal(profileInput({...goodOld,gapPolicy:{entryExcluded:true}},historical,'PULLBACK',t).dataStatus,'PARTIAL');
+assert.equal(profileInput({...goodOld,candleEnds:{...goodOld.candleEnds,'1h':t-3600000}},historical,'PULLBACK',t).dataStatus,'PARTIAL');
+console.log('DARK_STRATEGY_PROFILE_QUALIFICATION_TEST PASS (real window only, raw state unchanged, warning, cutoff, no-trade rejected)');
