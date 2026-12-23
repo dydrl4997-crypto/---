@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 265d1b5c136c82102681146a38f348dd0d8bc78d
+          ref: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
           path: engine
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,10 +32,12 @@ jobs:
       - name: Verify frozen engine and regression gates
         working-directory: engine
         run: |
-          test "$(git rev-parse HEAD)" = "265d1b5c136c82102681146a38f348dd0d8bc78d"
+          test "$(git rev-parse HEAD)" = "0ac20f766b22d0f8b6ead31859aa9445c39a99e3"
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-grade-approval.mjs
+          node operational/test-approved-five-v108.mjs
           node operational/test-core-quality-v108.mjs
           node operational/test-sensitive-research-queue.mjs
           node operational/test-candidate-pass-v108.mjs
@@ -52,7 +54,7 @@ jobs:
       - name: Select safe prior state and run expected scheduled mode
         working-directory: engine
         env:
-          DARK_ENGINE_COMMIT: 265d1b5c136c82102681146a38f348dd0d8bc78d
+          DARK_ENGINE_COMMIT: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
         run: |
@@ -87,8 +89,11 @@ jobs:
           assert set(q['byStrategy'])=={'PULLBACK','REBOUND','MOMENTUM'} and all(sum(v.values())==d['scope'] and all(isinstance(x,int) and x>=0 for x in v.values()) for v in q['byStrategy'].values())
           e=d['candidateEvidence']; assert e['policy']=='CURRENT_V108_CANDIDATE_EVIDENCE_V1' and e['entryAllowed'] is False and e['gradeOverride'] is False
           cap=12 if d['fullMarketCoverage'] else 6
-          assert 0<=e.get('verified',0)<=e.get('requested',0)<=cap and e.get('calls',0)<=3*cap+1
+          assert 0<=e.get('verified',0)<=e.get('requested',0)<=cap and e.get('calls',0)<=4*cap+1 and 0<=e.get('minuteReconciled',0)<=e.get('minuteRequested',0)<=cap
           assert 0<=d['researchSelected']<=8 and 0<=d['researchQueueCount']==len(s['researchQueue'])<=80 and all(x['grade'] is None and x['entryAllowed'] is False for x in s['researchQueue'])
+          assert d['approvedPolicy']=='V108_APPROVED_FIVE_20261223' and sum(d['approvedCounts'].values())==5*d['scope']
+          from collections import Counter
+          approved=Counter()
           seen=set()
           for x in d['pages']:
             b=(p/'pages'/x['file']).read_bytes()
@@ -96,8 +101,11 @@ jobs:
             page=json.loads(b);assert page['asOf']==d['asOf'] and page['runId']==d['runId'] and len(page['rows'])==x['count']
             for r in page['rows']:
               assert r['symbol'] not in seen and len(r['branches'])==3 and all(not b['entryAllowed'] for b in r['branches'])
+              assert len(r['approvedBranches'])==5 and {b['kind'] for b in r['approvedBranches']}=={'PULLBACK','SURGE_PULLBACK','REBOUND','BREAKOUT','MOMENTUM'}
+              assert all(b['entryAllowed'] is False and b['grade']==b['validGrade'] and b['grade'] in ('A','B','BMINUS',None) for b in r['approvedBranches'])
+              approved.update(b['grade'] or 'UNRATED' for b in r['approvedBranches'])
               seen.add(r['symbol'])
-          assert len(seen)==d['scope']
+          assert len(seen)==d['scope'] and all(approved[k]==v for k,v in d['approvedCounts'].items())
           print('DARK_DAILY_MANIFEST_VERIFIED',len(seen),len(d['pages']))
           PY
           target=$(python3 -c 'import json; print("daily-v108" if json.load(open("out/index.json"))["fullMarketCoverage"] else "daily-v108-track")')
