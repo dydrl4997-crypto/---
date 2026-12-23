@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 845373db774c1668ab4686b5dcc470387bd8f3ff
+          ref: c37cb05c44e91dcb8060c5ef5962ea7f8a792615
           path: engine
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,19 +32,20 @@ jobs:
       - name: Verify frozen engine and regression gates
         working-directory: engine
         run: |
-          test "$(git rev-parse HEAD)" = "845373db774c1668ab4686b5dcc470387bd8f3ff"
+          test "$(git rev-parse HEAD)" = "c37cb05c44e91dcb8060c5ef5962ea7f8a792615"
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
           node operational/test-daily-v108-session.mjs
           node operational/test-daily-v108-collector.mjs dark-r14/scanner
+          node operational/test-gap-audit-v108.mjs dark-r14/scanner
           node operational/test-v108-data-quality.mjs
           python3 operational/test-current-v108-research.py dark-r14/scanner
           python3 operational/test-dip-reclaim-research.py
       - name: Select safe prior state and run expected scheduled mode
         working-directory: engine
         env:
-          DARK_ENGINE_COMMIT: 845373db774c1668ab4686b5dcc470387bd8f3ff
+          DARK_ENGINE_COMMIT: c37cb05c44e91dcb8060c5ef5962ea7f8a792615
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
         run: |
@@ -87,6 +88,7 @@ jobs:
             baseline=json.loads(pathlib.Path('feed/daily-v108/index.json').read_text())
             assert 1<=d['scope']<=60 and baseline['asOf']==d['baselineAsOf']<d['asOf'] and baseline['day']==d['day']
           assert not any(d[k] for k in ('ordersEnabled','alertsEnabled','entryAllowed','legacyScannerUsed'))
+          a=d['gapAudit']; assert a['policy']=='V108_GAP_V1' and a['syntheticBars']==0 and a['entryAllowed'] is False and a['calls']<=3*a['targetLimit'] and a['targetLimit']==(24 if d['fullMarketCoverage'] else 12)
           seen=set()
           for x in d['pages']:
             b=(p/'pages'/x['file']).read_bytes()
