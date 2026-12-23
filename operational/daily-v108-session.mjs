@@ -26,7 +26,7 @@ export function trackPlan(all,previous,fresh,slot,cap=MAX_TRACK){
 }
 export function buildCandidates(report,prior=null){
  const seen=new Set(report.rows.map(r=>r.symbol)),q=new Map();
- for(const r of report.rows){const valid=r.branches.filter(b=>rank[b.validGrade]&&b.grade===b.validGrade&&!['INVALIDATED','DATA_UNVERIFIED'].includes(b.status));const quality=r.context?.decisionQuality;
+ for(const r of report.rows){const valid=(r.approvedBranches??r.branches).filter(b=>rank[b.validGrade]&&b.grade===b.validGrade&&!['INVALIDATED','DATA_UNVERIFIED'].includes(b.status));const quality=r.context?.decisionQuality;
   const known=typeof r.turnover24h==='number'&&Number.isFinite(r.turnover24h),actual=known&&r.turnover24h>=3e8;
   const lower=!known&&r.marketWarning==='NONE'&&quality?.policy==='V108_RECENT_CORE_V1'&&quality.frames?.['15m']?.latestReal===true&&typeof quality.turnoverLowerBound==='number'&&Number.isFinite(quality.turnoverLowerBound)&&quality.turnoverLowerBound>=3e8;
   if(!valid.length||(!actual&&!lower))continue;valid.sort((a,b)=>rank[b.validGrade]-rank[a.validGrade]);
@@ -48,7 +48,7 @@ export function buildResearchQueue(report,prior=null,candidates=[]){
 }
 const hash=x=>createHash('sha256').update(x).digest('hex');
 export function pack(report,prior=null){
- if(report.entryAllowed!==false||report.ordersEnabled!==false||report.alertsEnabled!==false||report.legacyScannerUsed!==false||report.rows.length!==report.scope||new Set(report.rows.map(r=>r.symbol)).size!==report.scope||report.rows.some(r=>r.branches.length!==3||r.branches.some(b=>b.entryAllowed!==false)))throw Error('INVALID_REPORT');
+ if(report.entryAllowed!==false||report.ordersEnabled!==false||report.alertsEnabled!==false||report.legacyScannerUsed!==false||report.rows.length!==report.scope||new Set(report.rows.map(r=>r.symbol)).size!==report.scope||report.rows.some(r=>r.branches.length!==3||r.branches.some(b=>b.entryAllowed!==false)||r.approvedBranches&&(r.approvedBranches.length!==5||r.approvedBranches.some(b=>b.entryAllowed!==false))))throw Error('INVALID_REPORT');
  const {rows,...summary}=report,day=slotPlan(report.asOf).day,baselineAsOf=report.fullMarketCoverage?report.asOf:prior?.baselineAsOf;
  if(!Number.isSafeInteger(baselineAsOf))throw Error('NO_BASELINE');
  const candidates=buildCandidates(report,prior),researchQueue=buildResearchQueue(report,prior,candidates),pages={};const manifest=[];
