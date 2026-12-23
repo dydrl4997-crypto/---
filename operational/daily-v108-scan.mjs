@@ -42,7 +42,7 @@ async function main(){
  // Freeze metadata: all symbols share the same immutable listing and candle cutoff.
  const c=await collectCurrent(root,symbols,{api:async(p,args)=>p==='v1/market/all'?all:bounded(p,args),flowSymbols,cap:2550,gapLimit:kind==='FULL'?24:12,gapPriority:[...new Set([...flowSymbols,...selection.filter(x=>x.reason==='SENSITIVE_RESEARCH_RECHECK').map(x=>x.symbol)])]});
  if(c.source.analysisAsOf!==slot||halt||Date.now()>=slot+Q-15000||c.source.results.length!==symbols.length||new Set(c.source.results.map(x=>x.symbol)).size!==symbols.length||c.source.results.some(x=>!symbols.includes(x.symbol)))throw Error('COLLECTION_INCOMPLETE');
- c.source.metrics.fullCoverage=kind==='FULL'&&symbols.length===all.length;c.source.metrics.requests=calls;c.source.metrics.requestErrors=errors;
+ c.source.qualityPolicy='V108_RECENT_CORE_V1';c.source.metrics.fullCoverage=kind==='FULL'&&symbols.length===all.length;c.source.metrics.requests=calls;c.source.metrics.requestErrors=errors;
  await mkdir(out,{recursive:true});const tmp=join(out,'transient.json'),extraTmp=join(out,'transient-enhanced.json'),validPrior=priorState&&slot-priorState.asOf<=24*3600000?priorState:null;
  const base=await run(root,c.source,c.archive,tmp,validPrior);
  const evidence=await candidatePass({root,source:c.source,archive:c.archive,base,api:bounded,analyze:s=>run(root,s,c.archive,extraTmp,validPrior),limit:kind==='FULL'?12:6,priorSymbols:prior?.candidates?.map(x=>x.symbol)??[],alreadyRequested:flowSymbols,canProbe:()=>!halt&&calls<2500&&Date.now()<slot+Q-90000});
