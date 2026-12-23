@@ -5,6 +5,13 @@ import {resolve,dirname,join} from 'node:path';import {tmpdir} from 'node:os';im
 import {decisionQuality,profileInput} from './core-quality-v108.mjs';
 const here=dirname(fileURLToPath(import.meta.url)), Q=900000, DAY=86400000;
 const safe={ordersEnabled:false,alertsEnabled:false,entryAllowed:false};
+export function breakoutObservations(profiles){
+  const breakout={};for(const [profile,v] of Object.entries(profiles)){
+   const e=v.evidence??{},hasEvidence=typeof e.breakout15==='boolean'&&typeof e.retest15==='boolean';
+   breakout[profile]={state:['UNVERIFIED','SEPARATE_MARKET'].includes(v.state)?'DATA_UNVERIFIED':v.state==='BLOCKED'?'RISK_BLOCKED':hasEvidence&&(e.breakout15||e.retest15)?'OBSERVED':v.state==='NO_SETUP'||hasEvidence?'NO_SETUP':'DATA_UNVERIFIED',breakout:e.breakout15===true,retest:e.retest15===true,volumeRecovery:e.volumeRecovery===true,entryAllowed:false};
+  }
+  return breakout;
+}
 export async function prepare(root,source,archive,prior=null,extra=null){
  const imp=p=>import(pathToFileURL(resolve(root,p)).href);
  const {boundary,inspectBars,units}=await imp('js/data-health.mjs');
@@ -40,6 +47,8 @@ export async function prepare(root,source,archive,prior=null,extra=null){
    const input=quality?profileInput(row,sets,k,t,quality):row;
    branches[k]=Object.fromEntries(['sensitive','balanced','conservative'].map(p=>[p,fn(input,sets,t,p)]));
   }
+  // Independent output for existing breakout evidence (not a new grade or order gate).
+  row.specialResearch.breakout=breakoutObservations(branches.MOMENTUM);
   const bb=Object.fromEntries(Object.entries(branches).map(([k,v])=>[k,v.balanced]));const states=Object.values(bb).map(b=>b.state);const st=states.includes('REVIEW_SHADOW')?'REVIEW_SHADOW':states.includes('PREPARING')?'PREPARING':states.includes('DISCOVERED')?'DISCOVERED':states.includes('WATCH_RISK')?'WATCH_RISK':states.includes('WATCH_RECLAIM')?'WATCH_RECLAIM':states.every(x=>x==='NO_SETUP')?'NO_SETUP':'UNVERIFIED_OR_SEPARATE';
   balanced.push({symbol:row.symbol,asOf:t,state:st,branches:bb,...safe});markets[row.symbol]=sets;sourceRows.push(row);exitRows.push(analyzeContext(row,sets,t));rows.push({source:row,sets,branches});
  }
