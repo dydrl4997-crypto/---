@@ -10,7 +10,7 @@ export async function candidatePass({root,source,archive,base,api,analyze,limit,
  try{
    evidence=await enrich(root,{source,archive,preliminary:base.report,api,limit,priorSymbols,alreadyRequested,canProbe,now});
    if(!canProbe()||now()>=slot+Q-90000)return fallback('OPTIONAL_STOP_BASE_PRESERVED',evidence.info);
-   if(!evidence.info.verified&&!evidence.info.quoteFresh)return fallback('NO_NEW_VERIFIED_EVIDENCE',evidence.info);
+   if(!evidence.info.verified&&!evidence.info.quoteFresh&&!evidence.info.minuteReconciled)return fallback('NO_NEW_VERIFIED_EVIDENCE',evidence.info);
    const result=await analyze(evidence.source);
    if(now()>=slot+Q-15000)throw Error('EVIDENCE_ANALYSIS_TIME_RESERVE');
    const after=result.report,before=base.report;
