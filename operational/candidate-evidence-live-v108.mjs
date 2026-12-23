@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import {resolve,join} from 'node:path';import {pathToFileURL} from 'node:url';import {readFile,rm,mkdtemp} from 'node:fs/promises';import {tmpdir} from 'node:os';import {createHash} from 'node:crypto';
+import {collectCurrent} from './current-v108-collect-daily.mjs';import {run} from './current-v108-snapshot.mjs';import {enrichEvidence,compareEvidence} from './candidate-evidence-v108.mjs';import {Q,slotPlan} from './daily-v108-session.mjs';
+const root=resolve(process.argv[2]),feed=resolve(process.argv[3]),imp=p=>import(pathToFileURL(resolve(root,p)).href),{makeApiV83}=await imp('server/trade-api-v83.mjs'),{paceApi}=await imp('server/stability-v81.mjs');
+const read=async p=>JSON.parse(await readFile(p,'utf8')),load=async dir=>{const index=await read(join(dir,'index.json')),rows=[];for(const p of index.pages)rows.push(...(await read(join(dir,'pages',p.file))).rows);return {index,rows}};
+const full=await load(join(feed,'daily-v108')),focus=await load(join(feed,'daily-v108-track')),active=new Set(['DISCOVERED','PREPARING','WATCH_RISK','WATCH_RECLAIM','REVIEW_SHADOW']),rank={A:4,B:3,BMINUS:2,C:1},candidates=new Map();
+for(const r of [...full.rows,...focus.rows]){if(r.marketWarning!=='NONE'||r.dataStatus==='INVALID')continue;const count=r.branches.filter(b=>active.has(b.profiles.balanced?.state)).length,grade=Math.max(0,...r.branches.map(b=>rank[b.validGrade]??rank[b.grade]??0)),score=grade*100+count*10+(r.turnover24h>=3e8?15:0)+(r.quoteStatus==='FRESH'?5:0);if(count||grade)candidates.set(r.symbol,{symbol:r.symbol,score,grade});}
+const set=new Set(['KRW-BTC']);const ranked=[...candidates.values()].sort((a,b)=>b.score-a.score||a.symbol.localeCompare(b.symbol));for(const x of ranked.slice(0,11))set.add(x.symbol);
+for(const r of full.rows.filter(r=>r.marketWarning==='NONE'&&r.dataStatus==='OK'&&r.turnover24h>=3e8).slice(0,20)){if(set.size>=16)break;set.add(r.symbol);}
+const raw=paceApi(makeApiV83(),undefined,200);let calls=0,errors=0,halt=false;const api=async(p,a)=>{if(halt||calls>=115)throw Error('STAGE_REQUEST_CAP');calls++;try{return await raw(p,a);}catch(e){errors++;if(/429|503/.test(String(e.message)))halt=true;throw e;}};
+let now=Date.now(),phase=now%Q;if(phase<61000)await new Promise(r=>setTimeout(r,61000-phase));else if(phase>600000||slotPlan(Math.floor(now/Q)*Q).mode==='FULL')await new Promise(r=>setTimeout(r,Q-phase+61000));
+const all=await api('v1/market/all',{isDetails:'true'}),valid=new Set(all.map(x=>x.market)),symbols=[...set].filter(s=>valid.has(s));assert(symbols.length>=8&&symbols.length<=16);const c=await collectCurrent(root,symbols,{api:(p,a)=>p==='v1/market/all'?all:api(p,a),gapLimit:4,cap:115});
+const dir=await mkdtemp(join(tmpdir(),'v108-evidence-stage-')),hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),h=hash(c.archive);
+try{
+ const base=await run(root,c.source,c.archive,join(dir,'before.json')),priorSymbols=focus.index.watch?.map(x=>x.symbol)??[];
+ const enriched=await enrichEvidence(root,{source:c.source,archive:c.archive,preliminary:base.report,api,limit:8,priorSymbols,canProbe:()=>!halt&&calls<112});
+ assert.equal(hash(c.archive),h);assert(!halt);const after=await run(root,enriched.source,c.archive,join(dir,'after.json'));
+ const delta=compareEvidence(base.report,after.report);assert(after.report.rows.every(r=>Object.values(r.branches).every(b=>b.entryAllowed===false)));
+ const reasons={};for(const r of base.report.rows)for(const b of Object.values(r.branches)){if(b.profiles.sensitive?.state&&active.has(b.profiles.sensitive.state)&&!active.has(b.profiles.balanced?.state))for(const x of b.reasons??[])reasons[x]=(reasons[x]??0)+1;}
+ console.log('DARK_V108_EVIDENCE_LIVE_STAGE '+JSON.stringify({asOf:c.source.analysisAsOf,scope:symbols.length,symbols,calls,errors,evidence:enriched.info,comparison:delta,sensitiveOnlyReasons:Object.entries(reasons).sort((a,b)=>b[1]-a[1]).slice(0,12),actualProfitVerified:false,entryAllowed:false,ordersEnabled:false,alertsEnabled:false}));
+}finally{await rm(dir,{recursive:true,force:true});}
