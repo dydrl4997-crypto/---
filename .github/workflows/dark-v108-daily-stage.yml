@@ -1,0 +1,77 @@
+name: DARK V108 daily full baseline staging
+on:
+  push:
+    branches: [dark-hybrid-scan-20261222]
+    paths: ['.github/workflows/dark-v108-daily-stage.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dark-v108-daily-feed
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 845373db774c1668ab4686b5dcc470387bd8f3ff
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-daily-feed
+          path: feed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen engine and regression gates
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "845373db774c1668ab4686b5dcc470387bd8f3ff"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-daily-v108-session.mjs
+          node operational/test-daily-v108-collector.mjs dark-r14/scanner
+          node operational/test-v108-data-quality.mjs
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+      - name: Actual full current V108 baseline, read-only
+        working-directory: engine
+        env:
+          DARK_ENGINE_COMMIT: 845373db774c1668ab4686b5dcc470387bd8f3ff
+        run: node operational/daily-v108-scan.mjs dark-r14/scanner ../out ../feed/daily-v108 FULL_TEST
+      - name: Verify staged manifest and publish only derived public observations
+        run: |
+          if ! test -s out/index.json; then echo "No new result; prior preserved"; exit 0; fi
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('out');d=json.loads((p/'index.json').read_text());s=json.loads((p/'session.json').read_text());t=json.loads((p/'state.json').read_text())
+          assert d['schema']=='dark-v108-daily-index-v1' and d['fullMarketCoverage'] and d['scope']==d['discovery']['universe']
+          assert d['asOf']==s['asOf']==t['asOf']==s['baselineAsOf']
+          assert not any(d[k] for k in ('ordersEnabled','alertsEnabled','entryAllowed','legacyScannerUsed'))
+          seen=set()
+          for x in d['pages']:
+            b=(p/'pages'/x['file']).read_bytes()
+            assert hashlib.sha256(b).hexdigest()==x['sha256'] and len(b)==x['bytes']
+            page=json.loads(b);assert page['asOf']==d['asOf'] and page['runId']==d['runId'] and len(page['rows'])==x['count']
+            for r in page['rows']:
+              assert r['symbol'] not in seen and len(r['branches'])==3 and all(not b['entryAllowed'] for b in r['branches'])
+              seen.add(r['symbol'])
+          assert len(seen)==d['scope']
+          print('DARK_DAILY_MANIFEST_VERIFIED',len(seen),len(d['pages']))
+          PY
+          mkdir -p feed/daily-v108
+          rm -rf feed/daily-v108/pages
+          cp -R out/index.json out/session.json out/state.json out/pages feed/daily-v108/
+          cd feed
+          git config user.name 'DARK read-only scanner'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add daily-v108
+          git commit -m "Stage verified full V108 public observation ${GITHUB_RUN_ID}"
+          git push origin HEAD:dark-v108-daily-feed
+      - name: Remove ephemeral data
+        if: always()
+        run: rm -rf out engine/dark-r14
