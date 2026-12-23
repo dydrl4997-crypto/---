@@ -1,0 +1,53 @@
+name: DARK V108 expanded quality and same-history verification
+on:
+  push:
+    branches: [dark-v108-quality-completion-20261223]
+    paths: [.github/workflows/dark-v108-quality-final-stage.yml]
+permissions:
+  contents: read
+concurrency:
+  group: dark-v108-daily-feed
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fcc3172add8dfcb1875b661e905648d69b1411cc
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-daily-feed
+          path: feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen engine and all regression gates
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "fcc3172add8dfcb1875b661e905648d69b1411cc"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-core-quality-v108.mjs
+          node operational/test-daily-v108-session.mjs
+          node operational/test-sensitive-research-queue.mjs
+          node operational/test-daily-v108-recovery.mjs
+          node operational/test-daily-v108-collector.mjs dark-r14/scanner
+          node operational/test-gap-audit-v108.mjs dark-r14/scanner
+          node operational/test-candidate-evidence-v108.mjs dark-r14/scanner
+          node operational/test-candidate-pass-v108.mjs
+          node operational/test-v108-data-quality.mjs
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+      - name: Expanded prior-day winners and controls same-candle replay
+        working-directory: engine
+        run: node operational/yesterday-retest-v108.mjs dark-r14/scanner 2026-12-23T00:00:00+09:00
+      - name: Actual live quality qualification, tape versus quote validation
+        if: ${{ !cancelled() }}
+        working-directory: engine
+        run: node operational/quality-live-v108.mjs dark-r14/scanner ../feed
