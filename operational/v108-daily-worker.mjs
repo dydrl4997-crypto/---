@@ -10,14 +10,25 @@ function darkDailyPage(d,m,p){
 const darkDailyResponse=(body,status,type)=>new Response(body,{status,headers:{'content-type':type+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 function createDailyDashboard(previous,pin,activateRoot=false,fetcher=fetch,clock=Date.now){
  const assets='https://raw.githubusercontent.com/dydrl4997-crypto/---/'+pin+'/operational/';
- const get=async(url,cap)=>{const res=await fetcher(url,{redirect:'error',headers:{accept:'text/plain','cache-control':'no-cache'},signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error('UPSTREAM_'+res.status);const bytes=new Uint8Array(await res.arrayBuffer());if(bytes.length>cap)throw Error('CAP');return {bytes,body:new TextDecoder('utf-8',{fatal:true,ignoreBOM:false}).decode(bytes)};};
+ const get=async(url,cap)=>{
+ const u=new URL(url),parts=u.pathname.split('/'),ref=parts[3],path=parts.slice(4).join('/');
+ const fallback='https://api.github.com/repos/dydrl4997-crypto/---/contents/'+path+'?ref='+ref+(u.search?'&dark_refresh='+Math.floor(clock()/60000):'');
+ let errors=[];
+ for(const [address,accept] of [[url,'text/plain'],[fallback,'application/vnd.github.raw+json']]){
+  try{const res=await fetcher(address,{headers:{accept,'user-agent':'DARK-LAB-integration','cache-control':'no-cache'},redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error('HTTP_'+res.status);
+  let body=await res.text();if(body.length>Math.ceil(cap*1.5)+20000)throw Error('TRANSPORT_CAP');let bytes;
+  if(body.trim().startsWith('{')){const doc=JSON.parse(body);if(doc.encoding==='base64'&&typeof doc.content==='string'){bytes=Uint8Array.from(atob(doc.content.replace(/\s/g,'')),c=>c.charCodeAt(0));body=new TextDecoder('utf-8',{fatal:true,ignoreBOM:false}).decode(bytes);}}
+  bytes=bytes??new TextEncoder().encode(body);if(bytes.length>cap)throw Error('CAP');return {bytes,body};
+  }catch(e){errors.push(String(e?.message??e).slice(0,80));}
+ }throw Error('DAILY_TRANSPORT '+errors.join(' / '));
+ };
  const index=async(focused=false)=>{const base=focused?DARK_DAILY_BASE.replace('daily-v108/','daily-v108-track/'):DARK_DAILY_BASE;const data=await get(base+'index.json?minute='+Math.floor(clock()/60000),500000);const m=JSON.parse(data.body);if(!darkDailyIndex(m,clock(),focused))throw Error('INDEX');if(focused){const b=await index(false);if(b.m.asOf!==m.baselineAsOf||b.m.day!==m.day)throw Error('TRACK_BASELINE_MISMATCH');}return {data,m,base};};
  return {async fetch(request){
  const p=new URL(request.url).pathname,route=p==='/daily'||p==='/daily-track'||p==='/daily.js'||p==='/api/daily/index'||p==='/api/daily/track/index'||p.startsWith('/api/daily/page/')||p.startsWith('/api/daily/track/page/'),root=p==='/'&&activateRoot&&request.method==='GET';
  if(!route&&!root)return previous.fetch(request);
  if(request.method!=='GET')return darkDailyResponse('{"error":"METHOD_NOT_ALLOWED"}',405,'application/json');
  try{
-  if(p==='/daily'||p==='/daily-track'||p==='/daily.js'||root){if(root)await index();const js=p==='/daily.js',res=await get(assets+(js?'v108-mobile-daily.js':'v108-mobile-daily.html'),50000);return darkDailyResponse(res.body,200,js?'application/javascript':'text/html');}
+  if(p==='/daily'||p==='/daily-track'||p==='/daily.js'||root){if(root)await index();const js=p==='/daily.js',res=await get(assets+(js?'v108-mobile-daily.js':'v108-mobile-daily.html'),50000);if(js?!res.body.includes('function render()'):!res.body.includes('다크 검색기'))throw Error('ASSET_FORMAT');return darkDailyResponse(res.body,200,js?'application/javascript':'text/html');}
   const focused=p.startsWith('/api/daily/track/'),{data,m,base}=await index(focused);
   if(p==='/api/daily/index'||p==='/api/daily/track/index')return darkDailyResponse(data.body,200,'application/json');
   const match=p.match(/^\/api\/daily\/(?:track\/)?page\/(\d{5,20})\/(\d{3}\.json)$/);if(!match)return darkDailyResponse('{"error":"INVALID_PAGE"}',404,'application/json');
@@ -26,7 +37,7 @@ function createDailyDashboard(previous,pin,activateRoot=false,fetcher=fetch,cloc
   const page=await get(base+'pages/'+item.file+'?run='+m.runId,240000);const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',page.bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   if(page.bytes.length!==item.bytes||sum!==item.sha256||!darkDailyPage(JSON.parse(page.body),m,item))throw Error('PAGE_INTEGRITY');
   return darkDailyResponse(page.body,200,'application/json');
- }catch(e){if(root)return previous.fetch(request);return darkDailyResponse('{"error":"DAILY_FEED_NOT_VERIFIED","entryAllowed":false}',503,'application/json');}
+ }catch(e){if(root)return previous.fetch(request);return darkDailyResponse(JSON.stringify({error:'DAILY_FEED_NOT_VERIFIED',reason:/^DAILY_TRANSPORT/.test(String(e?.message))?'UPSTREAM_UNAVAILABLE':['INDEX','PAGE_INTEGRITY','ASSET_FORMAT','TRACK_BASELINE_MISMATCH'].includes(String(e?.message))?String(e.message):'UNVERIFIED',entryAllowed:false}),503,'application/json');}
  }};
 }
 export {createDailyDashboard,darkDailyIndex,darkDailyPage};
