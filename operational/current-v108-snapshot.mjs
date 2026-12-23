@@ -2,6 +2,7 @@
 // Takes trusted source health and bounded candle archive; keeps source/archival files immutable.
 import {readFile,writeFile,mkdtemp,rm,rename} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';import {tmpdir} from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';import {spawnSync} from 'node:child_process';
+import {decisionQuality,profileInput} from './core-quality-v108.mjs';
 const here=dirname(fileURLToPath(import.meta.url)), Q=900000, DAY=86400000;
 const safe={ordersEnabled:false,alertsEnabled:false,entryAllowed:false};
 export async function prepare(root,source,archive,prior=null,extra=null){
@@ -34,7 +35,11 @@ export async function prepare(root,source,archive,prior=null,extra=null){
   const vol=day.verified&&seq(yest,mid-DAY,96)?dailyVolatilityExpansion(m):{verified:false};
   row.divergences=['15m','1h','4h'].flatMap(tf=>fresh(tf)?detectDivergences(sets[tf],tf):[]).filter(x=>x.confirmed===true&&x.time<t);
   row.specialResearch={currentDay7:day,previousDay7:prev,surge:day.verified&&day.qualified?surgePullback(m,day):{discovered:false,stage:'UNVERIFIED_OR_NOT_APPLICABLE'},volatility:vol,checkpoint0015:t-mid===Q?'CURRENT_AND_PREVIOUS_DAY_SEPARATE_OBSERVATION':'NOT_SLOT',entryOverride:false};
-  const branches={};for(const [k,fn] of Object.entries({PULLBACK:inspectPullback,REBOUND:inspectRebound,MOMENTUM:inspectMomentum}))branches[k]=Object.fromEntries(['sensitive','balanced','conservative'].map(p=>[p,fn(row,sets,t,p)]));
+  const branches={},quality=source.qualityPolicy==='V108_RECENT_CORE_V1'?decisionQuality(row,sets,t):null;
+  for(const [k,fn] of Object.entries({PULLBACK:inspectPullback,REBOUND:inspectRebound,MOMENTUM:inspectMomentum})){
+   const input=quality?profileInput(row,sets,k,t,quality):row;
+   branches[k]=Object.fromEntries(['sensitive','balanced','conservative'].map(p=>[p,fn(input,sets,t,p)]));
+  }
   const bb=Object.fromEntries(Object.entries(branches).map(([k,v])=>[k,v.balanced]));const states=Object.values(bb).map(b=>b.state);const st=states.includes('REVIEW_SHADOW')?'REVIEW_SHADOW':states.includes('PREPARING')?'PREPARING':states.includes('DISCOVERED')?'DISCOVERED':states.includes('WATCH_RISK')?'WATCH_RISK':states.includes('WATCH_RECLAIM')?'WATCH_RECLAIM':states.every(x=>x==='NO_SETUP')?'NO_SETUP':'UNVERIFIED_OR_SEPARATE';
   balanced.push({symbol:row.symbol,asOf:t,state:st,branches:bb,...safe});markets[row.symbol]=sets;sourceRows.push(row);exitRows.push(analyzeContext(row,sets,t));rows.push({source:row,sets,branches});
  }
