@@ -1,12 +1,11 @@
-name: DARK V108 daily full scans read-only
+name: DARK V108 daily full and focus scans read-only
 on:
   schedule:
     - cron: '46 21 * * *' # 06:45 KST close + 1 minute
     - cron: '1 6 * * *' # 15:00 KST close + 1 minute
-    # Enable only after actual focused continuity and storage budget are verified:
-    # - cron: '1,16,31,46 22,23,0-5,7-13 * * *'
-    # - cron: '16,31,46 6 * * *'
-    # - cron: '1 14 * * *'
+    - cron: '1,16,31,46 22,23,0-5,7-13 * * *' # 07:00–14:45,16:00–22:45 KST
+    - cron: '16,31,46 6 * * *' # 15:15–15:45 KST
+    - cron: '1 14 * * *' # 23:00 KST
   workflow_dispatch:
 permissions:
   contents: write
@@ -60,6 +59,16 @@ jobs:
             expected=TRACK
             if test "$DARK_SCHEDULE" = '46 21 * * *' || test "$DARK_SCHEDULE" = '1 6 * * *'; then expected=FULL; fi
             node --input-type=module -e 'import {slotPlan,Q} from "./operational/daily-v108-session.mjs"; const now=Date.now(); if(slotPlan(Math.floor(now/Q)*Q).mode!==process.argv[1]||now%Q>180000){console.error("SCHEDULE OUTSIDE INTENDED SLOT; NO SCAN");process.exit(1)}' "$expected"
+            if test "$expected" = TRACK; then
+              python3 - <<'PY'
+          import json,pathlib,datetime
+          p=pathlib.Path('../feed/daily-v108-budget.json')
+          day=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+          if p.exists():
+            b=json.loads(p.read_text())
+            if b['day']==day: assert b['trackBytes']<=17500000, 'DAILY_TRACK_STORAGE_BUDGET; no scan'
+          PY
+            fi
             node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED
           else
             node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" FULL_MANUAL
@@ -90,6 +99,18 @@ jobs:
           print('DARK_DAILY_MANIFEST_VERIFIED',len(seen),len(d['pages']))
           PY
           target=$(python3 -c 'import json; print("daily-v108" if json.load(open("out/index.json"))["fullMarketCoverage"] else "daily-v108-track")')
+          # Reject oversized derived focused batches and bound new daily track data, never evict baseline.
+          if test "$target" = daily-v108-track; then
+            python3 - <<'PY'
+          import json,pathlib
+          src=pathlib.Path('out'); index=json.loads((src/'index.json').read_text()); day=index['day']; p=pathlib.Path('feed/daily-v108-budget.json')
+          n=sum(x.stat().st_size for x in src.rglob('*') if x.is_file()); assert n<=500000,'TRACK_BATCH_BYTE_CAP'
+          b=json.loads(p.read_text()) if p.exists() else {}; old=b.get('trackBytes',0) if b.get('day')==day else 0
+          assert 0<=old<=18000000 and old+n<=18000000,'DAILY_TRACK_STORAGE_BUDGET'
+          p.write_text(json.dumps({'day':day,'trackBytes':old+n,'lastRun':index['runId']}))
+          print('DARK_TRACK_BUDGET',old+n,'/',18000000)
+          PY
+          fi
           mkdir -p "feed/$target"
           rm -rf "feed/$target/pages"
           cp -R out/index.json out/session.json out/state.json out/pages "feed/$target/"
@@ -99,6 +120,7 @@ jobs:
           git config user.name 'DARK read-only scanner'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "$target"
+          if test "$target" = daily-v108-track; then git add daily-v108-budget.json; fi
           git commit -m "Publish verified V108 public observation ${GITHUB_RUN_ID}"
           git push origin HEAD:dark-v108-daily-feed
       - name: Remove ephemeral data
