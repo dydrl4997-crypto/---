@@ -64,7 +64,7 @@ class Engine:
   pair=self.c.window(base,sets,'15m',t,2) or self.c.window(base,sets,'15m',t,1)
   flow=self.c.flow(base,{'tape':base.get('researchTapeV110'),'flowObservedAt':base.get('researchFlowObservedAt')},pair,t,finish)
   wave={tf:self.wave.wave(self.wave.frame_window(base,sets,tf,t)) for tf in self.wave.FRAMES}
-  diag=E.diagnostics(base,sets,benchmark,t);out={}
+  diag=E.diagnostics(base,sets,benchmark,t);out={};approval_plans={}
   for k,p in profiles.items():
    bb,ss,cc=p['balanced'],p['sensitive'],p['conservative'];assert all(x.get('entryAllowed') is False and (x.get('legacy') or {}).get('tier') is None for x in (bb,ss,cc))
    z=self.v.evaluate({'globalRisks':[],'legacy':{}},bb,cc,base,sets,k,t,finish);assert not z['entryAllowed'] and z.get('legacyProxy') is None
@@ -75,8 +75,11 @@ class Engine:
    side=flow.get('side','UNKNOWN') if flow.get('status')=='RECONCILED_SUMMARY' else 'UNKNOWN'
    d=G.decide(dict(symbol=base['symbol'],kind=k,state=bb['state'],grade=z.get('grade'),score=z.get('score'),phase=phase,families=z.get('evidenceFamilies',[]),hard=hard,veto=z.get('executionGates',[]),plan=z.get('plan'),quotePlan=z.get('quotePlan'),corePass=z.get('corePass'),coreKnown=False if cw and any(x!='OK' for x in cw.values()) else None,flow=side,fullActivity=co.get('activity')==20 if 'activity' in co else None,turnover24h=base.get('turnover24h'),quoteFresh=z.get('quoteFreshAtReport'),supportLoss=(geom or {}).get('supportLoss')))
    w=W.decide_watch(base,sets,bb,k,t,bool((geom or {}).get('supportLoss')),self.threshold)
-   x=state_of(z,d,w,base,geom,p);loose=W.decide_watch(base,sets,bb,k,t,bool((geom or {}).get('supportLoss')),1.0);x['earlyResearch']=E.alternatives(w,loose,diag,current_grade=x['grade'],invalid=x['status'] in ('INVALIDATED','DATA_UNVERIFIED') or base.get('dataStatus')=='INVALID');x['profiles']={name:{'state':b['state'],'signals':[{'id':q.get('id'),'level':q.get('level'),'name':q.get('name')} for q in b.get('signals',[])],'risks':b.get('risks',[])} for name,b in p.items()};out[k]=x
-  return {'symbol':base['symbol'],'name':base.get('koreanName',base['symbol']),'branches':out,'context':{'earlyStrengthResearch':diag,'geometry':geom,'flow':flow,'wave':wave,'divergences':base.get('divergences',[]),'special':base.get('specialResearch',{}),'dataHealth':{h['tf']:{'latest':h.get('latest'),'gaps':len(h.get('gaps',[])),'sourceFresh':h.get('sourceFresh')} for h in base.get('dataHealth',[])},'gapPolicy':base.get('gapPolicy',{})},'turnover24h':base.get('turnover24h'),**SAFE}
+   plan,errs=self.v.v.plan_prices(bb.get('plan'),(bb.get('plan') or {}).get('price'),k);approval_plans[k]={'plan':plan,'errors':errs};x=state_of(z,d,w,base,geom,p);loose=W.decide_watch(base,sets,bb,k,t,bool((geom or {}).get('supportLoss')),1.0);x['earlyResearch']=E.alternatives(w,loose,diag,current_grade=x['grade'],invalid=x['status'] in ('INVALIDATED','DATA_UNVERIFIED') or base.get('dataStatus')=='INVALID');x['profiles']={name:{'state':b['state'],'signals':[{'id':q.get('id'),'level':q.get('level'),'name':q.get('name')} for q in b.get('signals',[])],'risks':b.get('risks',[])} for name,b in p.items()};out[k]=x
+  approval_plans['BREAKOUT']=approval_plans['MOMENTUM']
+  surge=(base.get('specialResearch') or {}).get('surge') or {};price=(sets.get('15m') or [{}])[-1].get('close')
+  sp,se=self.v.v.plan_prices({'price':price,'stop':surge.get('stop'),'target':surge.get('peak')},price,'PULLBACK');approval_plans['SURGE_PULLBACK']={'plan':sp,'errors':se}
+  return {'symbol':base['symbol'],'name':base.get('koreanName',base['symbol']),'branches':out,'approvalPlans':approval_plans,'context':{'earlyStrengthResearch':diag,'geometry':geom,'flow':flow,'wave':wave,'divergences':base.get('divergences',[]),'special':base.get('specialResearch',{}),'dataHealth':{h['tf']:{'latest':h.get('latest'),'gaps':len(h.get('gaps',[])),'sourceFresh':h.get('sourceFresh')} for h in base.get('dataHealth',[])},'gapPolicy':base.get('gapPolicy',{})},'turnover24h':base.get('turnover24h'),**SAFE}
  def run(self,batch,prior=None):
   t=batch['asOf'];finish=batch['finishedAt'];assert type(t) is int and t%STEP==0 and t<=finish<t+STEP
   assert batch['ordersEnabled'] is False and batch['alertsEnabled'] is False and batch['legacyScannerUsed'] is False
