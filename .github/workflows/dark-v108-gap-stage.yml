@@ -1,0 +1,37 @@
+name: DARK V108 gap proof isolated live stage
+on:
+  push:
+    branches: [dark-v108-gap-20261223]
+    paths: ['.github/workflows/dark-v108-gap-stage.yml']
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c37cb05c44e91dcb8060c5ef5962ea7f8a792615
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-daily-feed
+          path: feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "c37cb05c44e91dcb8060c5ef5962ea7f8a792615"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-daily-v108-session.mjs
+          node operational/test-daily-v108-collector.mjs dark-r14/scanner
+          node operational/test-gap-audit-v108.mjs dark-r14/scanner
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+          node operational/gap-v108-live-test.mjs dark-r14/scanner ../feed/daily-v108
