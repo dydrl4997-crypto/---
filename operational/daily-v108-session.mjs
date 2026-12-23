@@ -49,7 +49,7 @@ export function pack(report,prior=null){
  if(!Number.isSafeInteger(baselineAsOf))throw Error('NO_BASELINE');
  const candidates=buildCandidates(report,prior),researchQueue=buildResearchQueue(report,prior,candidates),pages={};const manifest=[];
  for(let i=0;i<rows.length;i+=PAGE){const n=String(i/PAGE+1).padStart(3,'0'),data=JSON.stringify({schema:'dark-v108-daily-page-v1',runId:report.runId,asOf:report.asOf,rows:rows.slice(i,i+PAGE)});if(Buffer.byteLength(data)>240000)throw Error('PAGE_SIZE_CAP');pages[n+'.json']=data;manifest.push({file:n+'.json',count:Math.min(PAGE,rows.length-i),sha256:hash(data),bytes:Buffer.byteLength(data)});}
- const index={...summary,schema:'dark-v108-daily-index-v1',day,baselineAsOf,scope:report.scope,pages:manifest,candidates,rowsOmitted:true};
+ const index={...summary,researchQueueCount:researchQueue.length,schema:'dark-v108-daily-index-v1',day,baselineAsOf,scope:report.scope,pages:manifest,candidates,rowsOmitted:true};
  if(Buffer.byteLength(JSON.stringify(index))>500000)throw Error('INDEX_SIZE_CAP');
  return {index,pages,session:{schema:'dark-v108-session-v1',day,asOf:report.asOf,baselineAsOf,candidates,researchQueue}};
 }
