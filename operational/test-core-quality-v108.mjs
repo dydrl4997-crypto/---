@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {decisionQuality,summarizeCore,floorTurnover} from './core-quality-v108.mjs';
+const t=Date.parse('2026-12-23T20:00:00+09:00'),K=9*3600000,minutes={'15m':15,'30m':30,'1h':60,'4h':240};
+const sets=Object.fromEntries(Object.entries(minutes).map(([tf,m])=>{const u=m*60000,e=Math.floor((t+K)/u)*u-K;return [tf,Array.from({length:200},(_,i)=>({time:e-(200-i)*u,end:e-(199-i)*u,open:100,high:100,low:100,close:100,volume:2,turnover:20000000}))]}));
+const health=(a,gaps={})=>Object.entries(a).map(([tf,b])=>({tf,expected:Math.floor((t+K)/(minutes[tf]*60000))*(minutes[tf]*60000)-K,sourceFresh:true,error:null,count:b.length,latest:true,gaps:gaps[tf]??[]}));
+const q=(a,gaps={})=>decisionQuality({dataHealth:health(a,gaps)},a,t);
+const initial=structuredClone(sets),a=q(sets);assert.equal(a.strategies.PULLBACK.state,'REAL_WINDOW_READY');assert.equal(a.frames['15m'].grid.sma180,100);
+const reduced=structuredClone(sets),old=reduced['15m'].splice(21,1)[0],older=q(reduced,{'15m':[{time:old.time,end:old.end,kind:'UNKNOWN'}]});
+assert.equal(older.strategies.PULLBACK.state,'REAL_WINDOW_READY');assert.equal(older.frames['15m'].grid.sma180,null);
+const g=reduced['15m'].splice(-4,1)[0];const known=q(reduced,{'15m':[{time:g.time,end:g.end,kind:'NO_TRADE_SUPPORTED'}]});
+assert.equal(known.strategies.PULLBACK.state,'NO_TRADE_OBSERVATION_ONLY');assert.equal(known.frames['15m'].grid.noTrade,1);assert.equal(known.frames['15m'].grid.sma20,100);assert.equal(known.frames['15m'].grid.volumeMA20,1.9);assert(!known.entryAllowed);
+const unknown=q(reduced,{'15m':[{time:g.time,end:g.end,kind:'UNKNOWN'}]});assert.equal(unknown.strategies.PULLBACK.state,'CORE_UNVERIFIED');assert.equal(unknown.frames['15m'].grid.sma20,null);
+const conflict=q(reduced,{'15m':[{time:g.time,end:g.end,kind:'NO_TRADE_SUPPORTED'},{time:g.time,end:g.end,kind:'UNKNOWN'}]});assert.equal(conflict.strategies.PULLBACK.state,'CORE_UNVERIFIED');
+const newLast=reduced['15m'].pop(),last=q(reduced,{'15m':[{time:g.time,end:g.end,kind:'NO_TRADE_SUPPORTED'},{time:newLast.time,end:newLast.end,kind:'NO_TRADE_SUPPORTED'}]});assert.equal(last.frames['15m'].latestReal,false);assert.equal(last.frames['15m'].grid.noTrade,2);assert(!last.entryAllowed);
+assert.equal(floorTurnover(sets['15m'],t),96*20000000);assert.equal(floorTurnover([...sets['15m'],sets['15m'].at(-1)],t),null);
+assert.deepEqual(sets,initial);assert.equal(summarizeCore([{decisionQuality:a},{decisionQuality:known}]).anyReady,1);
+const bad=structuredClone(sets);bad['4h'].at(-1).volume=0;assert.equal(q(bad).strategies.REBOUND.state,'CORE_UNVERIFIED');assert.equal(q(bad).strategies.PULLBACK.state,'REAL_WINDOW_READY');
+console.log('DARK_RECENT_CORE_TEST PASS (history vs recent, confirmed zero, unknown stop, no synthetic, independent core windows)');
