@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fcc3172add8dfcb1875b661e905648d69b1411cc
+          ref: 93004ec6aea619cfbb57585549cb330a02f2eef9
           path: engine
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
       - name: Verify frozen engine and regression gates
         working-directory: engine
         run: |
-          test "$(git rev-parse HEAD)" = "fcc3172add8dfcb1875b661e905648d69b1411cc"
+          test "$(git rev-parse HEAD)" = "93004ec6aea619cfbb57585549cb330a02f2eef9"
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
@@ -41,6 +41,7 @@ jobs:
           node operational/test-candidate-pass-v108.mjs
           node operational/test-candidate-evidence-v108.mjs dark-r14/scanner
           node operational/test-daily-v108-session.mjs
+          node operational/test-watch-retention-v108.mjs
           node operational/test-daily-v108-recovery.mjs
           node operational/test-daily-v108-collector.mjs dark-r14/scanner
           node operational/test-gap-audit-v108.mjs dark-r14/scanner
@@ -50,7 +51,7 @@ jobs:
       - name: Select safe prior state and run expected scheduled mode
         working-directory: engine
         env:
-          DARK_ENGINE_COMMIT: fcc3172add8dfcb1875b661e905648d69b1411cc
+          DARK_ENGINE_COMMIT: 93004ec6aea619cfbb57585549cb330a02f2eef9
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
         run: |
