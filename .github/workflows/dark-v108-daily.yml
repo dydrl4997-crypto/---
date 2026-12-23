@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b2269e48b8f0095575d12f9ad327169b46eddd74
+          ref: fcc3172add8dfcb1875b661e905648d69b1411cc
           path: engine
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,10 +32,14 @@ jobs:
       - name: Verify frozen engine and regression gates
         working-directory: engine
         run: |
-          test "$(git rev-parse HEAD)" = "b2269e48b8f0095575d12f9ad327169b46eddd74"
+          test "$(git rev-parse HEAD)" = "fcc3172add8dfcb1875b661e905648d69b1411cc"
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-core-quality-v108.mjs
+          node operational/test-sensitive-research-queue.mjs
+          node operational/test-candidate-pass-v108.mjs
+          node operational/test-candidate-evidence-v108.mjs dark-r14/scanner
           node operational/test-daily-v108-session.mjs
           node operational/test-daily-v108-recovery.mjs
           node operational/test-daily-v108-collector.mjs dark-r14/scanner
@@ -46,7 +50,7 @@ jobs:
       - name: Select safe prior state and run expected scheduled mode
         working-directory: engine
         env:
-          DARK_ENGINE_COMMIT: b2269e48b8f0095575d12f9ad327169b46eddd74
+          DARK_ENGINE_COMMIT: fcc3172add8dfcb1875b661e905648d69b1411cc
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
         run: |
@@ -77,6 +81,12 @@ jobs:
             assert 1<=d['scope']<=60 and baseline['asOf']==d['baselineAsOf']<d['asOf'] and baseline['day']==d['day']
           assert not any(d[k] for k in ('ordersEnabled','alertsEnabled','entryAllowed','legacyScannerUsed'))
           a=d['gapAudit']; assert a['policy']=='V108_GAP_V1' and a['syntheticBars']==0 and a['entryAllowed'] is False and a['calls']<=3*a['targetLimit'] and a['targetLimit']==(24 if d['fullMarketCoverage'] else 12)
+          q=d['coreQuality']; assert q['policy']=='V108_RECENT_CORE_V1' and q['scope']==d['scope'] and q['entryAllowed'] is False and q['gradeOverride'] is False and 0<=q['anyReady']<=d['scope']
+          assert set(q['byStrategy'])=={'PULLBACK','REBOUND','MOMENTUM'} and all(sum(v.values())==d['scope'] and all(isinstance(x,int) and x>=0 for x in v.values()) for v in q['byStrategy'].values())
+          e=d['candidateEvidence']; assert e['policy']=='CURRENT_V108_CANDIDATE_EVIDENCE_V1' and e['entryAllowed'] is False and e['gradeOverride'] is False
+          cap=12 if d['fullMarketCoverage'] else 6
+          assert 0<=e.get('verified',0)<=e.get('requested',0)<=cap and e.get('calls',0)<=3*cap+1
+          assert 0<=d['researchSelected']<=8 and 0<=d['researchQueueCount']==len(s['researchQueue'])<=80 and all(x['grade'] is None and x['entryAllowed'] is False for x in s['researchQueue'])
           seen=set()
           for x in d['pages']:
             b=(p/'pages'/x['file']).read_bytes()
