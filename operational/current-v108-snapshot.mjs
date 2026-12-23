@@ -2,6 +2,7 @@
 // Takes trusted source health and bounded candle archive; keeps source/archival files immutable.
 import {readFile,writeFile,mkdtemp,rm,rename} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';import {tmpdir} from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';import {spawnSync} from 'node:child_process';
+import {approvedGrades} from './approved-grades-v108.mjs';
 import {decisionQuality,profileInput} from './core-quality-v108.mjs';
 const here=dirname(fileURLToPath(import.meta.url)), Q=900000, DAY=86400000;
 const safe={ordersEnabled:false,alertsEnabled:false,entryAllowed:false};
@@ -61,7 +62,7 @@ export async function run(root,source,archive,output,prior=null,extra=null,posit
  const batch=await prepare(root,source,archive,prior,extra),dir=await mkdtemp(join(tmpdir(),'dark-v108-'));
  try{const inPath=join(dir,'input.json'),outPath=join(dir,'output.json'),priorPath=join(dir,'prior.json');await writeFile(inPath,JSON.stringify(batch));if(prior)await writeFile(priorPath,JSON.stringify(prior));
   const ret=spawnSync('python3',[join(here,'current-v108-research.py'),root,inPath,outPath,...(prior?['--previous',priorPath]:[])],{stdio:'inherit'});if(ret.status!==0)throw Error('CURRENT_RESEARCH_FAILED');
-  const result=JSON.parse(await readFile(outPath,'utf8'));const {buildPositionReview}=await import(pathToFileURL(resolve(root,'server/position-review-v115.mjs')).href);
+  const result=approvedGrades(batch,JSON.parse(await readFile(outPath,'utf8')),prior);const {buildPositionReview}=await import(pathToFileURL(resolve(root,'server/position-review-v115.mjs')).href);
   // Position rotation must use only current A/B review gate; never B- or risk-blocked B.
   const reviewed={asOf:batch.asOf,sourceComplete:batch.fullMarketCoverage,ordersEnabled:false,alertsEnabled:false,rows:result.report.rows.map(r=>({symbol:r.symbol,branches:Object.fromEntries(Object.entries(r.branches).filter(([,b])=>b.review&&['A','B'].includes(b.currentValidGrade)).map(([k,b])=>[k,{corePass:b.corePass,policies:[b.review],hard:b.sourceHard,executionGates:b.executionGates,quotePlan:b.quotePlan}]))}))};
   result.report.positionContext=buildPositionReview({...source,finishedAt:batch.finishedAt},batch.exitContext,reviewed,positions);
