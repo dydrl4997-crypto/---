@@ -11,26 +11,41 @@ export function selectEvidenceTargets(source,archive,preliminary,{limit=12,prior
  const slot=source.analysisAsOf,by=new Map(source.results.map(x=>[x.symbol,x])),prior=new Set(priorSymbols),sent=new Set(alreadyRequested),out=[];
  for(const r of preliminary.rows){
   const b=by.get(r.symbol),m=archive.markets[r.symbol]?.['15m']??[],h=b?.dataHealth?.find(x=>x.tf==='15m');
-  if(!b||b.marketWarning!=='NONE'||!h?.sourceFresh||h.error||!h.latest||m.at(-1)?.end!==slot||b.dataStatus==='INVALID'||sent.has(r.symbol)||tapeOK(b,slot))continue;
+  const approved=Object.values(r.approvedBranches??{}).some(x=>x.evidenceCandidate===true||['A','B','BMINUS'].includes(x.grade));
+  if(!b||b.marketWarning!=='NONE'||!h?.sourceFresh||h.error||!h.latest||m.at(-1)?.end!==slot||b.dataStatus==='INVALID'||(!approved&&(sent.has(r.symbol)||tapeOK(b,slot))))continue;
   const lower=m.filter(x=>x.time>=slot-DAY&&x.end<=slot&&finite(x.turnover)&&x.turnover>0).reduce((v,x)=>v+x.turnover,0);
   if(!(b.turnover24h>=3e8||lower>=3e8))continue;
   const branches=Object.values(r.branches).filter(x=>!blocked.has(x.status)&&active.has(x.profiles?.balanced?.state)&&(x.corePass||gradeRank[x.currentGrade]||gradeRank[x.currentValidGrade]||prior.has(r.symbol)||['PRICE_STRUCTURE_AND_TRIGGER','VOLUME_AND_TURNOVER'].every(f=>x.families?.includes(f))));
-  if(!branches.length)continue;
-  const rank=Math.max(...branches.map(x=>(x.corePass?1000:0)+(gradeRank[x.currentValidGrade]??gradeRank[x.currentGrade]??0)*100+(finite(x.score)?x.score:0)));
-  out.push({symbol:r.symbol,rank:rank+(prior.has(r.symbol)?40:0),prior:prior.has(r.symbol),grades:branches.map(x=>x.currentValidGrade??x.currentGrade??null)});
+  if(!branches.length&&!approved)continue;
+  const rank=Math.max(approved?1450:0,...branches.map(x=>(x.corePass?1000:0)+(gradeRank[x.currentValidGrade]??gradeRank[x.currentGrade]??0)*100+(finite(x.score)?x.score:0)));
+  out.push({symbol:r.symbol,rank:rank+(prior.has(r.symbol)?40:0),prior:prior.has(r.symbol),approved,grades:branches.map(x=>x.currentValidGrade??x.currentGrade??null)});
  }
  out.sort((a,b)=>b.rank-a.rank||a.symbol.localeCompare(b.symbol));return {selected:out.slice(0,limit),deferred:Math.max(0,out.length-limit),eligible:out.length};
 }
+// Compare actual 1m aggregates with the same actual closed 15m bar. A gap
+// is never filled with an invented candle; inability to reconcile is explicit.
+export function minuteEvidence(bars,bar,t){
+ const no={status:'UNVERIFIED',asOf:t,entryAllowed:false};
+ if(!bar||bar.end!==t||!Array.isArray(bars)||!bars.length||bars.length>15||new Set(bars.map(b=>b.time)).size!==bars.length||bars.some(b=>b.time<t-15*60000||b.end>t||b.end!==b.time+60000||b.volume<=0||b.turnover<=0))return no;
+ const a=[...bars].sort((x,y)=>x.time-y.time),eq=(x,y)=>finite(x)&&finite(y)&&Math.abs(x-y)<=1e-7*Math.max(1,Math.abs(x),Math.abs(y)),sum=k=>a.reduce((n,b)=>n+b[k],0);
+ if(!eq(a[0].open,bar.open)||!eq(a.at(-1).close,bar.close)||!eq(Math.max(...a.map(b=>b.high)),bar.high)||!eq(Math.min(...a.map(b=>b.low)),bar.low)||!eq(sum('volume'),bar.volume)||!eq(sum('turnover'),bar.turnover))return no;
+ const z=a.slice(-3),recent=z.length===3&&z.every((b,i)=>b.end===t-(2-i)*60000);
+ return {status:'RECONCILED',asOf:t,realMinutes:a.length,lastEnd:a.at(-1).end,state:recent&&z[2].close>z[0].close&&z[2].close>=z[1].close?'RECOVERY':recent?'NEUTRAL_OR_WEAK':'RECENT_MINUTES_MISSING',entryAllowed:false};
+}
 export async function enrichEvidence(root,{source,archive,preliminary,api,now=Date.now,limit=12,priorSymbols=[],alreadyRequested=[],canProbe=()=>true}){
  const imp=p=>import(pathToFileURL(resolve(root,p)).href),{fetchFlow}=await imp('server/flow-v84.mjs'),{tickerSnapshot}=await imp('server/evidence-v85.mjs');
+ const {requestClosed}=await imp('server/repair-v86.mjs');
  const slot=source.analysisAsOf,deadline=Math.min(slot+Q-90000,now()+45000),targets=selectEvidenceTargets(source,archive,preliminary,{limit,priorSymbols,alreadyRequested});
- const info={policy:'CURRENT_V108_CANDIDATE_EVIDENCE_V1',limit,eligible:targets.eligible,deferred:targets.deferred,requested:0,verified:0,buy:0,neutral:0,sell:0,unverified:0,quotes:0,quoteFresh:0,calls:0,errors:0,entryAllowed:false,examples:[]};const changed=new Map(),by=new Map(source.results.map(x=>[x.symbol,x]));
+ const info={policy:'CURRENT_V108_CANDIDATE_EVIDENCE_V1',limit,eligible:targets.eligible,deferred:targets.deferred,requested:0,verified:0,buy:0,neutral:0,sell:0,unverified:0,quotes:0,quoteFresh:0,minuteRequested:0,minuteReconciled:0,calls:0,errors:0,entryAllowed:false,examples:[]};const changed=new Map(),by=new Map(source.results.map(x=>[x.symbol,x]));
  const guard=()=>{if(now()>=deadline||!canProbe())throw Error('선택 작업 시간 제한');};
  const call=async(p,a)=>{guard();info.calls++;try{return await api(p,a);}catch(e){info.errors++;throw e;}};
  for(const x of targets.selected){
   if(now()>=deadline-4000||!canProbe())break;
-  const b=by.get(x.symbol),tape=await fetchFlow(call,x.symbol,archive.markets[x.symbol]['15m'],guard,3);
+  const b=by.get(x.symbol),tape=tapeOK(b,slot)||alreadyRequested.includes(x.symbol)?b.flow?.tape??{status:'UNVERIFIED'}:await fetchFlow(call,x.symbol,archive.markets[x.symbol]['15m'],guard,3);
   info.requested++;const row={...b,flow:{...b.flow,tape}};
+  if(x.approved&&now()<deadline-2500&&canProbe()){
+   info.minuteRequested++;try{const bars=await requestClosed(call,x.symbol,1,slot,15,slot);row.approvedMinute=minuteEvidence(bars,archive.markets[x.symbol]['15m'].at(-1),slot);if(row.approvedMinute.status==='RECONCILED')info.minuteReconciled++;}catch{row.approvedMinute={status:'UNVERIFIED',asOf:slot,entryAllowed:false};}
+  }
   changed.set(x.symbol,row);
   const match=tape.rows?.filter(r=>r.end===slot&&r.complete===true)??[];
   const valid=tape.status==='VERIFIED'&&match.length===1&&finite(match[0].buyShare)&&match[0].buyShare>=0&&match[0].buyShare<=1;
