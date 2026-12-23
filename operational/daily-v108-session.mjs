@@ -26,7 +26,11 @@ export function trackPlan(all,previous,fresh,slot,cap=MAX_TRACK){
 }
 export function buildCandidates(report,prior=null){
  const seen=new Set(report.rows.map(r=>r.symbol)),q=new Map();
- for(const r of report.rows){const valid=r.branches.filter(b=>rank[b.validGrade]&&b.grade===b.validGrade&&!['INVALIDATED','DATA_UNVERIFIED'].includes(b.status));if(!valid.length||!(r.turnover24h>=3e8))continue;valid.sort((a,b)=>rank[b.validGrade]-rank[a.validGrade]);q.set(r.symbol,{symbol:r.symbol,grade:valid[0].validGrade,valid:true,lastObservedAt:report.asOf,branches:valid.map(b=>b.kind)});}
+ for(const r of report.rows){const valid=r.branches.filter(b=>rank[b.validGrade]&&b.grade===b.validGrade&&!['INVALIDATED','DATA_UNVERIFIED'].includes(b.status));const quality=r.context?.decisionQuality;
+  const known=typeof r.turnover24h==='number'&&Number.isFinite(r.turnover24h),actual=known&&r.turnover24h>=3e8;
+  const lower=!known&&r.marketWarning==='NONE'&&quality?.policy==='V108_RECENT_CORE_V1'&&quality.frames?.['15m']?.latestReal===true&&typeof quality.turnoverLowerBound==='number'&&Number.isFinite(quality.turnoverLowerBound)&&quality.turnoverLowerBound>=3e8;
+  if(!valid.length||(!actual&&!lower))continue;valid.sort((a,b)=>rank[b.validGrade]-rank[a.validGrade]);
+  q.set(r.symbol,{symbol:r.symbol,grade:valid[0].validGrade,valid:true,lastObservedAt:report.asOf,branches:valid.map(b=>b.kind),turnoverEvidence:actual?'VERIFIED_ROLLING':'CLOSED_24H_LOWER_BOUND',entryAllowed:false});}
  if(!report.fullMarketCoverage)for(const c of prior?.candidates??[])if(!seen.has(c.symbol)&&report.asOf-c.lastObservedAt<=4*3600000)q.set(c.symbol,{...c,valid:false,status:'NOT_RECHECKED'});
  return [...q.values()].sort((a,b)=>Number(b.valid)-Number(a.valid)||rank[b.grade]-rank[a.grade]||a.symbol.localeCompare(b.symbol));
 }
@@ -49,7 +53,7 @@ export function pack(report,prior=null){
  if(!Number.isSafeInteger(baselineAsOf))throw Error('NO_BASELINE');
  const candidates=buildCandidates(report,prior),researchQueue=buildResearchQueue(report,prior,candidates),pages={};const manifest=[];
  for(let i=0;i<rows.length;i+=PAGE){const n=String(i/PAGE+1).padStart(3,'0'),data=JSON.stringify({schema:'dark-v108-daily-page-v1',runId:report.runId,asOf:report.asOf,rows:rows.slice(i,i+PAGE)});if(Buffer.byteLength(data)>240000)throw Error('PAGE_SIZE_CAP');pages[n+'.json']=data;manifest.push({file:n+'.json',count:Math.min(PAGE,rows.length-i),sha256:hash(data),bytes:Buffer.byteLength(data)});}
- const index={...summary,researchQueueCount:researchQueue.length,schema:'dark-v108-daily-index-v1',day,baselineAsOf,scope:report.scope,pages:manifest,candidates,rowsOmitted:true};
+ const index={...summary,watch:candidates.filter(c=>c.valid).slice(0,10).map(c=>({symbol:c.symbol,grade:c.grade,branches:c.branches,turnoverEvidence:c.turnoverEvidence,entryAllowed:false})),researchQueueCount:researchQueue.length,schema:'dark-v108-daily-index-v1',day,baselineAsOf,scope:report.scope,pages:manifest,candidates,rowsOmitted:true};
  if(Buffer.byteLength(JSON.stringify(index))>500000)throw Error('INDEX_SIZE_CAP');
  return {index,pages,session:{schema:'dark-v108-session-v1',day,asOf:report.asOf,baselineAsOf,candidates,researchQueue}};
 }
