@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {buildResearchQueue,trackPlan,pack} from './daily-v108-session.mjs';
+const t=Date.parse('2026-12-23T15:00:00+09:00'),Q=900000;
+const all=[{market:'KRW-BTC',market_warning:'NONE'},...Array.from({length:79},(_,i)=>({market:'KRW-T'+i,market_warning:'NONE'}))];
+const branch=(kind,grade=null,s='DISCOVERED',b='NO_SETUP')=>({kind,grade,validGrade:grade,entryAllowed:false,profiles:{sensitive:{state:s,signals:['pattern']},balanced:{state:b}}});
+const rows=all.map(x=>({symbol:x.market,marketWarning:'NONE',dataStatus:'PARTIAL',quoteStatus:'STALE',turnover24h:null,branches:['PULLBACK','REBOUND','MOMENTUM'].map(k=>branch(k))}));
+rows[1].branches[0]=branch('PULLBACK','BMINUS');rows[1].turnover24h=4e8;
+rows[2].dataStatus='INVALID';rows[3].marketWarning='CAUTION';
+rows[4].branches=rows[4].branches.map(b=>branch(b.kind,null,'NO_SETUP'));
+rows[5].dataStatus='OK';rows[5].quoteStatus='FRESH';rows[5].turnover24h=4e8;
+const report={scope:rows.length,rows,runId:'test',asOf:t,fullMarketCoverage:true,entryAllowed:false,ordersEnabled:false,alertsEnabled:false,legacyScannerUsed:false};
+const {session,index}=pack(report);assert.equal(index.candidates.length,1);assert.equal(session.researchQueue[0].symbol,'KRW-T4');assert(session.researchQueue.every(r=>r.grade===null&&!r.entryAllowed));for(const s of ['KRW-BTC','KRW-T0','KRW-T1','KRW-T2','KRW-T3'])assert(!session.researchQueue.some(r=>r.symbol===s));
+const fresh=all.filter(r=>r.market!=='KRW-T4').map(r=>({symbol:r.market,turnover:4e8,change:.02}));const selection=trackPlan(all,session,fresh,t+Q).selection;
+assert.equal(selection.length,60);assert.equal(selection[1].reason,'PREVIOUS_WATCH_RECHECK');assert.equal(selection.filter(r=>r.reason==='SENSITIVE_RESEARCH_RECHECK').length,8);assert(!selection.some(r=>r.symbol==='KRW-T4'));assert.equal(new Set(selection.map(r=>r.symbol)).size,60);
+const stale=trackPlan(all,{...session,asOf:t+4*3600000},fresh,t+4*3600000+Q);assert(!stale.selection.some(r=>r.reason==='SENSITIVE_RESEARCH_RECHECK'));
+const kept=buildResearchQueue({...report,rows:[],asOf:t+Q,fullMarketCoverage:false},session,[]);assert.equal(kept.length,session.researchQueue.length);
+assert(!buildResearchQueue({...report,rows:[],asOf:t+Q+4*3600000,fullMarketCoverage:false},session,[]).length);
+console.log('DARK_V108_SENSITIVE_QUEUE_TEST PASS');
