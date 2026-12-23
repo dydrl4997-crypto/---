@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c37cb05c44e91dcb8060c5ef5962ea7f8a792615
+          ref: b2269e48b8f0095575d12f9ad327169b46eddd74
           path: engine
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,11 +32,12 @@ jobs:
       - name: Verify frozen engine and regression gates
         working-directory: engine
         run: |
-          test "$(git rev-parse HEAD)" = "c37cb05c44e91dcb8060c5ef5962ea7f8a792615"
+          test "$(git rev-parse HEAD)" = "b2269e48b8f0095575d12f9ad327169b46eddd74"
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
           node operational/test-daily-v108-session.mjs
+          node operational/test-daily-v108-recovery.mjs
           node operational/test-daily-v108-collector.mjs dark-r14/scanner
           node operational/test-gap-audit-v108.mjs dark-r14/scanner
           node operational/test-v108-data-quality.mjs
@@ -45,7 +46,7 @@ jobs:
       - name: Select safe prior state and run expected scheduled mode
         working-directory: engine
         env:
-          DARK_ENGINE_COMMIT: c37cb05c44e91dcb8060c5ef5962ea7f8a792615
+          DARK_ENGINE_COMMIT: b2269e48b8f0095575d12f9ad327169b46eddd74
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
         run: |
@@ -57,20 +58,7 @@ jobs:
             if node -e 'const fs=require("fs"),b=JSON.parse(fs.readFileSync(process.argv[1])),t=JSON.parse(fs.readFileSync(process.argv[2]));process.exit(t.baselineAsOf===b.asOf&&t.asOf>b.asOf&&t.day===b.day?0:1)' "$baseline/session.json" "$track/session.json"; then prior="$track"; fi
           fi
           if test "$DARK_EVENT" = schedule; then
-            expected=TRACK
-            if test "$DARK_SCHEDULE" = '46 21 * * *' || test "$DARK_SCHEDULE" = '1 6 * * *'; then expected=FULL; fi
-            node --input-type=module -e 'import {slotPlan,Q} from "./operational/daily-v108-session.mjs"; const now=Date.now(); if(slotPlan(Math.floor(now/Q)*Q).mode!==process.argv[1]||now%Q>180000){console.error("SCHEDULE OUTSIDE INTENDED SLOT; NO SCAN");process.exit(1)}' "$expected"
-            if test "$expected" = TRACK; then
-              python3 - <<'PY'
-          import json,pathlib,datetime
-          p=pathlib.Path('../feed/daily-v108-budget.json')
-          day=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
-          if p.exists():
-            b=json.loads(p.read_text())
-            if b['day']==day: assert b['trackBytes']<=17500000, 'DAILY_TRACK_STORAGE_BUDGET; no scan'
-          PY
-            fi
-            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED
+            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED_RECOVERY
           else
             node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" FULL_MANUAL
           fi
