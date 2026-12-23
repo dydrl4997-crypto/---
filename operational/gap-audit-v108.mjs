@@ -2,6 +2,7 @@
 // Never fabricate OHLCV, never promote an entry. Positive evidence overrides absence.
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {MAX_CORE,floorTurnover,decisionQuality} from './core-quality-v108.mjs';
 const DAY=86400000, units={'15m':15,'30m':30,'1h':60,'4h':240};
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const positive=b=>finite(b?.volume)&&b.volume>0&&finite(b?.turnover)&&b.turnover>0;
@@ -21,11 +22,12 @@ export function proveNoTrade({g,tape,lower,ticker,observedAt}){
 export function selectTargets(rows,sets,slot,gapClass,limit=24,priority=[]){
  const priorities=new Set(priority),q=[];
  for(const r of rows){
-  const choices=[];
+  const choices=[],liquid=r.marketWarning==='NONE'&&(r.turnover24h>=3e8||floorTurnover(sets[r.symbol]?.['15m'],slot)>=3e8);
   for(const h of r.dataHealth??[]){if(!h.sourceFresh||h.error)continue;
-   for(const g of h.gaps??[]){if(!exactGap(g,h.tf)||g.end>slot||g.end<=slot-DAY)continue;
+   for(const g of h.gaps??[]){const start=h.expected-MAX_CORE[h.tf]*units[h.tf]*60000;
+    if(!exactGap(g,h.tf)||g.end>slot||g.time<start)continue;
     const k=gapClass(r,h,g,sets[r.symbol]);if(['NO_TRADE_SUPPORTED','MAINTENANCE'].includes(k))continue;
-    const score=(k==='TRADE_PRESENT'?10000:0)+(g.end===h.expected?1000:0)+(priorities.has(r.symbol)?300:0)+(r.turnover24h>=3e8?100:0)+(h.tf==='15m'?60:h.tf==='1h'?40:20)+Math.max(0,100-(slot-g.end)/900000);
+    const score=(k==='TRADE_PRESENT'?10000:0)+(liquid?2000:0)+(priorities.has(r.symbol)?1000:0)+(g.end===h.expected?500:0)+(h.tf==='15m'?100:h.tf==='1h'?80:h.tf==='4h'?40:10)+Math.max(0,100-(slot-g.end)/900000);
     choices.push({symbol:r.symbol,tf:h.tf,g,classification:k,score});
    }
   }
@@ -56,7 +58,7 @@ export function actualIndicators(bars,h,tf,series){
 export async function auditGaps(root,{rows,sets,slot,api,now=Date.now,limit=24,priority=[],canProbe=()=>true}){
  const imp=p=>import(pathToFileURL(resolve(root,p)).href);
  const {gapClass,summarizePolicy}=await imp('server/gap-policy-v89.mjs'),{gapTape,requestClosed,mergeChecked}=await imp('server/repair-v87.mjs'),{assessFrames}=await imp('server/stability-v81.mjs'),{aggregateExact}=await imp('server/recovery.mjs'),{sharedGapRow}=await imp('server/shared-gap-v110.mjs'),series=await imp('js/engine.mjs');
- const picked=selectTargets(rows,sets,slot,gapClass,limit,priority),map=new Map(rows.map(r=>[r.symbol,r])),summary={policy:'V108_GAP_V1',targetLimit:limit,eligibleTargets:picked.selected.length+picked.deferred,deferred:picked.deferred,probed:0,calls:0,directRecovered:0,aggregateRecovered:0,confirmedNoTrade:0,positiveUnresolved:0,unknown:0,skippedBudget:0,errors:0,examples:[],classification:{NO_TRADE_SUPPORTED:0,NO_TRADE_HINT:0,TRADE_PRESENT:0,UNKNOWN:0,MAINTENANCE:0},syntheticBars:0,entryAllowed:false};
+ const picked=selectTargets(rows,sets,slot,gapClass,limit,priority),map=new Map(rows.map(r=>[r.symbol,r])),summary={policy:'V108_GAP_V1',targetPolicy:'RECENT_STRATEGY_WINDOWS_FIRST',targetLimit:limit,eligibleTargets:picked.selected.length+picked.deferred,deferred:picked.deferred,probed:0,calls:0,directRecovered:0,aggregateRecovered:0,confirmedNoTrade:0,positiveUnresolved:0,unknown:0,skippedBudget:0,errors:0,examples:[],classification:{NO_TRADE_SUPPORTED:0,NO_TRADE_HINT:0,TRADE_PRESENT:0,UNKNOWN:0,MAINTENANCE:0},syntheticBars:0,entryAllowed:false};
  const probe=async(p,args)=>{if(!canProbe())throw Error('GAP_BUDGET_OR_TIME');summary.calls++;return api(p,args);};
  for(const x of picked.selected){
   if(!canProbe()){summary.skippedBudget++;continue;}
@@ -96,6 +98,7 @@ export async function auditGaps(root,{rows,sets,slot,api,now=Date.now,limit=24,p
   const classified=sharedGapRow(r,a);r.dataHealth=classified.dataHealth;r.sharedGapEvidenceV110=classified.sharedGapEvidenceV110;
   r.dataStatus=r.dataHealth.every(h=>h.sourceFresh&&!h.error&&h.latest&&!h.gaps.length)?'OK':r.dataHealth.some(h=>h.tf==='15m'&&h.sourceFresh&&h.latest&&!h.error)?'PARTIAL':'INVALID';
   for(const k of Object.keys(summary.classification))summary.classification[k]+=r.gapPolicy.counts[k]??0;
+  r.decisionQuality=decisionQuality(r,a,slot);
   r.actualIndicators=Object.fromEntries(Object.keys(units).map(tf=>[tf,actualIndicators(a[tf],r.dataHealth.find(h=>h.tf===tf),tf,series)]));
  }
  return summary;
