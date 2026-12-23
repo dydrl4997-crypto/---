@@ -1,11 +1,7 @@
 name: Dark Auto Search 15m (read-only)
+# Retained only for historical recovery; daily V108 replaces legacy automatic scans.
 on:
-  schedule:
-    - cron: '1,16,31,46 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/dark-auto-search-15m.yml]
 permissions:
   contents: read
   actions: read
