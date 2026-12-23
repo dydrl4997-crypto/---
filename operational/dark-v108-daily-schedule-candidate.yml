@@ -1,0 +1,106 @@
+name: DARK V108 daily operational read-only candidate
+on:
+  schedule:
+    - cron: '46 21 * * *' # 06:45 KST close + 1 minute
+    - cron: '1 6 * * *' # 15:00 KST close + 1 minute
+    # Enable only after actual focused continuity and storage budget are verified:
+    # - cron: '1,16,31,46 22,23,0-5,7-13 * * *'
+    # - cron: '16,31,46 6 * * *'
+    # - cron: '1 14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dark-v108-daily-feed
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 845373db774c1668ab4686b5dcc470387bd8f3ff
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dark-v108-daily-feed
+          path: feed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen engine and regression gates
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "845373db774c1668ab4686b5dcc470387bd8f3ff"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          node operational/test-daily-v108-session.mjs
+          node operational/test-daily-v108-collector.mjs dark-r14/scanner
+          node operational/test-v108-data-quality.mjs
+          python3 operational/test-current-v108-research.py dark-r14/scanner
+          python3 operational/test-dip-reclaim-research.py
+      - name: Select safe prior state and run expected scheduled mode
+        working-directory: engine
+        env:
+          DARK_ENGINE_COMMIT: 845373db774c1668ab4686b5dcc470387bd8f3ff
+          DARK_SCHEDULE: ${{ github.event.schedule }}
+          DARK_EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          baseline=../feed/daily-v108
+          track=../feed/daily-v108-track
+          prior="$baseline"
+          if test -s "$track/session.json" && test -s "$baseline/session.json"; then
+            if node -e 'const fs=require("fs"),b=JSON.parse(fs.readFileSync(process.argv[1])),t=JSON.parse(fs.readFileSync(process.argv[2]));process.exit(t.baselineAsOf===b.asOf&&t.asOf>b.asOf&&t.day===b.day?0:1)' "$baseline/session.json" "$track/session.json"; then prior="$track"; fi
+          fi
+          if test "$DARK_EVENT" = schedule; then
+            expected=TRACK
+            if test "$DARK_SCHEDULE" = '46 21 * * *' || test "$DARK_SCHEDULE" = '1 6 * * *'; then expected=FULL; fi
+            node --input-type=module -e 'import {slotPlan,Q} from "./operational/daily-v108-session.mjs"; const now=Date.now(); if(slotPlan(Math.floor(now/Q)*Q).mode!==process.argv[1]||now%Q>180000){console.error("SCHEDULE OUTSIDE INTENDED SLOT; NO SCAN");process.exit(1)}' "$expected"
+            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED
+          else
+            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" FULL_MANUAL
+          fi
+      - name: Verify staged manifest and publish only derived public observations
+        run: |
+          if ! test -s out/index.json; then echo "No new result; prior preserved"; exit 0; fi
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('out');d=json.loads((p/'index.json').read_text());s=json.loads((p/'session.json').read_text());t=json.loads((p/'state.json').read_text())
+          assert d['schema']=='dark-v108-daily-index-v1'
+          assert d['asOf']==s['asOf']==t['asOf'] and d['baselineAsOf']==s['baselineAsOf']
+          if d['fullMarketCoverage']:
+            assert d['scope']==d['discovery']['universe'] and d['asOf']==d['baselineAsOf']
+          else:
+            baseline=json.loads(pathlib.Path('feed/daily-v108/index.json').read_text())
+            assert 1<=d['scope']<=60 and baseline['asOf']==d['baselineAsOf']<d['asOf'] and baseline['day']==d['day']
+          assert not any(d[k] for k in ('ordersEnabled','alertsEnabled','entryAllowed','legacyScannerUsed'))
+          seen=set()
+          for x in d['pages']:
+            b=(p/'pages'/x['file']).read_bytes()
+            assert hashlib.sha256(b).hexdigest()==x['sha256'] and len(b)==x['bytes']
+            page=json.loads(b);assert page['asOf']==d['asOf'] and page['runId']==d['runId'] and len(page['rows'])==x['count']
+            for r in page['rows']:
+              assert r['symbol'] not in seen and len(r['branches'])==3 and all(not b['entryAllowed'] for b in r['branches'])
+              seen.add(r['symbol'])
+          assert len(seen)==d['scope']
+          print('DARK_DAILY_MANIFEST_VERIFIED',len(seen),len(d['pages']))
+          PY
+          target=$(python3 -c 'import json; print("daily-v108" if json.load(open("out/index.json"))["fullMarketCoverage"] else "daily-v108-track")')
+          mkdir -p "feed/$target"
+          rm -rf "feed/$target/pages"
+          cp -R out/index.json out/session.json out/state.json out/pages "feed/$target/"
+          # Keep latest derived snapshot only in the working tree; commit history retained for audit.
+          du -sh "feed/$target"
+          cd feed
+          git config user.name 'DARK read-only scanner'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$target"
+          git commit -m "Publish verified V108 public observation ${GITHUB_RUN_ID}"
+          git push origin HEAD:dark-v108-daily-feed
+      - name: Remove ephemeral data
+        if: always()
+        run: rm -rf out engine/dark-r14
