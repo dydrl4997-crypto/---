@@ -15,17 +15,17 @@ const all=await api('v1/market/all',{isDetails:'true'}),valid=new Set(all.map(x=
 const c=await collectCurrent(root,symbols,{api:(p,a)=>p==='v1/market/all'?all:api(p,a),gapLimit:6,cap:140,gapPriority:focus.index.candidates?.map(x=>x.symbol)??[]});
 const dir=await mkdtemp(join(tmpdir(),'v108-quality-stage-')),hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),h=hash(c.archive);
 try{
- const base=await run(root,c.source,c.archive,join(dir,'preliminary.json')),priorSymbols=focus.index.candidates?.map(x=>x.symbol)??[];
- const enhanced=await enrichEvidence(root,{source:c.source,archive:c.archive,preliminary:base.report,api,limit:8,priorSymbols,canProbe:()=>!halt&&calls<137});
+ const base=await run(root,c.source,c.archive,join(dir,'preliminary.json')),qualified=await run(root,{...c.source,qualityPolicy:'V108_RECENT_CORE_V1'},c.archive,join(dir,'qualified.json')),priorSymbols=focus.index.candidates?.map(x=>x.symbol)??[];
+ const enhanced=await enrichEvidence(root,{source:{...c.source,qualityPolicy:'V108_RECENT_CORE_V1'},archive:c.archive,preliminary:qualified.report,api,limit:8,priorSymbols,canProbe:()=>!halt&&calls<137});
  assert.equal(hash(c.archive),h);assert(!halt);
  // Control time and archive held identical in all three evaluations. Quote
  // refresh is tested as a separate change so it cannot masquerade as tape impact.
- const control={...c.source,finishedAt:enhanced.source.finishedAt},by=new Map(enhanced.source.results.map(r=>[r.symbol,r]));
+ const control={...c.source,qualityPolicy:'V108_RECENT_CORE_V1',finishedAt:enhanced.source.finishedAt},by=new Map(enhanced.source.results.map(r=>[r.symbol,r]));
  const tapeOnly={...control,results:control.results.map(r=>({...r,flow:by.get(r.symbol)?.flow??r.flow}))};
  const ref=await run(root,control,c.archive,join(dir,'control.json')),flow=await run(root,tapeOnly,c.archive,join(dir,'flow.json')),after=await run(root,enhanced.source,c.archive,join(dir,'after.json'));
  assert.equal(hash(c.archive),h);
- for(const x of [base,ref,flow,after])assert(x.report.rows.every(r=>Object.values(r.branches).every(b=>b.entryAllowed===false))&&x.report.legacyScannerUsed===false);
+ for(const x of [base,qualified,ref,flow,after])assert(x.report.rows.every(r=>Object.values(r.branches).every(b=>b.entryAllowed===false))&&x.report.legacyScannerUsed===false);
  const sourceQuality={};for(const r of c.source.results)sourceQuality[r.dataStatus]=(sourceQuality[r.dataStatus]??0)+1;
- const result={asOf:c.source.analysisAsOf,scope:symbols.length,symbols,calls,errors,archiveQuality:sourceQuality,coreQuality:summarizeCore(c.source.results),gapAudit:{probed:c.stats.gapAudit.probed,actualRecovered:c.stats.gapAudit.directRecovered+c.stats.gapAudit.aggregateRecovered,confirmedNoTrade:c.stats.gapAudit.confirmedNoTrade,unknown:c.stats.gapAudit.unknown},researchQueueCandidates:research.length,evidence:enhanced.info,tapeOnlyComparison:compareEvidence(ref.report,flow.report),quoteOnlyAfterTape:compareEvidence(flow.report,after.report),actualProfitVerified:false,entryAllowed:false,ordersEnabled:false,alertsEnabled:false};
+ const result={asOf:c.source.analysisAsOf,scope:symbols.length,symbols,calls,errors,archiveQuality:sourceQuality,coreQuality:summarizeCore(c.source.results),gapAudit:{probed:c.stats.gapAudit.probed,actualRecovered:c.stats.gapAudit.directRecovered+c.stats.gapAudit.aggregateRecovered,confirmedNoTrade:c.stats.gapAudit.confirmedNoTrade,unknown:c.stats.gapAudit.unknown},researchQueueCandidates:research.length,qualificationComparison:compareEvidence(base.report,qualified.report),qualificationStates:base.report.rows.flatMap(r=>Object.entries(r.branches).flatMap(([k,b])=>{const q=qualified.report.rows.find(x=>x.symbol===r.symbol).branches[k];return b.profiles.balanced.state===q.profiles.balanced.state?[]:[{symbol:r.symbol,kind:k,from:b.profiles.balanced.state,to:q.profiles.balanced.state}]})),evidence:enhanced.info,tapeOnlyComparison:compareEvidence(ref.report,flow.report),quoteOnlyAfterTape:compareEvidence(flow.report,after.report),actualProfitVerified:false,entryAllowed:false,ordersEnabled:false,alertsEnabled:false};
  console.log('DARK_QUALITY_LIVE_STAGE '+JSON.stringify(result));
 }finally{await rm(dir,{recursive:true,force:true});}
