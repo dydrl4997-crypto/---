@@ -6,7 +6,22 @@ on:
     - cron: '1,16,31,46 22,23,0-5,7-13 * * *' # 07:00–14:45,16:00–22:45 KST
     - cron: '16,31,46 6 * * *' # 15:15–15:45 KST
     - cron: '1 14 * * *' # 23:00 KST
+    # Backup wake-ups (+6 min after close): recovery chooses the actual closed slot.
+    # Same concurrency group and duplicate guard; never create historical signals.
+    - cron: '51 21 * * *' # 06:45 full backup
+    - cron: '6 6 * * *' # 15:00 full backup
+    - cron: '6,21,36,51 22,23,0-5,7-13 * * *'
+    - cron: '21,36,51 6 * * *'
+    - cron: '6 14 * * *' # 23:00 focus backup
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Full manual scan or safe scheduled recovery (current closed slot only)'
+        type: choice
+        default: full_manual
+        options:
+          - full_manual
+          - scheduled_recovery
 permissions:
   contents: write
 concurrency:
@@ -52,11 +67,13 @@ jobs:
           python3 operational/test-current-v108-research.py dark-r14/scanner
           python3 operational/test-dip-reclaim-research.py
       - name: Select safe prior state and run expected scheduled mode
+        id: scan
         working-directory: engine
         env:
           DARK_ENGINE_COMMIT: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
           DARK_SCHEDULE: ${{ github.event.schedule }}
           DARK_EVENT: ${{ github.event_name }}
+          DARK_MANUAL_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           baseline=../feed/daily-v108
@@ -65,12 +82,13 @@ jobs:
           if test -s "$track/session.json" && test -s "$baseline/session.json"; then
             if node -e 'const fs=require("fs"),b=JSON.parse(fs.readFileSync(process.argv[1])),t=JSON.parse(fs.readFileSync(process.argv[2]));process.exit(t.baselineAsOf===b.asOf&&t.asOf>b.asOf&&t.day===b.day?0:1)' "$baseline/session.json" "$track/session.json"; then prior="$track"; fi
           fi
-          if test "$DARK_EVENT" = schedule; then
-            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED_RECOVERY
+          if test "$DARK_EVENT" = schedule || test "$DARK_MANUAL_MODE" = scheduled_recovery; then
+            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" SCHEDULED_RECOVERY | tee "$RUNNER_TEMP/dark-v108-scan.log"
           else
-            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" FULL_MANUAL
+            node operational/daily-v108-scan.mjs dark-r14/scanner ../out "$prior" FULL_MANUAL | tee "$RUNNER_TEMP/dark-v108-scan.log"
           fi
       - name: Verify staged manifest and publish only derived public observations
+        id: publish
         run: |
           if ! test -s out/index.json; then echo "No new result; prior preserved"; exit 0; fi
           python3 - <<'PY'
@@ -133,6 +151,41 @@ jobs:
           if test "$target" = daily-v108-track; then git add daily-v108-budget.json; fi
           git commit -m "Publish verified V108 public observation ${GITHUB_RUN_ID}"
           git push origin HEAD:dark-v108-daily-feed
+      - name: Summarize actual publication outcome
+        if: always()
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          DARK_EVENT: ${{ github.event_name }}
+          DARK_SCHEDULE: ${{ github.event.schedule }}
+          DARK_MANUAL_MODE: ${{ inputs.mode }}
+        run: |
+          python3 - <<'PY'
+          import datetime,json,os,pathlib
+          e=os.environ; p=pathlib.Path('out/index.json')
+          log=pathlib.Path(e['RUNNER_TEMP'])/'dark-v108-scan.log'
+          reasons=[]
+          if log.is_file():
+              for line in log.read_text(errors='replace').splitlines():
+                  if line.startswith('DARK_SCHEDULE_RECOVERY '):
+                      try: reasons.append(json.loads(line.split(' ',1)[1]).get('reason','UNKNOWN'))
+                      except (ValueError,TypeError): pass
+                  elif line.startswith(('DARK_DAILY_TRACK_BUDGET_SKIP','DARK_DAILY_DUPLICATE_SLOT','DARK_DAILY_OFF')):
+                      reasons.append(line.strip())
+          scan,publish=e.get('SCAN_OUTCOME',''),e.get('PUBLISH_OUTCOME','')
+          status='FAILED_OR_NOT_RUN'
+          if scan=='success' and publish=='success':
+              status='PUBLISHED' if p.is_file() else 'NO_NEW_RESULT'
+          fmt=lambda ms: datetime.datetime.fromtimestamp(ms/1000,datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='seconds')
+          lines=['## V108 scanner publication',f'- Outcome: **{status}**',f'- Run: {e.get("GITHUB_RUN_ID","unknown")}',f'- Trigger: {e.get("DARK_EVENT","")} {e.get("DARK_SCHEDULE","")} {e.get("DARK_MANUAL_MODE","")}'.strip(),f'- Scan / publish steps: {scan} / {publish}']
+          if reasons: lines.append('- Recovery: '+' → '.join(reasons))
+          if status=='PUBLISHED':
+              d=json.loads(p.read_text()); lines.extend([f'- Actual cutoff (KST): {fmt(d["asOf"])}',f'- Finished (KST): {fmt(d["finishedAt"])}',f'- Scope: {d["scope"]} (full={d["fullMarketCoverage"]})'])
+          elif status=='NO_NEW_RESULT':
+              lines.append('- No new snapshot was published; previous observation retained.')
+          with open(e['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
+          print('DARK_PUBLICATION_OUTCOME '+status)
+          PY
       - name: Remove ephemeral data
         if: always()
         run: rm -rf out engine/dark-r14
