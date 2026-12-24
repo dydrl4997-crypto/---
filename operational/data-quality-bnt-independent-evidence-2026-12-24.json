@@ -1,0 +1,113 @@
+{
+  "schema": "dark-dq-bnt-independent-evidence-v1",
+  "runId": 51583562561,
+  "commit": "29578887a8eca534e59670b68532f054de9786cd",
+  "originalRunId": 51526836317,
+  "priorFollowupRunId": 51552077689,
+  "testsPassed": 6,
+  "results": {
+    "symbol": "KRW-BNT",
+    "interval": {
+      "time": 1798092900000,
+      "end": 1798093800000
+    },
+    "observedAt": 1798114769932,
+    "initial": {
+      "symbol": "KRW-BNT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "methods": [
+        "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+        "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+      ],
+      "errors": [],
+      "syntheticBars": 0
+    },
+    "lower": {
+      "oneMinute": 15,
+      "fiveMinute": 3,
+      "inGap": 0,
+      "clean": true
+    },
+    "tape": {
+      "status": "LAST_TRADE_BEFORE_GAP_HINT",
+      "oldest": 1797433380342,
+      "newest": 1798066806260,
+      "pages": 1,
+      "idTimeConflicts": 0,
+      "idRepeats": 0,
+      "identicalRows": 0
+    },
+    "ticker": {
+      "status": "STALE",
+      "tradeAt": 1798066806260,
+      "generatedAt": 1798066806260,
+      "observedAt": 1798114769932
+    },
+    "market": [
+      {
+        "market": "KRW-BNT",
+        "korean_name": "뱅코르",
+        "market_warning": "NONE"
+      }
+    ],
+    "later": {
+      "count": 32,
+      "lastEnd": 1798067700000,
+      "postGap": 0
+    },
+    "parents": [
+      {
+        "unit": 30,
+        "start": 1798092000000,
+        "end": 1798093800000,
+        "parentFound": false,
+        "childCount": 0,
+        "targetFound": false,
+        "volumeResidual": null,
+        "turnoverResidual": null,
+        "conserved": false
+      },
+      {
+        "unit": 60,
+        "start": 1798092000000,
+        "end": 1798095600000,
+        "parentFound": false,
+        "childCount": 0,
+        "targetFound": false,
+        "volumeResidual": null,
+        "turnoverResidual": null,
+        "conserved": false
+      },
+      {
+        "unit": 240,
+        "start": 1798081200000,
+        "end": 1798095600000,
+        "parentFound": false,
+        "childCount": 0,
+        "targetFound": false,
+        "volumeResidual": null,
+        "turnoverResidual": null,
+        "conserved": false
+      }
+    ],
+    "outcome": "UNKNOWN",
+    "proof": null,
+    "stats": {
+      "calls": 17,
+      "errors": 0,
+      "halt": null
+    },
+    "errors": [],
+    "syntheticBars": 0,
+    "productionWrites": 0
+  },
+  "interpretation": {
+    "conclusion": "UNKNOWN",
+    "likely": "NO_TRADE_HINT / POSSIBLE_INACTIVITY, NOT_CONFIRMED",
+    "reason": "Latest exact tape and ticker trade timestamps are identical before the gap, ticker generatedAt stale, no later 15m candle, no exact larger parent to conserve, market listed warning NONE; no new positive evidence or independent endpoint freshness. Market warning NONE alone does not establish continuous trading. Official notice search did not establish a matching suspension/termination for this interval.",
+    "constraints": "No synthetic candles, grade overrides, feed writes, or inferred trading-status change.",
+    "next": "Recheck BNT after a genuinely new trade/current ticker or matching official exchange notice. Preserve previous 19 results and avoid unbounded retries. If a clean tape bracket later exists, verify exact 1m/5m; if no positive data, keep UNKNOWN."
+  }
+}
