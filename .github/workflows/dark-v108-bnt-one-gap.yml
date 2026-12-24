@@ -1,0 +1,99 @@
+name: DARK BNT one remaining gap independent verification (read-only)
+on:
+  push:
+    branches: [dark-v108-data-quality-reprobe-20261224]
+    paths: ['.github/workflows/dark-v108-bnt-one-gap.yml']
+permissions:
+  contents: read
+jobs:
+  bnt-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned source and original target
+        working-directory: engine
+        run: |
+          test "$(git rev-parse HEAD)" = "0ac20f766b22d0f8b6ead31859aa9445c39a99e3"
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+          cp operational/gap-audit-v108.mjs operational/core-quality-v108.mjs ../candidate/operational/
+      - name: One exact interval, multi-source corroboration (max 24 public requests)
+        run: |
+          cat > candidate/operational/bnt-one-gap.mjs <<'JS'
+          import {resolve} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {readFile} from 'node:fs/promises';
+          import {probeTarget} from './data-quality-reprobe-v1.mjs';
+          import {proveNoTrade} from './gap-audit-v108.mjs';
+          const root=resolve('engine/dark-r14/scanner'),imp=p=>import(pathToFileURL(resolve(root,p)).href);
+          const {requestClosed,gapTape}=await imp('server/repair-v87.mjs'),{aggregateExact}=await imp('server/recovery.mjs'),{tickerSnapshot}=await imp('server/evidence-v85.mjs'),{makeApiV83}=await imp('server/trade-api-v83.mjs'),{paceApi}=await imp('server/stability-v81.mjs');
+          const sym='KRW-BNT',g={time:1798092900000,end:1798093800000},now=Date.now(),KST=32400000,Q=900000;
+          const source=JSON.parse(await readFile('candidate/operational/data-quality-fixed-targets-v1.json','utf8'));
+          const x=source.targets.find(t=>t.symbol===sym&&t.tf==='15m'&&t.time===g.time);
+          if(!x||source.asOf!==g.end||now<=g.end)throw Error('PINNED_TARGET_MISMATCH');
+          const near=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-9*Math.max(Math.abs(a),Math.abs(b),1e-12);
+          const valid=(b,step)=>b&&['time','end','open','high','low','close','volume','turnover'].every(k=>Number.isFinite(b[k]))&&b.end===b.time+step&&(b.time+KST)%step===0&&b.low>0&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&b.volume>0&&b.turnover>0;
+          function conserved(parent,children,a,z,step){
+            if(!parent||parent.time!==a||parent.end!==z||!valid(parent,step)||!children.length||children.some(b=>!valid(b,Q)||b.time<a||b.end>z||b.time===g.time)||new Set(children.map(b=>b.time)).size!==children.length)return false;
+            const c=[...children].sort((a,b)=>a.time-b.time);
+            return near(parent.volume,c.reduce((s,b)=>s+b.volume,0))&&near(parent.turnover,c.reduce((s,b)=>s+b.turnover,0))&&near(parent.open,c[0].open)&&near(parent.close,c.at(-1).close)&&near(parent.high,Math.max(...c.map(b=>b.high)))&&near(parent.low,Math.min(...c.map(b=>b.low)));
+          }
+          const fixture={open:10,high:11,low:9,close:10,volume:2,turnover:20};
+          const a=g.time-Q,z=g.end,child={...fixture,time:a,end:g.time},parent={...fixture,time:a,end:z};
+          const checks=[conserved(parent,[child],a,z,2*Q),!conserved({...parent,volume:3},[child],a,z,2*Q),!conserved({...parent,turnover:21},[child],a,z,2*Q),!conserved(parent,[child,{...child,time:g.time,end:g.end}],a,z,2*Q),!conserved(parent,[child,child],a,z,2*Q),!conserved(parent,[],a,z,2*Q)];
+          if(checks.some(v=>!v))throw Error('PARENT_PROOF_REGRESSION');
+          console.log('DARK_BNT_PARENT_TESTS 6/6 PASS');
+          const backend=paceApi(makeApiV83(),undefined,250),stats={calls:0,errors:0,halt:null},errors=[];
+          const api=async(p,args)=>{
+            if(stats.halt||stats.calls>=24||Date.now()-now>90000)throw Error('BUDGET_STOP');
+            if(!/^v1\/(candles\/minutes\/(1|5|15|30|60|240)|trades\/ticks|ticker|market\/all)$/.test(p)||(p!=='v1/market/all'&&(args.market??args.markets)!==sym))throw Error('SCOPE_DENIED');
+            stats.calls++;try{return await backend(p,args)}catch(e){stats.errors++;if(/429|503/.test(String(e.message)))stats.halt='RATE_OR_SERVICE_STOP';throw e;}
+          };
+          async function attempt(label,f){try{return await f()}catch(e){errors.push(label+':'+String(e.message).slice(0,120));return null}}
+          const initial=await attempt('fixed',()=>probeTarget({x,asOf:g.end,now,api,requestClosed,gapTape,aggregateExact}));
+          const lower=await attempt('lower-1m',()=>requestClosed(api,sym,1,g.end,15,g.end));
+          const lower5=await attempt('lower-5m',()=>requestClosed(api,sym,5,g.end,3,g.end));
+          const cleanLower=Array.isArray(lower)&&Array.isArray(lower5)&&lower.every(b=>valid(b,60000))&&lower5.every(b=>valid(b,300000));
+          const childrenInGap=cleanLower?[...lower,...lower5].filter(b=>b.time>=g.time&&b.end<=g.end):[];
+          const tape=await attempt('current-tape',()=>gapTape(api,sym,g,g.end,1));
+          const ticks=await attempt('ticker',()=>api('v1/ticker',{markets:sym}));
+          const observedAt=Date.now(),raw=Array.isArray(ticks)&&ticks.length===1&&ticks[0].market===sym?ticks[0]:null,ticker=raw?tickerSnapshot(raw,observedAt,g.end):null;
+          const markets=await attempt('market-list',()=>api('v1/market/all',{isDetails:'true'}));
+          const listing=Array.isArray(markets)?markets.filter(m=>m.market===sym):null;
+          const latestEnd=Math.floor(now/Q)*Q;
+          const later=await attempt('later-15m',()=>requestClosed(api,sym,15,latestEnd,32,latestEnd));
+          const parents=[];
+          for(const u of [30,60,240]){
+            const step=u*60000,start=Math.floor((g.time+KST)/step)*step-KST,end=start+step;
+            if(end>latestEnd)continue;
+            const p=await attempt('parent-'+u,()=>requestClosed(api,sym,u,end,3,end));
+            const c=await attempt('children-'+u,()=>requestClosed(api,sym,15,end,u/15,end));
+            const exact=p?.find(b=>b.time===start&&b.end===end),part=c?.filter(b=>b.time>=start&&b.end<=end);
+            parents.push({unit:u,start,end,parentFound:!!exact,childCount:part?.length??null,targetFound:part?.some(b=>b.time===g.time)??null,volumeResidual:exact&&part?exact.volume-part.reduce((s,b)=>s+b.volume,0):null,turnoverResidual:exact&&part?exact.turnover-part.reduce((s,b)=>s+b.turnover,0):null,conserved:!!part&&conserved(exact,part,start,end,step)});
+          }
+          let outcome='UNKNOWN',proof=null;
+          const positive=childrenInGap.length>0||tape?.status==='TRADES_PRESENT'||ticker?.tradeAt>=g.time&&ticker.tradeAt<g.end||later?.some(b=>b.time===g.time&&b.end===g.end)||parents.some(p=>p.targetFound)||['TRADE_PRESENT_UNRESOLVED','CONFLICT_OR_INCOMPLETE','RECOVERED_REAL'].includes(initial?.outcome);
+          const tapeProof=cleanLower&&!positive?proveNoTrade({g,tape,lower,ticker,observedAt}):null;
+          if(positive){outcome=initial?.outcome==='RECOVERED_REAL'&&!errors.length?'RECOVERED_REAL':'TRADE_PRESENT_OR_CONFLICT';}
+          else if(!errors.length&&!stats.errors&&!initial?.errors?.length&&cleanLower&&listing?.length===1&&listing[0].market_warning==='NONE'){
+            if(initial?.outcome==='NO_TRADE_SUPPORTED'||tapeProof){outcome='NO_TRADE_SUPPORTED';proof=tapeProof??initial.methods.at(-1);}
+            else if(parents.some(p=>p.conserved)){outcome='NO_TRADE_PARENT_CONSERVATION_CANDIDATE';proof='EXACT_PARENT_OHLCV_AND_TURNOVER_MATCH_NO_POSITIVE_CHILD';}
+          }
+          const result={symbol:sym,interval:g,observedAt,initial,lower:{oneMinute:lower?.length??null,fiveMinute:lower5?.length??null,inGap:childrenInGap.length,clean:cleanLower},tape:tape?{status:tape.status,oldest:tape.oldest,newest:tape.newest,pages:tape.pages,idTimeConflicts:tape.idTimeConflicts,idRepeats:tape.idRepeats,identicalRows:tape.identicalRows}:null,ticker:ticker?{status:ticker.status,tradeAt:ticker.tradeAt,generatedAt:ticker.generatedAt,observedAt:ticker.observedAt}:null,market:listing?.map(m=>({market:m.market,korean_name:m.korean_name,market_warning:m.market_warning}))??null,later:{count:later?.length??null,lastEnd:later?.at(-1)?.end??null,postGap:later?.filter(b=>b.time>=g.end).length??null},parents,outcome,proof,stats,errors,syntheticBars:0,productionWrites:0};
+          console.log('DARK_BNT_ONE_GAP_RESULT '+JSON.stringify(result));
+          if(stats.halt||errors.length||stats.errors)process.exitCode=1;
+          JS
+          node candidate/operational/bnt-one-gap.mjs
