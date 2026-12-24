@@ -28,6 +28,7 @@ jobs:
           echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
           unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
           python3 dark-r14/verify-r14.py --verify-only
+          cp operational/gap-audit-v108.mjs operational/core-quality-v108.mjs ../candidate/operational/
       - name: Synthetic regression tests
         run: node candidate/operational/test-data-quality-reprobe-v1.mjs engine/dark-r14/scanner
       - name: Fixed historical real market reprobe (at most 140 public requests)
