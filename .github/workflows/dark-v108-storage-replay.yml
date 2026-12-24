@@ -2,7 +2,7 @@ name: DARK V108 storage historical replay (read-only)
 on:
   push:
     branches: [dark-v108-storage-budget-replay-20261224]
-    paths: ['.github/workflows/dark-v108-storage-replay.yml']
+    paths: ['.github/workflows/dark-v108-storage-replay.yml', 'operational/test-track-storage-v108.py', 'operational/track-storage-v108.py']
 permissions:
   contents: read
 jobs:
