@@ -1,0 +1,34 @@
+name: DARK V108 historical data quality reprobe (read-only)
+on:
+  push:
+    branches: [dark-v108-data-quality-reprobe-20261224]
+    paths: ['.github/workflows/dark-v108-data-quality-reprobe.yml']
+permissions:
+  contents: read
+jobs:
+  fixed-gap-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify approved source
+        working-directory: engine
+        run: |
+          echo '13475cbff8f9c6d94d9e1c5ecc661edeb9531b76979dcbb863590387f93a0152  .github/workflows/DARK-SYNC-r14-API-PILOT.zip' | sha256sum -c
+          unzip -q .github/workflows/DARK-SYNC-r14-API-PILOT.zip -d dark-r14
+          python3 dark-r14/verify-r14.py --verify-only
+      - name: Synthetic regression tests
+        run: node candidate/operational/test-data-quality-reprobe-v1.mjs engine/dark-r14/scanner
+      - name: Fixed historical real market reprobe (at most 140 public requests)
+        run: node candidate/operational/data-quality-reprobe-v1.mjs engine/dark-r14/scanner candidate/operational/data-quality-fixed-targets-v1.json
