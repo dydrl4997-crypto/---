@@ -1,0 +1,24 @@
+name: DARK V108 storage historical replay (read-only)
+on:
+  push:
+    branches: [dark-v108-storage-budget-replay-20261224]
+    paths: ['.github/workflows/dark-v108-storage-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 57221341c0d12c295fa0801e6fabdd5bd0358998
+          fetch-depth: 40
+          path: history
+          persist-credentials: false
+      - name: Historical snapshot and isolated Git round-trip replay
+        run: python3 candidate/operational/test-track-storage-v108.py history
