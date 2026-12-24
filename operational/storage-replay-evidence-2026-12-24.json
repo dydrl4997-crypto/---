@@ -353,5 +353,18 @@
     "This is local compressed object accounting (not exact GitHub server disk/pack/network or billing). Existing 500000/18000000 limit numbers remain, but basis changes from raw to compressed+allowance and requires approval; raw safety bound 1200000 and page limit 240000 apply.",
     "Current-day old raw budget carried forward conservatively, new day resets. No public JSON change, no mobile browser/device or production scan validation yet."
   ],
-  "acceptance": "After owner approval, main workflow integration; 24h live schedule evaluation, rollback by reverting workflow only (public files unchanged; accounting field must be interpreted conservatively), no grade threshold changes."
+  "acceptance": "Owner approval required for change from raw to compressed accounting. After main integration, evaluate 24h live schedule and website delivery. Never claim the seven missing past publications have been recovered.",
+  "integration": {
+    "run": "51559813870",
+    "result": "SUCCESS",
+    "sameSchedule": true,
+    "sameFrozenEngine": true,
+    "sameManifestValidation": true,
+    "samePublicPathsAndBytes": true,
+    "productionWrites": 0,
+    "legacyRawCarry": 6171457,
+    "dryRunChargedBytes": 85706,
+    "dryRunNewBudget": 6257163
+  },
+  "rollback": "Do not merely revert workflow on same KST day: pause/serialize publishing, read and validate actual rawTrackBytes before changing accounting, replace legacy trackBytes with min(rawTrackBytes,18000000) (when raw >= cap, legacy guard skips remaining focused scans), retain day and lastRun. If raw counter missing or inconsistent fail closed; after day changes reset normal legacy budget. Since all public JSON bytes/paths unchanged no data or browser migration needed. Do not apply rollback or modify live ledger in this pilot."
 }
