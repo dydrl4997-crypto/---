@@ -66,7 +66,7 @@ def history(repo):
   old=largest[1];d=m.decode(old['index.json']);d['scope']=count;d['pages']=[]
   f={k:v for k,v in old.items() if not k.startswith('pages/')}
   for i,start in enumerate(range(0,count,20),1):
-   name=f'{i:03}.json';part=rows[start:start+20]
+   name=f'{i:03}.json';part=rows[start:min(start+20,count)]
    b=enc({'asOf':d['asOf'],'runId':d['runId'],'rows':part})
    d['pages'].append({'file':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'count':len(part)})
    f['pages/'+name]=b
