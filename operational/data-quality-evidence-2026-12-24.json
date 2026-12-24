@@ -1,0 +1,406 @@
+{
+  "schema": "dark-dq-fixed-evidence-v1",
+  "dateKST": "2026-12-24",
+  "baseline": {
+    "run": "51526836317",
+    "asOf": 1798093800000,
+    "unknown": 20,
+    "selection": "All 20 UNKNOWN examples from reported 24 probes; not representative of entire market"
+  },
+  "research": {
+    "branch": "dark-v108-data-quality-reprobe-20261224",
+    "productionEngineRef": "0ac20f766b22d0f8b6ead31859aa9445c39a99e3",
+    "productionWrites": 0,
+    "syntheticBars": 0,
+    "firstFailedRun": "51551622411 (dependency checkout; no live requests)",
+    "runs": [
+      {
+        "id": "51551718838",
+        "commit": "9558a88ccd59327d01059e3f750a2c0024d56586",
+        "testsPassed": 14,
+        "sourceRunId": "51526836317",
+        "sourceAsOf": 1798093800000,
+        "observedAt": 1798103123969,
+        "baselineUnknown": 20,
+        "attempted": 20,
+        "counts": {
+          "UNKNOWN": 5,
+          "NO_TRADE_SUPPORTED": 15
+        },
+        "stats": {
+          "calls": 95,
+          "errors": 0,
+          "halt": null
+        },
+        "finishedAt": 1798103148137,
+        "syntheticBars": 0,
+        "productionWrites": 0,
+        "results": [
+          {
+            "symbol": "KRW-TOSHI",
+            "tf": "1h",
+            "time": 1798048800000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-C",
+            "tf": "1h",
+            "time": 1797890400000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BSB",
+            "tf": "4h",
+            "time": 1797750000000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-POKT",
+            "tf": "4h",
+            "time": 1797793200000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BNT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-SIX",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-LPT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-UB",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-YFI",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-RE",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-OGN",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BFC",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BEL",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-CELR",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BAT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-SXT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-XYO",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-NEXO",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-SUN",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-CT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "HISTORICAL_TAPE_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          }
+        ]
+      },
+      {
+        "id": "51552077689",
+        "commit": "b66d321a20a30e159d23ec04ce3e113d1d8ed1a3",
+        "testsPassed": 20,
+        "previousRunId": "51551718838",
+        "originalSourceRunId": "51526836317",
+        "sourceAsOf": 1798093800000,
+        "observedAt": 1798103247137,
+        "attempted": 5,
+        "counts": {
+          "NO_TRADE_SUPPORTED": 4,
+          "UNKNOWN": 1
+        },
+        "stats": {
+          "calls": 38,
+          "errors": 0,
+          "halt": null
+        },
+        "syntheticBars": 0,
+        "productionWrites": 0,
+        "results": [
+          {
+            "symbol": "KRW-TOSHI",
+            "tf": "1h",
+            "time": 1798048800000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "EXTENDED_HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "EXTENDED_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BNT",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "UNKNOWN",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "EXTENDED_HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "CURRENT_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "CURRENT_TICKER:STALE"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-BEL",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "EXTENDED_HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "EXTENDED_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-NEXO",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "EXTENDED_HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "EXTENDED_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          },
+          {
+            "symbol": "KRW-SUN",
+            "tf": "15m",
+            "time": 1798092900000,
+            "outcome": "NO_TRADE_SUPPORTED",
+            "methods": [
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "HISTORICAL_TAPE:LAST_TRADE_BEFORE_GAP_HINT",
+              "EXTENDED_HISTORICAL_TAPE:NO_TRADE_BRACKETED_HINT",
+              "EXTENDED_BRACKET_AND_LOWER"
+            ],
+            "errors": [],
+            "syntheticBars": 0
+          }
+        ]
+      }
+    ]
+  },
+  "combined": {
+    "fixedTargets": 20,
+    "noTradeSupported": 19,
+    "realBarsRecovered": 0,
+    "unknown": 1,
+    "apiCalls": 133,
+    "apiErrors": 0,
+    "classificationReductionPercent": 95,
+    "remaining": "KRW-BNT|15m|1798092900000"
+  },
+  "limitations": [
+    "Later observations, not contemporaneous comparison; cannot claim live-time evidence was available at original cutoff.",
+    "No trade evidence remains observation-only, not a real bar, not an entry or grade promotion.",
+    "Target sample is a set of recorded unresolved examples and not an unbiased estimate of whole market quality.",
+    "No raw tape contents persisted in the public branch; audit logs and pinned code provide reproducible methods but later market responses may change.",
+    "Production stability not accepted; unresolved workflow TRACK_BATCH_BYTE_CAP and other failed runs; no production integration or deployment."
+  ],
+  "next": [
+    "Resolve scanner publish failures and satisfy pre-agreed schedule acceptance gate.",
+    "Test fixed larger stratified sample including all 4 timeframes and high-turnover candidates; compare same-time control and API budget.",
+    "Persist bounded evidence keyed by market/frame/start/end with source/hash/version/cutoff; reject conflicts, revalidate new positive evidence and avoid publishing raw archive.",
+    "Retry BNT only when new valid independent evidence exists; no synthetic fill or default grade."
+  ]
+}
