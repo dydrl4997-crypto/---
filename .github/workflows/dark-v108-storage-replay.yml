@@ -1,0 +1,46 @@
+name: DARK V108 storage historical replay (read-only)
+on:
+  push:
+    branches: [dark-v108-storage-budget-replay-20261224]
+    paths: ['.github/workflows/dark-v108-storage-replay.yml', 'operational/test-track-storage-v108.py', 'operational/track-storage-v108.py']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 57221341c0d12c295fa0801e6fabdd5bd0358998
+          fetch-depth: 40
+          path: history
+          persist-credentials: false
+      - name: Historical snapshot and isolated Git round-trip replay
+        run: python3 candidate/operational/test-track-storage-v108.py history
+      - name: Dry-run exact charge command and old-budget migration (never push)
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          python3 - "$tmp/budget.json" <<'PY'
+          import json,sys
+          b=json.load(open('history/daily-v108-budget.json'))
+          b['lastRun']='DRY_RUN_PRIOR_ID'
+          json.dump(b,open(sys.argv[1],'w'))
+          PY
+          python3 candidate/operational/track-storage-v108.py history/daily-v108-track --budget "$tmp/budget.json"
+          python3 - "$tmp/budget.json" <<'PY'
+          import json,sys
+          old=json.load(open('history/daily-v108-budget.json'))
+          new=json.load(open(sys.argv[1]))
+          # A new observation normally has a distinct runId; use a copy of old
+          # budget with an earlier lastRun for this dry-run only.
+          assert new['accounting']=='GIT_LOOSE_ZLIB_V1' and new['trackBytes']<=18000000
+          assert new['rawTrackBytes']>=new['trackBytes']
+          print('DARK_STORAGE_INTEGRATION_BUDGET',new)
+          PY
+          git -C history diff --exit-code

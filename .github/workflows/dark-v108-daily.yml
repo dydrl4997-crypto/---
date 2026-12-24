@@ -37,6 +37,12 @@ jobs:
           ref: 0ac20f766b22d0f8b6ead31859aa9445c39a99e3
           path: engine
           persist-credentials: false
+      # Workflow code only. The trading engine remains pinned and unchanged.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: dark-v108-daily-feed
@@ -127,17 +133,11 @@ jobs:
           print('DARK_DAILY_MANIFEST_VERIFIED',len(seen),len(d['pages']))
           PY
           target=$(python3 -c 'import json; print("daily-v108" if json.load(open("out/index.json"))["fullMarketCoverage"] else "daily-v108-track")')
-          # Reject oversized derived focused batches and bound new daily track data, never evict baseline.
+          # Proposed budget-policy migration: charge verified native Git loose-object bytes
+          # plus a metadata allowance, preserving the original JSON byte-for-byte.
+          # Same numerical 500k per batch / 18MB daily, with separate 1.2MB raw safety guard.
           if test "$target" = daily-v108-track; then
-            python3 - <<'PY'
-          import json,pathlib
-          src=pathlib.Path('out'); index=json.loads((src/'index.json').read_text()); day=index['day']; p=pathlib.Path('feed/daily-v108-budget.json')
-          n=sum(x.stat().st_size for x in src.rglob('*') if x.is_file()); assert n<=500000,'TRACK_BATCH_BYTE_CAP'
-          b=json.loads(p.read_text()) if p.exists() else {}; old=b.get('trackBytes',0) if b.get('day')==day else 0
-          assert 0<=old<=18000000 and old+n<=18000000,'DAILY_TRACK_STORAGE_BUDGET'
-          p.write_text(json.dumps({'day':day,'trackBytes':old+n,'lastRun':index['runId']}))
-          print('DARK_TRACK_BUDGET',old+n,'/',18000000)
-          PY
+            python3 control/operational/track-storage-v108.py out --budget feed/daily-v108-budget.json
           fi
           mkdir -p "feed/$target"
           rm -rf "feed/$target/pages"
