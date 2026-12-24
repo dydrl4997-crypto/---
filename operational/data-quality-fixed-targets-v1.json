@@ -1,0 +1,146 @@
+{
+  "sourceRunId": "51526836317",
+  "asOf": 1798093800000,
+  "targets": [
+    {
+      "symbol": "KRW-TOSHI",
+      "tf": "1h",
+      "time": 1798048800000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-C",
+      "tf": "1h",
+      "time": 1797890400000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-BSB",
+      "tf": "4h",
+      "time": 1797750000000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-POKT",
+      "tf": "4h",
+      "time": 1797793200000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-BNT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-SIX",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-LPT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-UB",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-YFI",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-RE",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-OGN",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-BFC",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-BEL",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-CELR",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-BAT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-SXT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-XYO",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-NEXO",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-SUN",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    },
+    {
+      "symbol": "KRW-CT",
+      "tf": "15m",
+      "time": 1798092900000,
+      "outcome": "UNKNOWN",
+      "method": null
+    }
+  ]
+}
