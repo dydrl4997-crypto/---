@@ -1,0 +1,77 @@
+{
+  "status": "LOCAL_OFFLINE_INTEGRATION_PASS",
+  "tests": [
+    {
+      "scope": 60,
+      "full": false,
+      "sha256": "6c7955076ed0914b499e93d3c52f8b54101092cc796b73b8dbc72459b1b0726f",
+      "counts": {
+        "A": 0,
+        "B": 0,
+        "BMINUS": 0,
+        "UNRATED": 300
+      },
+      "cold": {
+        "calls": 243,
+        "requested": 48000
+      },
+      "incremental": {
+        "calls": 123,
+        "requested": 13696
+      },
+      "duplicateComputationsAvoided": 0
+    },
+    {
+      "scope": 61,
+      "full": true,
+      "sha256": "aa13490a274249fb0c92eb6634682aec741bd64a81858f69c8009b588b3dd7ad",
+      "counts": {
+        "A": 0,
+        "B": 0,
+        "BMINUS": 0,
+        "UNRATED": 305
+      },
+      "cold": {
+        "calls": 247,
+        "requested": 48800
+      },
+      "incremental": {
+        "calls": 125,
+        "requested": 13912
+      },
+      "duplicateComputationsAvoided": 1788
+    },
+    {
+      "scope": 492,
+      "full": true,
+      "sha256": "afb65ebaf261668d8b388b26fc23c0e3aebbb1552e99c205d09f74bbbdfbabd6",
+      "counts": {
+        "A": 0,
+        "B": 0,
+        "BMINUS": 0,
+        "UNRATED": 2460
+      },
+      "cold": {
+        "calls": 1980,
+        "requested": 393600
+      },
+      "incremental": {
+        "calls": 996,
+        "requested": 111608
+      },
+      "duplicateComputationsAvoided": 14442
+    }
+  ],
+  "fullEngineSuiteExitCode": 0,
+  "pythonResearchTests": 18,
+  "derivedCacheTests": "PASS",
+  "initialGapParityFailure": "Cold 199 bars vs incremental 200 on short/gapped response: fixed by requiring complete prior window and cold fallback for uncertain/incomplete overlap; conflict guards retained.",
+  "limitations": [
+    "Synthetic fixture all approved grades UNRATED; separate prior partition benchmark contained A/B/BMINUS cases.",
+    "Collection exact semantic parity excludes per-request diagnostics.",
+    "No exchange requests, no NCP server run in this turn yet.",
+    "Incremental cache wired but disabled for first deployment pending server tests.",
+    "No original deletion, no archive compression activation, no grade changes."
+  ],
+  "productionChanged": false
+}
