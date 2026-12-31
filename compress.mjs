@@ -26,6 +26,8 @@ export async function compressOne(base, name, guard=async()=>{}){
  if(!pattern.test(name))throw Error('BAD_NAME');
  const bs=await lstat(base),src=join(base,name),ss=await lstat(src);
  if(!bs.isDirectory()||bs.isSymbolicLink()||!ss.isDirectory()||ss.isSymbolicLink())throw Error('BAD_ARCHIVE_PATH');
+ const final=join(base,name+'.tar.gz');
+ try{await lstat(final);throw Error('ARCHIVE_ALREADY_EXISTS');}catch(e){if(e.code!=='ENOENT')throw e;}
  await guard();const start=Date.now();
  const before=await manifest(src);await verify(join(src,'out'));
  const fs=await statfs(base);
@@ -33,18 +35,19 @@ export async function compressOne(base, name, guard=async()=>{}){
  const stage=await mkdtemp(join(base,'.compression-test-'));
  try{
   const packed=join(stage,'test.tar.gz'),restore=join(stage,'restore');await mkdir(restore,{mode:0o700});
-  tar(['-czf',packed,'-C',src,'.']);
-  tar(['-xzf',packed,'-C',restore,'--no-same-owner','--same-permissions']);
+  await guard();tar(['-czf',packed,'-C',src,'.']);
+  await guard();tar(['-xzf',packed,'-C',restore,'--no-same-owner','--same-permissions']);
   const after=await manifest(restore);
-  if(!same(before,after)||!same(before,await manifest(src)))throw Error('RESTORE_MISMATCH');
+  if(!same(before,after))throw Error('RESTORE_MISMATCH');
   const verified=await verify(join(restore,'out'));
   const compressed=(await lstat(packed)).size;
   if(compressed>=before.bytes)throw Error('NO_COMPRESSION_GAIN');
   await guard();
-  const hash=await digest(packed),final=join(base,name+'.tar.gz');
+  const hash=await digest(packed);
+  if(!same(before,await manifest(src)))throw Error('SOURCE_CHANGED');
   // No replacement, deletion, or mutation of the original.
   await link(packed,final);
-  return {name,asOf:verified.d.asOf,originalBytes:before.bytes,compressedBytes:compressed,potentialSavedBytes:before.bytes-compressed,sha256:hash,elapsedMs:Date.now()-start,originalRetained:true};
+  return {name,asOf:verified.d.asOf,originalBytes:before.bytes,compressedBytes:compressed,potentialSavedBytes:before.bytes-compressed,actualReclaimedBytes:0,additionalArchiveBytes:compressed,sha256:hash,elapsedMs:Date.now()-start,originalRetained:true};
  }finally{await rm(stage,{recursive:true,force:true});}
 }
 async function productionGuard(){
