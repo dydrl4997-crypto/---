@@ -1,0 +1,92 @@
+{
+  "mode": "FROZEN_ENGINE_SYNTHETIC_SHADOW_ONLY",
+  "node": "v24.24.0",
+  "results": [
+    {
+      "scope": 60,
+      "comparedProfileObjects": 540,
+      "computationsWithoutMemo": {
+        "pullbackFrame": 708,
+        "sharedFrame": 1680,
+        "bbw100": 117
+      },
+      "avoided": {
+        "pullbackFrame": 472,
+        "sharedFrame": 1120,
+        "bbw100": 78
+      },
+      "computationsWithMemo": {
+        "pullbackFrame": 236,
+        "sharedFrame": 560,
+        "bbw100": 39
+      },
+      "timingMs": {
+        "baseline": 284.91,
+        "shadow": 182.13
+      }
+    },
+    {
+      "scope": 492,
+      "comparedProfileObjects": 4428,
+      "computationsWithoutMemo": {
+        "pullbackFrame": 5892,
+        "sharedFrame": 13992,
+        "bbw100": 981
+      },
+      "avoided": {
+        "pullbackFrame": 3928,
+        "sharedFrame": 9328,
+        "bbw100": 654
+      },
+      "computationsWithMemo": {
+        "pullbackFrame": 1964,
+        "sharedFrame": 4664,
+        "bbw100": 327
+      },
+      "timingMs": {
+        "baseline": 970.4,
+        "shadow": 694.03
+      }
+    }
+  ],
+  "scopeIsolation": "PASS",
+  "regression": [
+    {
+      "test": "test-v901-sensitivity.mjs",
+      "variant": "frozen",
+      "status": "PASS",
+      "passMessages": 5
+    },
+    {
+      "test": "test-v901-sensitivity.mjs",
+      "variant": "shadow",
+      "status": "PASS",
+      "passMessages": 5
+    },
+    {
+      "test": "test-v911-gaps.mjs",
+      "variant": "frozen",
+      "status": "PASS",
+      "passMessages": 6
+    },
+    {
+      "test": "test-v911-gaps.mjs",
+      "variant": "shadow",
+      "status": "PASS",
+      "passMessages": 6
+    },
+    {
+      "test": "test-v92-momentum.mjs",
+      "variant": "frozen",
+      "status": "PASS",
+      "passMessages": 9
+    },
+    {
+      "test": "test-v92-momentum.mjs",
+      "variant": "shadow",
+      "status": "PASS",
+      "passMessages": 9
+    }
+  ],
+  "productionChanged": false
+}
