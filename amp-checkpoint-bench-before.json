@@ -1,0 +1,1 @@
+{"marker":"DARK_AMP_CHECKPOINT_BENCH_MOCK_PASS","source":"SYNTHETIC","minutes":1440,"inRangeTicks":57600,"rawRowsIncludingPriorMinute":57640,"networkMockCalls":124,"rawBodyMiB":7.734367370605469,"totalCheckpointStorageMiB":17.566497802734375,"peakProcessRSSMiB":242.01171875,"elapsedMs":3993,"includesCompletedReadback":true,"productionChanged":false,"actualServerMeasured":false}
