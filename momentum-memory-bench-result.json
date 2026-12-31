@@ -1,0 +1,201 @@
+{
+  "mode": "SYNTHETIC_3_FRAMES_200_BARS_NO_PRODUCTION_ENGINE",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "summary": [
+    {
+      "scope": 60,
+      "trials": 3,
+      "baselinePeakMiB": [
+        54.82,
+        54.45,
+        54.57
+      ],
+      "researchPeakMiB": [
+        66.7,
+        66.42,
+        66.2
+      ],
+      "researchExtraPeakWithinProcessMiB": [
+        12.38,
+        12.1,
+        12.25
+      ],
+      "researchDurationMs": [
+        44.88,
+        79.65,
+        48.27
+      ]
+    },
+    {
+      "scope": 492,
+      "trials": 3,
+      "baselinePeakMiB": [
+        135.17,
+        134.45,
+        122.07
+      ],
+      "researchPeakMiB": [
+        170.72,
+        171.2,
+        169.92
+      ],
+      "researchExtraPeakWithinProcessMiB": [
+        49.26,
+        35.75,
+        47.69
+      ],
+      "researchDurationMs": [
+        248.85,
+        202.31,
+        295.09
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "n": 60,
+      "mode": "baseline",
+      "beforeRss": 54.82,
+      "afterRss": 54.82,
+      "beforePeak": 54.82,
+      "afterPeak": 54.82,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 14.08,
+      "afterHeap": 14.08,
+      "durationMs": 0.06
+    },
+    {
+      "n": 60,
+      "mode": "research",
+      "beforeRss": 54.32,
+      "afterRss": 66.36,
+      "beforePeak": 54.32,
+      "afterPeak": 66.7,
+      "peakIncreaseMiB": 12.38,
+      "beforeHeap": 14.08,
+      "afterHeap": 14.84,
+      "durationMs": 44.88
+    },
+    {
+      "n": 60,
+      "mode": "baseline",
+      "beforeRss": 54.32,
+      "afterRss": 54.45,
+      "beforePeak": 54.45,
+      "afterPeak": 54.45,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 14.08,
+      "afterHeap": 14.08,
+      "durationMs": 0.07
+    },
+    {
+      "n": 60,
+      "mode": "research",
+      "beforeRss": 54.32,
+      "afterRss": 66.42,
+      "beforePeak": 54.32,
+      "afterPeak": 66.42,
+      "peakIncreaseMiB": 12.1,
+      "beforeHeap": 14.08,
+      "afterHeap": 21.61,
+      "durationMs": 79.65
+    },
+    {
+      "n": 60,
+      "mode": "baseline",
+      "beforeRss": 54.57,
+      "afterRss": 54.57,
+      "beforePeak": 54.57,
+      "afterPeak": 54.57,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 14.08,
+      "afterHeap": 14.08,
+      "durationMs": 0.12
+    },
+    {
+      "n": 60,
+      "mode": "research",
+      "beforeRss": 53.95,
+      "afterRss": 66.2,
+      "beforePeak": 53.95,
+      "afterPeak": 66.2,
+      "peakIncreaseMiB": 12.25,
+      "beforeHeap": 14.08,
+      "afterHeap": 14.31,
+      "durationMs": 48.27
+    },
+    {
+      "n": 492,
+      "mode": "baseline",
+      "beforeRss": 134.09,
+      "afterRss": 134.09,
+      "beforePeak": 135.17,
+      "afterPeak": 135.17,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 65.83,
+      "afterHeap": 65.84,
+      "durationMs": 0.11
+    },
+    {
+      "n": 492,
+      "mode": "research",
+      "beforeRss": 121.46,
+      "afterRss": 170.43,
+      "beforePeak": 121.46,
+      "afterPeak": 170.72,
+      "peakIncreaseMiB": 49.26,
+      "beforeHeap": 65.82,
+      "afterHeap": 81.26,
+      "durationMs": 248.85
+    },
+    {
+      "n": 492,
+      "mode": "baseline",
+      "beforeRss": 134.32,
+      "afterRss": 134.45,
+      "beforePeak": 134.45,
+      "afterPeak": 134.45,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 65.81,
+      "afterHeap": 65.82,
+      "durationMs": 0.11
+    },
+    {
+      "n": 492,
+      "mode": "research",
+      "beforeRss": 135.45,
+      "afterRss": 171.2,
+      "beforePeak": 135.45,
+      "afterPeak": 171.2,
+      "peakIncreaseMiB": 35.75,
+      "beforeHeap": 65.82,
+      "afterHeap": 81.81,
+      "durationMs": 202.31
+    },
+    {
+      "n": 492,
+      "mode": "baseline",
+      "beforeRss": 122.07,
+      "afterRss": 122.07,
+      "beforePeak": 122.07,
+      "afterPeak": 122.07,
+      "peakIncreaseMiB": 0,
+      "beforeHeap": 65.82,
+      "afterHeap": 65.83,
+      "durationMs": 0.2
+    },
+    {
+      "n": 492,
+      "mode": "research",
+      "beforeRss": 121.54,
+      "afterRss": 169.38,
+      "beforePeak": 122.23,
+      "afterPeak": 169.92,
+      "peakIncreaseMiB": 47.69,
+      "beforeHeap": 65.83,
+      "afterHeap": 81.04,
+      "durationMs": 295.09
+    }
+  ]
+}
