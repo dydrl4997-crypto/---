@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {inspectCompression,researchBatch} from './momentum-compression-research.mjs';
+const asOf=Date.parse('2026-12-31T12:00:00Z'),units={'15m':900000,'1h':3600000,'4h':14400000};
+const mk=(step,n=61)=>Array.from({length:n},(_,i)=>{const end=asOf-(n-1-i)*step,c=.6+(i%5-2)*.0001;return {time:end-step,end,open:c,close:c,high:c+.0005,low:c-.0005,volume:1000,turnover:600};});
+const frames=Object.fromEntries(Object.entries(units).map(([tf,s])=>[tf,mk(s)]));
+const row={symbol:'KRW-FIXTURE',marketWarning:'NONE',dataStatus:'OK',initialTicker:{status:'FRESH'},turnover24h:1e8,dataHealth:Object.keys(units).map(tf=>({tf,sourceFresh:true,latest:true})),candleEnds:Object.fromEntries(Object.keys(units).map(tf=>[tf,asOf]))};
+const a=inspectCompression(row,frames,asOf);assert.equal(a.status,'COMPRESSION_WATCH');assert.equal(a.grade,null);assert.equal(a.turnoverStatus,'BELOW_ENTRY_THRESHOLD');
+const mod=(close,vol)=>{const f=structuredClone(frames),b=f['15m'].at(-1);Object.assign(b,{close,high:close+.001,volume:vol,turnover:vol*close});return f;};
+assert.equal(inspectCompression(row,mod(.609,3000),asOf).status,'BREAKOUT_RESEARCH');
+assert.equal(inspectCompression(row,mod(.609,1000),asOf).status,'BREAKOUT_ACTIVITY_UNVERIFIED');
+assert.equal(inspectCompression(row,mod(.9,3000),asOf).status,'EXTENDED_NOT_EARLY');
+const gap=structuredClone(frames);gap['1h'].splice(-3,1);assert.equal(inspectCompression(row,gap,asOf).status,'DATA_UNVERIFIED');
+const future=structuredClone(frames);future['15m'].push({...future['15m'].at(-1),time:asOf,end:asOf+900000});assert.equal(inspectCompression(row,future,asOf).status,'DATA_UNVERIFIED');
+assert.equal(inspectCompression({...row,marketWarning:'CAUTION'},frames,asOf).status,'RISK_BLOCKED');
+assert.equal(inspectCompression({...row,priceGapRisk:true},frames,asOf).status,'RISK_BLOCKED');
+const wide=structuredClone(frames);wide['4h'][5].high=1.1;assert.equal(inspectCompression(row,wide,asOf).context,'PRIOR_WIDE_RANGE_CONTEXT');
+const before=JSON.stringify({row,frames});const b=researchBatch({analysisAsOf:asOf,total:1,results:[row],dataRevision:'X'},{schema:1,dataRevision:'X',markets:{[row.symbol]:frames}});assert.equal(b.gradeChanges,0);assert.equal(b.rows[0].entryAllowed,false);assert.equal(JSON.stringify({row,frames}),before);
+console.log('DARK_MOMENTUM_COMPRESSION_FIXTURE PASS (synthetic; no live data)');
