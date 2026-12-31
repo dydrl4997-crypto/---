@@ -1,0 +1,211 @@
+{
+  "mode": "FROZEN_ENGINE_MOCK_API_ONLY",
+  "node": "v24.24.0",
+  "report": [
+    {
+      "scope": 60,
+      "seedCalls": {
+        "calls": 243,
+        "candleCalls": 240,
+        "barRequests": 48000,
+        "barReceived": 48000
+      },
+      "runs": [
+        {
+          "n": 60,
+          "mode": "cold",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 243,
+            "candleCalls": 240,
+            "barRequests": 48000,
+            "barReceived": 48000
+          },
+          "modes": {
+            "FULL": 240
+          },
+          "alias": {
+            "count": 0,
+            "total": 240
+          },
+          "peakRssMiB": 79.38,
+          "beforePeakMiB": 37.7,
+          "elapsedMs": 768,
+          "digest": "2b4f7aa143656afed1b6ecae67a9657abf71c4286f446ce38fa68400b1b9a942",
+          "quality": {
+            "OK": 60
+          }
+        },
+        {
+          "n": 60,
+          "mode": "eager",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 63,
+            "candleCalls": 60,
+            "barRequests": 960,
+            "barReceived": 960
+          },
+          "modes": {
+            "INCREMENTAL": 60,
+            "REUSE": 180
+          },
+          "alias": {
+            "count": 0,
+            "total": 240
+          },
+          "peakRssMiB": 97.66,
+          "beforePeakMiB": 55.2,
+          "elapsedMs": 331,
+          "digest": "2b4f7aa143656afed1b6ecae67a9657abf71c4286f446ce38fa68400b1b9a942",
+          "quality": {
+            "OK": 60
+          }
+        },
+        {
+          "n": 60,
+          "mode": "lazy",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 63,
+            "candleCalls": 60,
+            "barRequests": 960,
+            "barReceived": 960
+          },
+          "modes": {
+            "INCREMENTAL": 60,
+            "REUSE": 180
+          },
+          "alias": {
+            "count": 240,
+            "total": 240
+          },
+          "peakRssMiB": 83.32,
+          "beforePeakMiB": 37.57,
+          "elapsedMs": 447,
+          "digest": "2b4f7aa143656afed1b6ecae67a9657abf71c4286f446ce38fa68400b1b9a942",
+          "quality": {
+            "OK": 60
+          }
+        }
+      ],
+      "semanticMatch": true
+    },
+    {
+      "scope": 492,
+      "seedCalls": {
+        "calls": 1980,
+        "candleCalls": 1968,
+        "barRequests": 393600,
+        "barReceived": 393600
+      },
+      "runs": [
+        {
+          "n": 492,
+          "mode": "cold",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 1980,
+            "candleCalls": 1968,
+            "barRequests": 393600,
+            "barReceived": 393600
+          },
+          "modes": {
+            "FULL": 1968
+          },
+          "alias": {
+            "count": 0,
+            "total": 1968
+          },
+          "peakRssMiB": 168.16,
+          "beforePeakMiB": 84.49,
+          "elapsedMs": 2840,
+          "digest": "7dac86911966a2fbde8f9370c8a749c3154ecb1d171c7e88a8debe9da2733239",
+          "quality": {
+            "OK": 492
+          }
+        },
+        {
+          "n": 492,
+          "mode": "eager",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 504,
+            "candleCalls": 492,
+            "barRequests": 7872,
+            "barReceived": 7872
+          },
+          "modes": {
+            "INCREMENTAL": 492,
+            "REUSE": 1476
+          },
+          "alias": {
+            "count": 0,
+            "total": 1968
+          },
+          "peakRssMiB": 329.86,
+          "beforePeakMiB": 212.45,
+          "elapsedMs": 1887,
+          "digest": "7dac86911966a2fbde8f9370c8a749c3154ecb1d171c7e88a8debe9da2733239",
+          "quality": {
+            "OK": 492
+          }
+        },
+        {
+          "n": 492,
+          "mode": "lazy",
+          "slot": 1798670700000,
+          "api": {
+            "calls": 504,
+            "candleCalls": 492,
+            "barRequests": 7872,
+            "barReceived": 7872
+          },
+          "modes": {
+            "INCREMENTAL": 492,
+            "REUSE": 1476
+          },
+          "alias": {
+            "count": 1968,
+            "total": 1968
+          },
+          "peakRssMiB": 233.26,
+          "beforePeakMiB": 84.49,
+          "elapsedMs": 3799,
+          "digest": "7dac86911966a2fbde8f9370c8a749c3154ecb1d171c7e88a8debe9da2733239",
+          "quality": {
+            "OK": 492
+          }
+        }
+      ],
+      "semanticMatch": true
+    }
+  ],
+  "mixedCutoff": {
+    "cold": {
+      "calls": 14,
+      "candleCalls": 12,
+      "barRequests": 2400,
+      "barReceived": 2400
+    },
+    "incremental": {
+      "calls": 14,
+      "candleCalls": 12,
+      "barRequests": 192,
+      "barReceived": 192
+    },
+    "semanticMatch": true
+  },
+  "checks": [
+    "exact-candle-and-quality-digest",
+    "rotating-prior-cutoffs",
+    "closed-bar-conflict-fail-closed",
+    "periodic-full-audit",
+    "rate-limit-halt",
+    "unknown-gap-preserved",
+    "future-prior-rejected",
+    "tampered-shard-rejected",
+    "exact-reference-alias"
+  ],
+  "productionChanged": false
+}
