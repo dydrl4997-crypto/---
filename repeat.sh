@@ -6,7 +6,7 @@ test "$(git -C /root/engine rev-parse HEAD)" = "0ac20f766b22d0f8b6ead31859aa9445
 test "$("$NODE" -v)" = v22.24.0
 [[ "$HERE" =~ ^/[a-zA-Z0-9_./-]+$ ]]
 "$NODE" "$HERE/test-repeat.mjs"
-"$NODE" --input-type=module -e 'const {verifiedRuns}=await import(process.argv[1]);const r=await verifiedRuns();if(!r.some(x=>x.d.fullMarketCoverage))throw Error("NO_VERIFIED_BASELINE");console.log("DARK_REPEAT_BASELINE_PASS")' "$HERE/web2.mjs"
+"$NODE" --input-type=module -e 'const {verifiedRuns}=await import(process.argv[2]);const r=await verifiedRuns();if(!r.some(x=>x.d.fullMarketCoverage))throw Error("NO_VERIFIED_BASELINE");console.log("DARK_REPEAT_BASELINE_PASS")' check "$HERE/web2.mjs"
 if ! systemctl is-active --quiet dark-web-track.service; then
  systemctl stop dark-web-check.service
  if ! systemd-run --unit=dark-web-track --working-directory="$HERE" "$NODE" "$HERE/web2.mjs"; then
