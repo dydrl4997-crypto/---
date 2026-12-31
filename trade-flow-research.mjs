@@ -68,7 +68,7 @@ export function buildFlow({market,start,end,asOf=end,pages,candles,source,covera
    else if(a.trades>0&&near(m.volume,c.volume)&&near(m.turnover,c.turnover)&&['open','close','low','high'].every(k=>near(a[k],c[k]))){status='RECONCILED';reason=null;}
    else reason='CANDLE_TAPE_MISMATCH';
   }
-  rows.push({start:t,end:t+M,status,reason,metrics:status==='UNVERIFIED'?null:m});
+  rows.push({start:t,end:t+M,status,reason,metrics:status==='UNVERIFIED'?null:m,ohlc:status==='RECONCILED'?{open:a.open,high:a.high,low:a.low,close:a.close}:null});
  }
  return {market,source,start,end,asOf,received,unique:seen.size,duplicates,rows,...SAFE};
 }
@@ -77,7 +77,10 @@ export function summarize(flow,start,end){
  const a=flow.rows.slice((start-flow.start)/M,(end-flow.start)/M);
  if(a.length!==(end-start)/M||a.some((r,i)=>r.start!==start+i*M||!['RECONCILED','VERIFIED_NO_TRADE'].includes(r.status)||!r.metrics))return {start,end,status:'UNVERIFIED',metrics:null};
  const v=empty(start);for(const r of a)for(const k of ['buyVolume','sellVolume','buyTurnover','sellTurnover','trades'])v[k]+=r.metrics[k];
- const m=metrics(v);return {start,end,status:m.trades?'RECONCILED':'VERIFIED_NO_TRADE',metrics:m};
+ const m=metrics(v);const price=a.filter(r=>r.ohlc);
+ if(m.trades&&!price.length)return {start,end,status:'UNVERIFIED',metrics:null,ohlc:null};
+ const ohlc=price.length?{open:price[0].ohlc.open,high:Math.max(...price.map(r=>r.ohlc.high)),low:Math.min(...price.map(r=>r.ohlc.low)),close:price.at(-1).ohlc.close}:null;
+ return {start,end,status:m.trades?'RECONCILED':'VERIFIED_NO_TRADE',metrics:m,ohlc};
 }
 export function at(flow,t){
  if(!aligned(t)||t>flow.asOf||t<=flow.start||t>flow.end)throw Error('AS_OF');
