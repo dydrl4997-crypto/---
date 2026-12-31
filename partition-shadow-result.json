@@ -1,0 +1,175 @@
+{
+  "scope": "FROZEN_ENGINE_SYNTHETIC_OFFLINE",
+  "results": [
+    {
+      "scope": 60,
+      "slot": 1796257800000,
+      "runs": [
+        {
+          "mode": "full",
+          "scope": 60,
+          "peakRssMiB": 40.56,
+          "ms": 477,
+          "counts": {
+            "A": 9,
+            "UNRATED": 138,
+            "BMINUS": 9,
+            "B": 24
+          }
+        },
+        {
+          "mode": "stream",
+          "scope": 60,
+          "peakRssMiB": 16.95,
+          "ms": 518,
+          "counts": {
+            "A": 9,
+            "UNRATED": 138,
+            "BMINUS": 9,
+            "B": 24
+          }
+        }
+      ],
+      "serializer": [
+        {
+          "mode": "full",
+          "scope": 60,
+          "beforePeakMiB": 55.67578125,
+          "peakRssMiB": 82.4765625,
+          "ms": 112
+        },
+        {
+          "mode": "stream",
+          "scope": 60,
+          "beforePeakMiB": 55.734375,
+          "peakRssMiB": 88.03515625,
+          "ms": 209
+        }
+      ],
+      "fullSha256": "15add9f2ead37299ea794f4cfc48e589a3266f27771657bc848dd58c6b0b29cc",
+      "streamSha256": "15add9f2ead37299ea794f4cfc48e589a3266f27771657bc848dd58c6b0b29cc",
+      "fiveApprovedCounts": {
+        "A": 9,
+        "B": 9,
+        "BMINUS": 8,
+        "UNRATED": 274
+      },
+      "parsedOutputEqual": true,
+      "byteIdentical": true
+    },
+    {
+      "scope": 60,
+      "slot": 1796258700000,
+      "runs": [
+        {
+          "mode": "full",
+          "scope": 60,
+          "peakRssMiB": 40.61,
+          "ms": 493,
+          "counts": {
+            "A": 9,
+            "UNRATED": 138,
+            "BMINUS": 9,
+            "B": 24
+          }
+        },
+        {
+          "mode": "stream",
+          "scope": 60,
+          "peakRssMiB": 17.09,
+          "ms": 643,
+          "counts": {
+            "A": 9,
+            "UNRATED": 138,
+            "BMINUS": 9,
+            "B": 24
+          }
+        }
+      ],
+      "serializer": [
+        {
+          "mode": "full",
+          "scope": 60,
+          "beforePeakMiB": 55.66796875,
+          "peakRssMiB": 82.53125,
+          "ms": 88
+        },
+        {
+          "mode": "stream",
+          "scope": 60,
+          "beforePeakMiB": 55.80859375,
+          "peakRssMiB": 88.2421875,
+          "ms": 214
+        }
+      ],
+      "fullSha256": "7c54d6e62a2df7a19d230a3a7c2f98551aff1154e8abb8cb7ae8893462dd5f9b",
+      "streamSha256": "7c54d6e62a2df7a19d230a3a7c2f98551aff1154e8abb8cb7ae8893462dd5f9b",
+      "fiveApprovedCounts": {
+        "A": 9,
+        "B": 9,
+        "BMINUS": 8,
+        "UNRATED": 274
+      },
+      "parsedOutputEqual": true,
+      "byteIdentical": true
+    },
+    {
+      "scope": 492,
+      "slot": 1796257800000,
+      "runs": [
+        {
+          "mode": "full",
+          "scope": 492,
+          "peakRssMiB": 249.42,
+          "ms": 3597,
+          "counts": {
+            "A": 71,
+            "UNRATED": 1125,
+            "BMINUS": 70,
+            "B": 210
+          }
+        },
+        {
+          "mode": "stream",
+          "scope": 492,
+          "peakRssMiB": 26.41,
+          "ms": 5401,
+          "counts": {
+            "A": 71,
+            "UNRATED": 1125,
+            "BMINUS": 70,
+            "B": 210
+          }
+        }
+      ],
+      "serializer": [
+        {
+          "mode": "full",
+          "scope": 492,
+          "beforePeakMiB": 214.66796875,
+          "peakRssMiB": 393.9375,
+          "ms": 603
+        },
+        {
+          "mode": "stream",
+          "scope": 492,
+          "beforePeakMiB": 214.5703125,
+          "peakRssMiB": 347.49609375,
+          "ms": 1009
+        }
+      ],
+      "fullSha256": "d31bb36652c018b2a49982852d2450597331934f47c664e673c36fb866ac6883",
+      "streamSha256": "d31bb36652c018b2a49982852d2450597331934f47c664e673c36fb866ac6883",
+      "fiveApprovedCounts": {
+        "A": 71,
+        "B": 70,
+        "BMINUS": 70,
+        "UNRATED": 2249
+      },
+      "parsedOutputEqual": true,
+      "byteIdentical": true
+    }
+  ],
+  "tamperRejectedNoOutput": true,
+  "productionChanged": false
+}
