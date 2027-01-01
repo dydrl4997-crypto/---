@@ -17,3 +17,6 @@ node amp-replay.mjs amp-captured.json 2026-12-29T00:00:00+09:00 2027-01-01T00:00
 
 공식 분봉 문서: https://apidocs.bithumb.com/reference/%EB%B6%84minute-%EC%BA%94%EB%93%A4-%EC%A1%B0%ED%9A%8C
 운영 서버/홈페이지 반영 없음. 기존 예약, 후보 선정 및 매매 등급 미변경. 실제 데이터 확인 후 독립 검증과 별도 승인 필요.
+
+## 사용자 제공 실제 사례 연구 종료 및 계승 결정 (2027-01-01 KST)
+기존 '원본 미확보' 문장은 당시 상태를 기록한 것이다. 이후 사용자가 제공한 분봉·체결 JSON에서 핵심 필드를 발췌하여 제한적 실제 자료 검증을 수행했다. 상세 근거는 AMP-PRE-SURGE-200-CANDLE-INDICATORS-20261231.md, AMP-PRE-SURGE-FLOW-INDICATORS-20261231.md, AMP-OBSERVED-CANDLES-20261231.md, AMP-OBSERVED-FLOW-20261231.md. 사용자 지시로 이번 AMP 개별 연구는 종료하며 추가 자료 요청을 중단한다. TRACK-IMPROVEMENT-AGREEMENT.md의 '급등 초입 AMP 사례 계승 확정 및 개별 연구 종료'를 후속 급등 초입 구현 및 통합 회귀의 필수 기준으로 유지한다. 연구 지표 가설·성공/실패 사례, 3억·확정봉·가격 구조/실제 체결·데이터 품질·기존 P01/R/T·위험관리 원칙 계승. 원본 전체/직접 재조회/MA224/상위봉/실전 성능 등 부족 부분은 미검증으로 동결, 후속 5전략 통합 검증 전 운영 반영 금지. 운영 검색기 미변경.
