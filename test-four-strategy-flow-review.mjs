@@ -31,7 +31,7 @@ function fixture({prior=[30,70],current=[150,50],last=null,retest=false}={}){
 }
 
 const decisionQuality=await loadQuality(process.env.DARK_OPERATIONAL_DIR??'frozen-operational');
-const run=f=>{const before=JSON.stringify(f),r=reviewFour({...f,decisionQuality});assert.equal(JSON.stringify(f),before);assert.equal(r.rows.length,4);assert.equal(r.commonAggregations,1);assert(r.rows.every(x=>x.grade===null&&!x.entryAllowed&&!x.ordersEnabled&&!x.alertsEnabled));return r;};
+const run=f=>{const before=JSON.stringify(f),r=reviewFour({...f,decisionQuality});assert.equal(JSON.stringify(f),before);assert.equal(r.rows.length,4);assert.equal(r.commonAggregations,1);assert.equal(r.bottomPatterns.sharedComputations,1);assert(r.rows.filter(x=>['PULLBACK','SURGE_PULLBACK'].includes(x.strategy)).every(x=>x.bottomPattern?.scoreBonus===0&&x.bottomPattern.grade===null&&!x.bottomPattern.entryAllowed&&!x.bottomPattern.ordersEnabled&&!x.bottomPattern.alertsEnabled));assert(r.rows.filter(x=>['REBOUND','BREAKOUT'].includes(x.strategy)).every(x=>!Object.hasOwn(x,'bottomPattern')));assert(r.rows.every(x=>x.grade===null&&!x.entryAllowed&&!x.ordersEnabled&&!x.alertsEnabled));return r;};
 const checks=[];
 const check=(name,f,fn)=>{const r=run(f);fn(r);checks.push({name,results:Object.fromEntries(r.rows.map(x=>[x.strategy,{state:x.state,reason:x.reason,originalGrade:x.originalGrade,originalOverlay:x.originalOverlay}]))});return r;};
 const positive=check('positive',fixture(),r=>{assert(r.crossReconciled);assert(r.rows.every(x=>x.state==='SUPPORTS_RESEARCH'&&x.originalGrade==='A'));});
