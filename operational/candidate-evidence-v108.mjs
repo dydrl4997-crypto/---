@@ -1,4 +1,5 @@
 // Current V108 only. Add actual evidence to the same closed-candle snapshot, never relax grades.
+import {fetchFlowWithCommon} from './common-trade-shadow-v108.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const Q=900000,DAY=86400000,gradeRank={A:4,B:3,BMINUS:2,C:1};
@@ -33,7 +34,7 @@ export function minuteEvidence(bars,bar,t){
  return {status:'RECONCILED',asOf:t,realMinutes:a.length,lastEnd:a.at(-1).end,state:recent&&z[2].close>z[0].close&&z[2].close>=z[1].close?'RECOVERY':recent?'NEUTRAL_OR_WEAK':'RECENT_MINUTES_MISSING',entryAllowed:false};
 }
 export async function enrichEvidence(root,{source,archive,preliminary,api,now=Date.now,limit=12,priorSymbols=[],alreadyRequested=[],canProbe=()=>true}){
- const imp=p=>import(pathToFileURL(resolve(root,p)).href),{fetchFlow}=await imp('server/flow-v84.mjs'),{tickerSnapshot}=await imp('server/evidence-v85.mjs');
+ const imp=p=>import(pathToFileURL(resolve(root,p)).href),{fetchFlow,normalizeTick}=await imp('server/flow-v84.mjs'),{tickerSnapshot}=await imp('server/evidence-v85.mjs');
  const {requestClosed}=await imp('server/repair-v86.mjs');
  const slot=source.analysisAsOf,deadline=Math.min(slot+Q-90000,now()+45000),targets=selectEvidenceTargets(source,archive,preliminary,{limit,priorSymbols,alreadyRequested});
  const info={policy:'CURRENT_V108_CANDIDATE_EVIDENCE_V1',limit,eligible:targets.eligible,deferred:targets.deferred,requested:0,verified:0,buy:0,neutral:0,sell:0,unverified:0,quotes:0,quoteFresh:0,minuteRequested:0,minuteReconciled:0,calls:0,errors:0,entryAllowed:false,examples:[]};const changed=new Map(),by=new Map(source.results.map(x=>[x.symbol,x]));
@@ -41,8 +42,9 @@ export async function enrichEvidence(root,{source,archive,preliminary,api,now=Da
  const call=async(p,a)=>{guard();info.calls++;try{return await api(p,a);}catch(e){info.errors++;throw e;}};
  for(const x of targets.selected){
   if(now()>=deadline-4000||!canProbe())break;
-  const b=by.get(x.symbol),tape=tapeOK(b,slot)||alreadyRequested.includes(x.symbol)?b.flow?.tape??{status:'UNVERIFIED'}:await fetchFlow(call,x.symbol,archive.markets[x.symbol]['15m'],guard,3);
-  info.requested++;const row={...b,flow:{...b.flow,tape}};
+  const b=by.get(x.symbol),reused=tapeOK(b,slot)||alreadyRequested.includes(x.symbol);
+  const observed=reused?{tape:b.flow?.tape??{status:'UNVERIFIED'},common:b.flow?.common}:await fetchFlowWithCommon({fetchFlow,normalizeTick,api:call,market:x.symbol,bars:archive.markets[x.symbol]['15m'],guard,maxPages:3,asOf:slot});
+  const tape=observed.tape;info.requested++;const row={...b,flow:{...b.flow,tape,...(observed.common?{common:observed.common}:{})}};
   if((x.approved||source.qualityPolicy==='V108_RECENT_CORE_V1')&&now()<deadline-2500&&canProbe()){
    info.minuteRequested++;try{const bars=await requestClosed(call,x.symbol,1,slot,15,slot);row.approvedMinute=minuteEvidence(bars,archive.markets[x.symbol]['15m'].at(-1),slot);if(row.approvedMinute.status==='RECONCILED')info.minuteReconciled++;}catch{row.approvedMinute={status:'UNVERIFIED',asOf:slot,entryAllowed:false};}
   }

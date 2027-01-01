@@ -46,7 +46,8 @@ async function main(){
  await mkdir(out,{recursive:true});const tmp=join(out,'transient.json'),extraTmp=join(out,'transient-enhanced.json'),validPrior=priorState&&slot-priorState.asOf<=24*3600000?priorState:null;
  const base=await run(root,c.source,c.archive,tmp,validPrior);
  const evidence=await candidatePass({root,source:c.source,archive:c.archive,base,api:bounded,analyze:s=>run(root,s,c.archive,extraTmp,validPrior),limit:kind==='FULL'?12:6,priorSymbols:prior?.candidates?.map(x=>x.symbol)??[],alreadyRequested:flowSymbols,canProbe:()=>!halt&&calls<2500&&Date.now()<slot+Q-90000});
- const result=evidence.result,finalSource=evidence.source;finalSource.metrics.requests=calls;finalSource.metrics.requestErrors=errors;
+ const result=evidence.result,finalSource=evidence.source;
+ console.log('DARK_COMMON_TRADE_SHADOW '+JSON.stringify(result.report.commonTradeShadow??{status:'NOT_AVAILABLE',entryAllowed:false}));finalSource.metrics.requests=calls;finalSource.metrics.requestErrors=errors;
  const end=Date.now();if(end>=slot+Q)throw Error('ANALYSIS_SLOT_EXPIRED');
  const report=compact(result,finalSource,selection,{universe:all.length,fresh:fresh.length,unverified:quality.unverified,qualityCounts:quality.counts,stage:kind,selectionMode:kind==='FULL'?'ALL_LISTED_MARKETS':'FOCUSED_CANDIDATE_AND_LIGHT_SCREEN',allDetail:kind==='FULL',deferred:picked.deferred.length},{calls,errors,detail:c.stats,flowRequested:flowSymbols},process.env.GITHUB_RUN_ID??'local',process.env.DARK_ENGINE_COMMIT??'local',end);
  report.gapAudit=c.stats.gapAudit;report.coreQuality=summarizeCore(report.rows);report.candidateEvidence=evidence.report;report.researchSelected=selection.filter(x=>x.reason==='SENSITIVE_RESEARCH_RECHECK').length;report.quality=summarizeFrameQuality(report.rows);report.scheduleTarget=plan.mode;report.sessionMode=mode;if(recovery)report.scheduleRecovery={...recovery,trigger:process.env.DARK_SCHEDULE??null};const bundle=pack(report,prior);
