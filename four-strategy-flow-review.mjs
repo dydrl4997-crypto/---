@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {Q,hash,buildFlow,at,SAFE,HYPOTHESIS as H} from './trade-flow-research.mjs';
 import {snapshotShadow} from './flow-v108-shadow-adapter.mjs';
+import {reviewBottoms,routeBottomReview} from './pullback-bottom-review.mjs';
 export const FOUR=Object.freeze(['PULLBACK','SURGE_PULLBACK','REBOUND','BREAKOUT']);
 const REF=Object.freeze({PULLBACK:'PULLBACK',SURGE_PULLBACK:'PULLBACK',REBOUND:'REBOUND',BREAKOUT:'MOMENTUM'});
 const QUALITY_HASH='4d2a06179130494293a724f5546d944aaa8f0b79d55a2d4f3663c1cfea1dbede';
@@ -48,14 +49,15 @@ export function reviewFour({bundle,source,archive,market,raw,baselineProvenance,
  const f=read.crossReconciled?flowFields(trade):null;
  const geom=r.context?.geometry??{},g=geom.breakout===true?'BREAKOUT':geom.retest===true?'RETEST':null;
  const bs=Array.isArray(r.approvedBranches)?Object.fromEntries(r.approvedBranches.map(b=>[b.kind,b])):r.approvedBranches;
+ const bottomPatterns=reviewBottoms({frames,source:s,quality:q,asOf:t});
  const rows=read.rows.filter(row=>FOUR.includes(row.strategy)).map(row=>{
   const k=row.strategy,b=bs[k],base=q.strategies[REF[k]]?.state;
   const quality=base==='REAL_WINDOW_READY'&&known(q.frames['1h']?.state)&&known(q.frames['4h']?.state)?base:'CORE_UNVERIFIED';
   const result=classify(k,row,f,quality,g);
   const profiles=b.profiles??{};
-  return {strategy:k,originalGrade:row.originalGrade,firstGrade:row.firstGrade,baselineStatus:row.baselineStatus,originalOverlay:row.overlay,originalReason:row.reason,baselineCandidate:row.baselineCandidate,coreQualityRechecked:quality,thirtyMinuteAuxiliary:q.frames['30m']?.state??null,sharedLegacyProfile:REF[k],profiles:{sensitive:profiles.sensitive?.state??null,balanced:profiles.balanced?.state??null,conservative:profiles.conservative?.state??null},profileSignals:{sensitive:profiles.sensitive?.signals??null,balanced:profiles.balanced?.signals??null},structureMode:k==='BREAKOUT'?g:null,priceFacts:row.context,...result,evidenceFamilies:result.state==='SUPPORTS_RESEARCH'?['ACTUAL_TRADE_FLOW']:[],...SAFE};
+  return {strategy:k,originalGrade:row.originalGrade,firstGrade:row.firstGrade,baselineStatus:row.baselineStatus,originalOverlay:row.overlay,originalReason:row.reason,baselineCandidate:row.baselineCandidate,coreQualityRechecked:quality,thirtyMinuteAuxiliary:q.frames['30m']?.state??null,sharedLegacyProfile:REF[k],profiles:{sensitive:profiles.sensitive?.state??null,balanced:profiles.balanced?.state??null,conservative:profiles.conservative?.state??null},profileSignals:{sensitive:profiles.sensitive?.signals??null,balanced:profiles.balanced?.signals??null},structureMode:k==='BREAKOUT'?g:null,...(['PULLBACK','SURGE_PULLBACK'].includes(k)?{bottomPattern:routeBottomReview(k,bottomPatterns,b,s,frames['15m']?.at(-1))}:{}),priceFacts:row.context,...result,evidenceFamilies:result.state==='SUPPORTS_RESEARCH'?['ACTUAL_TRADE_FLOW']:[],...SAFE};
  });
- return {schema:'DARK_FOUR_STRATEGY_FLOW_REVIEW_V1',market,asOf:t,source:built.source,baselineProvenance,baselineInputHash:read.baselineInputHash,crossReconciled:read.crossReconciled,commonFlow:f,commonAggregations:1,rows,earlySurgeResearchFrozen:true,actualPerformanceVerified:false,wholeMarketRecallVerified:false,...SAFE};
+ return {schema:'DARK_FOUR_STRATEGY_FLOW_REVIEW_V1',market,asOf:t,source:built.source,baselineProvenance,baselineInputHash:read.baselineInputHash,crossReconciled:read.crossReconciled,commonFlow:f,commonAggregations:1,bottomPatterns,rows,earlySurgeResearchFrozen:true,actualPerformanceVerified:false,wholeMarketRecallVerified:false,...SAFE};
 }
 export function summarizeReviews(reviews){
  const byStrategy=Object.fromEntries(FOUR.map(k=>[k,{total:0,grades:{},states:{},reasons:{}}])),seen=new Set();
