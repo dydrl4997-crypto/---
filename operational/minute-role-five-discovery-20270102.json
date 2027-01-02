@@ -1,0 +1,626 @@
+{
+  "strict": {
+    "source": "R8_ACTUAL_ARCHIVE_CANDLE_DISCOVERY_PROXY_ONLY",
+    "cutoff": 1797611400000,
+    "slots": [
+      1797523200000,
+      1797526800000,
+      1797530400000,
+      1797534000000,
+      1797537600000,
+      1797541200000,
+      1797544800000,
+      1797548400000,
+      1797552000000,
+      1797555600000,
+      1797559200000,
+      1797562800000,
+      1797566400000,
+      1797570000000,
+      1797573600000,
+      1797577200000,
+      1797580800000,
+      1797584400000,
+      1797588000000,
+      1797591600000,
+      1797595200000,
+      1797598800000,
+      1797602400000,
+      1797606000000
+    ],
+    "dbSha": "51de4f99112bc33b00a5e74ee65af8d31174889f27a2c8851d7fe56fcfdbc0db",
+    "markets": 489,
+    "global": {
+      "sampled": 11736,
+      "stableExcluded": 144,
+      "liquidityUnknown": 10447,
+      "below3e8": 46,
+      "liquid": 1099,
+      "errors": 0,
+      "dayVerified": 1052,
+      "dayQualified": 250,
+      "anyDetected": 319,
+      "overlap": 43
+    },
+    "byStrategy": {
+      "PULLBACK": {
+        "eligible": 996,
+        "unknown": 103,
+        "detected": 163,
+        "confirmed15": 13,
+        "watchRisk": 123,
+        "evalDetected": 160,
+        "positiveDetected": 22,
+        "negativeDetected": 138,
+        "evalNotDetected": 808,
+        "positiveNotDetected": 113,
+        "negativeNotDetected": 695,
+        "ambiguous": 13,
+        "futureMissing": 15,
+        "firstTarget": 135,
+        "firstStop": 317,
+        "noBarrier": 516,
+        "states": {
+          "NO_SETUP": 710,
+          "DISCOVERED": 96,
+          "WATCH_RECLAIM": 105,
+          "PREPARING": 67,
+          "BLOCKED": 18
+        }
+      },
+      "SURGE_PULLBACK": {
+        "eligible": 954,
+        "unknown": 145,
+        "detected": 120,
+        "confirmed15": 2,
+        "watchRisk": 4,
+        "evalDetected": 114,
+        "positiveDetected": 37,
+        "negativeDetected": 77,
+        "evalNotDetected": 812,
+        "positiveNotDetected": 94,
+        "negativeNotDetected": 718,
+        "ambiguous": 13,
+        "futureMissing": 15,
+        "firstTarget": 131,
+        "firstStop": 300,
+        "noBarrier": 495,
+        "states": {
+          "NO_SETUP": 830,
+          "DISCOVERED": 120,
+          "BLOCKED": 4
+        }
+      },
+      "REBOUND": {
+        "eligible": 1015,
+        "unknown": 84,
+        "detected": 49,
+        "confirmed15": 1,
+        "watchRisk": 251,
+        "evalDetected": 48,
+        "positiveDetected": 5,
+        "negativeDetected": 43,
+        "evalNotDetected": 937,
+        "positiveNotDetected": 133,
+        "negativeNotDetected": 804,
+        "ambiguous": 15,
+        "futureMissing": 15,
+        "firstTarget": 138,
+        "firstStop": 322,
+        "noBarrier": 525,
+        "states": {
+          "WATCH_RISK": 237,
+          "NO_SETUP": 715,
+          "PREPARING": 13,
+          "DISCOVERED": 36,
+          "BLOCKED": 14
+        }
+      },
+      "BREAKOUT": {
+        "eligible": 1060,
+        "unknown": 39,
+        "detected": 2,
+        "confirmed15": 0,
+        "watchRisk": 74,
+        "evalDetected": 2,
+        "positiveDetected": 0,
+        "negativeDetected": 2,
+        "evalNotDetected": 1020,
+        "positiveNotDetected": 145,
+        "negativeNotDetected": 875,
+        "ambiguous": 20,
+        "futureMissing": 18,
+        "firstTarget": 145,
+        "firstStop": 340,
+        "noBarrier": 537,
+        "states": {
+          "NO_SETUP": 956,
+          "DISCOVERED": 25,
+          "WATCH_RISK": 57,
+          "PREPARING": 5,
+          "BLOCKED": 17
+        }
+      },
+      "MOMENTUM": {
+        "eligible": 1060,
+        "unknown": 39,
+        "detected": 30,
+        "confirmed15": 0,
+        "watchRisk": 74,
+        "evalDetected": 30,
+        "positiveDetected": 0,
+        "negativeDetected": 30,
+        "evalNotDetected": 992,
+        "positiveNotDetected": 145,
+        "negativeNotDetected": 847,
+        "ambiguous": 20,
+        "futureMissing": 18,
+        "firstTarget": 145,
+        "firstStop": 340,
+        "noBarrier": 537,
+        "states": {
+          "NO_SETUP": 956,
+          "DISCOVERED": 25,
+          "WATCH_RISK": 57,
+          "PREPARING": 5,
+          "BLOCKED": 17
+        }
+      }
+    },
+    "examples": {
+      "PULLBACK": [
+        {
+          "market": "KRW-ADA",
+          "asOf": 1797544800000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ADA",
+          "asOf": 1797555600000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        },
+        {
+          "market": "KRW-ALGO",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        }
+      ],
+      "REBOUND": [
+        {
+          "market": "KRW-ADA",
+          "asOf": 1797591600000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "MISSING"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797523200000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797530400000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        }
+      ],
+      "MOMENTUM": [
+        {
+          "market": "KRW-AEON",
+          "asOf": 1797544800000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797606000000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        }
+      ],
+      "BREAKOUT": [
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-WLD",
+          "asOf": 1797541200000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        }
+      ],
+      "SURGE_PULLBACK": [
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797537600000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "TARGET"
+        },
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797544800000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "TARGET"
+        },
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797552000000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        }
+      ]
+    },
+    "errors": [],
+    "actualTradeOutcomesVerified": false,
+    "independent1mVerified": false,
+    "entryAllowed": false,
+    "policy": "FIXED_24_HOURLY_ANCHORS; NEXT_4x15M; +2% BEFORE -1%; NO_COSTS; AMBIGUOUS_AND_MISSING_EXCLUDED; ARCHIVE_24H_TURNOVER_COMPLETE >= 3e8; BALANCED_PROFILE; NO_WARNING_OR_FRESH_QUOTE_ASSUMPTION",
+    "liquidityMode": "STRICT_COMPLETE"
+  },
+  "lowerBound": {
+    "source": "R8_ACTUAL_ARCHIVE_CANDLE_DISCOVERY_PROXY_ONLY",
+    "cutoff": 1797611400000,
+    "slots": [
+      1797523200000,
+      1797526800000,
+      1797530400000,
+      1797534000000,
+      1797537600000,
+      1797541200000,
+      1797544800000,
+      1797548400000,
+      1797552000000,
+      1797555600000,
+      1797559200000,
+      1797562800000,
+      1797566400000,
+      1797570000000,
+      1797573600000,
+      1797577200000,
+      1797580800000,
+      1797584400000,
+      1797588000000,
+      1797591600000,
+      1797595200000,
+      1797598800000,
+      1797602400000,
+      1797606000000
+    ],
+    "dbSha": "51de4f99112bc33b00a5e74ee65af8d31174889f27a2c8851d7fe56fcfdbc0db",
+    "markets": 489,
+    "liquidityMode": "LOWER_BOUND",
+    "global": {
+      "sampled": 11736,
+      "stableExcluded": 144,
+      "liquidityUnknown": 8659,
+      "below3e8": 46,
+      "liquid": 2887,
+      "lowerBoundQualified": 1788,
+      "errors": 0,
+      "dayVerified": 1350,
+      "dayQualified": 336,
+      "anyDetected": 432,
+      "overlap": 46
+    },
+    "byStrategy": {
+      "PULLBACK": {
+        "eligible": 1455,
+        "unknown": 1432,
+        "detected": 237,
+        "confirmed15": 21,
+        "watchRisk": 192,
+        "evalDetected": 229,
+        "positiveDetected": 29,
+        "negativeDetected": 200,
+        "evalNotDetected": 1157,
+        "positiveNotDetected": 152,
+        "negativeNotDetected": 1005,
+        "ambiguous": 19,
+        "futureMissing": 50,
+        "firstTarget": 181,
+        "firstStop": 441,
+        "noBarrier": 764,
+        "states": {
+          "DISCOVERED": 128,
+          "WATCH_RECLAIM": 165,
+          "PREPARING": 109,
+          "NO_SETUP": 1026,
+          "BLOCKED": 27
+        }
+      },
+      "SURGE_PULLBACK": {
+        "eligible": 1120,
+        "unknown": 1767,
+        "detected": 132,
+        "confirmed15": 2,
+        "watchRisk": 14,
+        "evalDetected": 126,
+        "positiveDetected": 40,
+        "negativeDetected": 86,
+        "evalNotDetected": 947,
+        "positiveNotDetected": 113,
+        "negativeNotDetected": 834,
+        "ambiguous": 16,
+        "futureMissing": 31,
+        "firstTarget": 153,
+        "firstStop": 345,
+        "noBarrier": 575,
+        "states": {
+          "NO_SETUP": 974,
+          "DISCOVERED": 132,
+          "BLOCKED": 14
+        }
+      },
+      "REBOUND": {
+        "eligible": 1506,
+        "unknown": 1381,
+        "detected": 73,
+        "confirmed15": 1,
+        "watchRisk": 373,
+        "evalDetected": 71,
+        "positiveDetected": 8,
+        "negativeDetected": 63,
+        "evalNotDetected": 1359,
+        "positiveNotDetected": 181,
+        "negativeNotDetected": 1178,
+        "ambiguous": 23,
+        "futureMissing": 53,
+        "firstTarget": 189,
+        "firstStop": 456,
+        "noBarrier": 785,
+        "states": {
+          "NO_SETUP": 1060,
+          "WATCH_RISK": 337,
+          "DISCOVERED": 56,
+          "PREPARING": 17,
+          "BLOCKED": 36
+        }
+      },
+      "BREAKOUT": {
+        "eligible": 1535,
+        "unknown": 1352,
+        "detected": 3,
+        "confirmed15": 0,
+        "watchRisk": 110,
+        "evalDetected": 3,
+        "positiveDetected": 0,
+        "negativeDetected": 3,
+        "evalNotDetected": 1453,
+        "positiveNotDetected": 207,
+        "negativeNotDetected": 1246,
+        "ambiguous": 27,
+        "futureMissing": 52,
+        "firstTarget": 207,
+        "firstStop": 479,
+        "noBarrier": 770,
+        "states": {
+          "NO_SETUP": 1390,
+          "WATCH_RISK": 86,
+          "DISCOVERED": 29,
+          "PREPARING": 6,
+          "BLOCKED": 24
+        }
+      },
+      "MOMENTUM": {
+        "eligible": 1535,
+        "unknown": 1352,
+        "detected": 35,
+        "confirmed15": 0,
+        "watchRisk": 110,
+        "evalDetected": 35,
+        "positiveDetected": 1,
+        "negativeDetected": 34,
+        "evalNotDetected": 1421,
+        "positiveNotDetected": 206,
+        "negativeNotDetected": 1215,
+        "ambiguous": 27,
+        "futureMissing": 52,
+        "firstTarget": 207,
+        "firstStop": 479,
+        "noBarrier": 770,
+        "states": {
+          "NO_SETUP": 1390,
+          "WATCH_RISK": 86,
+          "DISCOVERED": 29,
+          "PREPARING": 6,
+          "BLOCKED": 24
+        }
+      }
+    },
+    "examples": {
+      "PULLBACK": [
+        {
+          "market": "KRW-A",
+          "asOf": 1797523200000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "MISSING"
+        },
+        {
+          "market": "KRW-A",
+          "asOf": 1797566400000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        },
+        {
+          "market": "KRW-A",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        }
+      ],
+      "REBOUND": [
+        {
+          "market": "KRW-A8",
+          "asOf": 1797577200000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        },
+        {
+          "market": "KRW-A8",
+          "asOf": 1797588000000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ADA",
+          "asOf": 1797591600000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "MISSING"
+        }
+      ],
+      "MOMENTUM": [
+        {
+          "market": "KRW-AEON",
+          "asOf": 1797544800000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797606000000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "NO_BARRIER"
+        }
+      ],
+      "BREAKOUT": [
+        {
+          "market": "KRW-ARK",
+          "asOf": 1797570000000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-CKB",
+          "asOf": 1797591600000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        },
+        {
+          "market": "KRW-WLD",
+          "asOf": 1797541200000,
+          "state": "PREPARING",
+          "confirmed15": false,
+          "outcome": "STOP"
+        }
+      ],
+      "SURGE_PULLBACK": [
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797537600000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "TARGET"
+        },
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797544800000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "TARGET"
+        },
+        {
+          "market": "KRW-BANK",
+          "asOf": 1797552000000,
+          "state": "DISCOVERED",
+          "confirmed15": false,
+          "outcome": "STOP"
+        }
+      ]
+    },
+    "errors": [],
+    "actualTradeOutcomesVerified": false,
+    "independent1mVerified": false,
+    "entryAllowed": false,
+    "policy": "FIXED_24_HOURLY_ANCHORS; NEXT_4x15M; +2% BEFORE -1%; NO_COSTS; AMBIGUOUS_AND_MISSING_EXCLUDED; ARCHIVE_24H_TURNOVER (STRICT_COMPLETE or proven LOWER_BOUND) >= 3e8; BALANCED_PROFILE; NO_WARNING_OR_FRESH_QUOTE_ASSUMPTION"
+  },
+  "actualTapeRoleComparison": {
+    "verified15mPairs": 1438,
+    "withActiveFinalMinute": 194,
+    "withoutActiveFinalMinute": 1244,
+    "independent1mAvailable": 0,
+    "flowOnlyMatches": {
+      "PULLBACK": {
+        "pairThreshold": 215,
+        "lastMinuteFlowThresholdAlso": 17,
+        "lastMinuteFlowThresholdNotMet": 198
+      },
+      "SURGE_PULLBACK": {
+        "pairThreshold": 83,
+        "lastMinuteFlowThresholdAlso": 11,
+        "lastMinuteFlowThresholdNotMet": 72
+      },
+      "REBOUND": {
+        "pairThreshold": 201,
+        "lastMinuteFlowThresholdAlso": 15,
+        "lastMinuteFlowThresholdNotMet": 186
+      },
+      "BREAKOUT": {
+        "pairThreshold": 152,
+        "lastMinuteFlowThresholdAlso": 16,
+        "lastMinuteFlowThresholdNotMet": 136
+      },
+      "MOMENTUM": {
+        "pairThreshold": 152,
+        "lastMinuteFlowThresholdAlso": 16,
+        "lastMinuteFlowThresholdNotMet": 136
+      }
+    }
+  },
+  "tradeReplayChecks": {
+    "legacyVerified": 2336,
+    "commonVerified": 2336,
+    "commonUnverified": 0,
+    "priorVerified": 1438,
+    "cvdVerified": 645,
+    "segmentsChecked": 7008,
+    "minuteChecked": 2336,
+    "disagreements": [],
+    "reasons": {},
+    "cvdFinalMutationChecks": 645,
+    "cvdFinalMutationMissed": 0
+  }
+}

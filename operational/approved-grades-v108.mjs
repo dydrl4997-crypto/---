@@ -13,7 +13,7 @@ const riskIds=new Set(['F01','F02','F04','F05','F06']);
 const riskText=/구조 붕괴|핵심 저점 붕괴|강한 하락|매도 우세|윗꼬리·매도|돌파 실패|추격 위험/;
 const stateKnown=p=>p&&!['UNVERIFIED','SEPARATE_MARKET'].includes(p.state);
 const signalNames=p=>p?.signals?.map(s=>s.name??s.id).slice(0,8)??[];
-export function approvedGrades(batch,result,prior=null){
+export function approvedGrades(batch,result,prior=null,comparison=null){
  const t=batch.asOf, by=new Map(batch.rows.map(x=>[x.source.symbol,x])),old=prior?.approvedTracking??{},next={},counts={A:0,B:0,BMINUS:0,UNRATED:0},events=[];
  for(const row of result.report.rows){
   const input=by.get(row.symbol);if(!input)throw Error('APPROVED_SOURCE_MISSING');
@@ -66,7 +66,8 @@ export function approvedGrades(batch,result,prior=null){
     retained=true;confirmation=true;confirmedAt=previous.confirmedAt;frame=previous.frame;volume=volume||previous.volume===true;
    }
    const verifiedFacts=stateKnown(b)&&source.dataStatus!=='INVALID'&&(kind!=='SURGE_PULLBACK'||day?.verified===true);
-   const evidence={kind,asOf:t,verifiedAt:t,marketWarning:source.marketWarning,coreQuality:verifiedFacts?core:'UNKNOWN',invalidated,stopBroken:!!stopped,hourContextKnown:known(qh)===true,fourHourContextKnown:known(q4)===true,facts,momentumShift:!!early,volumeRecovery:volume,confirmed:confirmation,planKnown:!!plan,roomOK,independentFamilies:Number(structure)+Number(volume)+Number(buy||(retained&&previous.confirmationBuy===true&&!sell)),confirmationFrame:frame,confirmedAt,previousA:previous?.grade==='A',quoteFresh:source.initialTicker?.status==='FRESH',actualTapeVerified:flowOK,existingRiskGatesPassed:base.corePass===true&&!!base.review&&roomOK&&source.approvedMinute?.status==='RECONCILED'&&source.approvedMinute.asOf===t&&source.approvedMinute.state==='RECOVERY',chasing,existingScore:base.sourceScore};
+   const nonMinuteRisk=base.corePass===true&&!!base.review&&roomOK;
+   const evidence={kind,asOf:t,verifiedAt:t,marketWarning:source.marketWarning,coreQuality:verifiedFacts?core:'UNKNOWN',invalidated,stopBroken:!!stopped,hourContextKnown:known(qh)===true,fourHourContextKnown:known(q4)===true,facts,momentumShift:!!early,volumeRecovery:volume,confirmed:confirmation,planKnown:!!plan,roomOK,independentFamilies:Number(structure)+Number(volume)+Number(buy||(retained&&previous.confirmationBuy===true&&!sell)),confirmationFrame:frame,confirmedAt,previousA:previous?.grade==='A',quoteFresh:source.initialTicker?.status==='FRESH',actualTapeVerified:flowOK,existingRiskGatesPassed:nonMinuteRisk&&source.approvedMinute?.status==='RECONCILED'&&source.approvedMinute.asOf===t&&source.approvedMinute.state==='RECOVERY',chasing,existingScore:base.sourceScore};
    let g=gradeDraft(evidence);
    // Existing, independently tested B- research must not disappear just because
    // an observed rising candle fails the A-grade risk/flow gate. This is never
@@ -81,6 +82,7 @@ export function approvedGrades(batch,result,prior=null){
    const grade=g.grade,firstGrade=previous?.firstGrade??grade,change=grade!==previous?.grade;
    const candidate=liquid&&verifiedFacts&&core==='REAL'&&known(qh)&&known(q4)&&structure&&confirmation&&volume&&roomOK&&!invalidated&&!stopped&&!chasing;
    row.approvedBranches[kind]={...g,kind,validGrade:grade,firstGrade,confirmedAt:grade==='A'?confirmedAt:null,confirmationFrame:grade==='A'?frame:null,ageMinutes:grade==='A'?(t-confirmedAt)/60000:null,plan:grade&&roomOK?plan:null,scoreSource:['SURGE_PULLBACK','BREAKOUT'].includes(kind)?'NOT_CALIBRATED':'EXISTING_RAW_SCORE',evidenceCandidate:!!candidate,minute:source.approvedMinute??{status:'NOT_REQUESTED',asOf:t,entryAllowed:false},patterns:signalNames(b),facts,coreQuality:core,profiles:{sensitive:{state:s.state,signals:signalNames(s)},balanced:{state:b.state,signals:signalNames(b)},conservative:{state:c.state,signals:signalNames(c)}},hard:base.sourceHard??[],executionGates:base.executionGates??[],reasons:[g.reason,...(!strictStructure?['EXISTING_STRICT_STRUCTURE_NOT_MET']:[]),...(row.approvalPlans?.[kind]?.errors??[])],...safe};
+   if(comparison instanceof Map)comparison.set(key,{evidence,nonMinuteRisk});
    counts[grade??'UNRATED']++;if(grade||firstGrade)next[key]={grade,firstGrade,lastObservedAt:t,confirmedAt:grade==='A'?confirmedAt:null,frame:grade==='A'?frame:null,pattern:pattern??null,anchor:anchor?.level??null,stop:plan?.stopTrigger??null,volume,confirmationBuy:buy||(retained&&previous.confirmationBuy===true)};
    if(change&&(grade||previous?.grade))events.push({symbol:row.symbol,kind,from:previous?.grade??null,to:grade,asOf:t});
   }
