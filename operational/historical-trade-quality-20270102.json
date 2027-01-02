@@ -1,0 +1,172 @@
+{
+  "archive_sha256": "51de4f99112bc33b00a5e74ee65af8d31174889f27a2c8851d7fe56fcfdbc0db",
+  "cutoff": 1797611400000,
+  "pages": 34,
+  "markets": 27,
+  "raw_records": 16963,
+  "eligible": 2336,
+  "eligible_markets": 27,
+  "oracle_verified": 2336,
+  "gap_log_matches": {
+    "WAIT_PARENT_CLOSE": 9,
+    "PARENT_NOT_STORED": 67
+  },
+  "by_market": {
+    "KRW-APE": {
+      "eligible": 53,
+      "oracle_verified": 53,
+      "NO_TRADE_BRACKETED_HINT": 11
+    },
+    "KRW-AWE": {
+      "NO_TRADE_BRACKETED_HINT": 62,
+      "eligible": 90,
+      "oracle_verified": 90
+    },
+    "KRW-BIGTIME": {
+      "eligible": 84,
+      "oracle_verified": 84,
+      "NO_TRADE_BRACKETED_HINT": 29
+    },
+    "KRW-COMP": {
+      "eligible": 52,
+      "oracle_verified": 52,
+      "NO_TRADE_BRACKETED_HINT": 12
+    },
+    "KRW-CTSI": {
+      "NO_TRADE_BRACKETED_HINT": 472,
+      "eligible": 149,
+      "oracle_verified": 149
+    },
+    "KRW-FORT": {
+      "eligible": 61,
+      "oracle_verified": 61,
+      "NO_TRADE_BRACKETED_HINT": 39
+    },
+    "KRW-GPS": {
+      "NO_TRADE_BRACKETED_HINT": 51,
+      "eligible": 101,
+      "oracle_verified": 101
+    },
+    "KRW-GRASS": {
+      "eligible": 132,
+      "oracle_verified": 132,
+      "NO_TRADE_BRACKETED_HINT": 125
+    },
+    "KRW-HUMA": {
+      "eligible": 77,
+      "oracle_verified": 77,
+      "NO_TRADE_BRACKETED_HINT": 25
+    },
+    "KRW-KAVA": {
+      "NO_TRADE_BRACKETED_HINT": 6,
+      "eligible": 17,
+      "oracle_verified": 17
+    },
+    "KRW-MERL": {
+      "NO_TRADE_BRACKETED_HINT": 61,
+      "eligible": 106,
+      "oracle_verified": 106
+    },
+    "KRW-MON": {
+      "eligible": 10,
+      "oracle_verified": 10
+    },
+    "KRW-MOVE": {
+      "eligible": 50,
+      "oracle_verified": 50,
+      "NO_TRADE_BRACKETED_HINT": 17
+    },
+    "KRW-MTL": {
+      "eligible": 121,
+      "oracle_verified": 121,
+      "NO_TRADE_BRACKETED_HINT": 169
+    },
+    "KRW-NEO": {
+      "eligible": 145,
+      "oracle_verified": 145,
+      "NO_TRADE_BRACKETED_HINT": 143
+    },
+    "KRW-NEX": {
+      "eligible": 156,
+      "oracle_verified": 156,
+      "NO_TRADE_BRACKETED_HINT": 613
+    },
+    "KRW-ORBS": {
+      "eligible": 51,
+      "oracle_verified": 51,
+      "NO_TRADE_BRACKETED_HINT": 33
+    },
+    "KRW-PENDLE": {
+      "eligible": 59,
+      "oracle_verified": 59,
+      "NO_TRADE_BRACKETED_HINT": 34
+    },
+    "KRW-S": {
+      "eligible": 123,
+      "oracle_verified": 123,
+      "NO_TRADE_BRACKETED_HINT": 74
+    },
+    "KRW-SANC": {
+      "NO_TRADE_BRACKETED_HINT": 95,
+      "eligible": 93,
+      "oracle_verified": 93
+    },
+    "KRW-SKY": {
+      "eligible": 37,
+      "oracle_verified": 37,
+      "NO_TRADE_BRACKETED_HINT": 9
+    },
+    "KRW-VANA": {
+      "eligible": 157,
+      "oracle_verified": 157,
+      "NO_TRADE_BRACKETED_HINT": 182
+    },
+    "KRW-WAVES": {
+      "eligible": 77,
+      "oracle_verified": 77,
+      "NO_TRADE_BRACKETED_HINT": 40
+    },
+    "KRW-WET": {
+      "eligible": 108,
+      "oracle_verified": 108,
+      "NO_TRADE_BRACKETED_HINT": 93
+    },
+    "KRW-WOO": {
+      "eligible": 82,
+      "oracle_verified": 82,
+      "NO_TRADE_BRACKETED_HINT": 27
+    },
+    "KRW-XAN": {
+      "eligible": 94,
+      "oracle_verified": 94,
+      "NO_TRADE_BRACKETED_HINT": 77
+    },
+    "KRW-XTER": {
+      "eligible": 51,
+      "oracle_verified": 51,
+      "NO_TRADE_BRACKETED_HINT": 61
+    }
+  },
+  "engine": {
+    "legacyVerified": 2336,
+    "commonVerified": 2336,
+    "commonUnverified": 0,
+    "priorVerified": 1438,
+    "cvdVerified": 645,
+    "segmentsChecked": 7008,
+    "minuteChecked": 2336,
+    "disagreements": [],
+    "reasons": {},
+    "cvdFinalMutationChecks": 645,
+    "cvdFinalMutationMissed": 0
+  },
+  "gap_counters": {
+    "NO_TRADE_BRACKETED_HINT": 2560
+  },
+  "gap_markets": 26,
+  "historical_candle_mismatch_count": 0,
+  "before_controlled_cvd_mutation": {
+    "cvdFinalMutationChecks": 645,
+    "cvdFinalMutationMissed": 645
+  }
+}

@@ -2,6 +2,7 @@
 // L02/03 bottom geometry; L04/05 and L06 use only verified common L01 evidence.
 import {reviewBottoms,routeBottomReview} from './pullback-bottom-review.mjs';
 import {inspectCompression} from './momentum-compression-research.mjs';
+import {dailyPathQuality} from './daily-path-quality-shadow-v108.mjs';
 import {decisionQuality} from './core-quality-v108.mjs';
 export const KINDS=['PULLBACK','SURGE_PULLBACK','REBOUND','BREAKOUT','MOMENTUM'];
 const POLICY='DARK_V108_STRATEGY_INTEGRATION_SHADOW_V1',Q=900000;
@@ -42,7 +43,7 @@ export function routeFlow(k,b,geom,f,ready,compression){
 }
 export function attachStrategyDiagnostics(result,batch){
  const by=new Map(batch.rows.map(x=>[x.source.symbol,x])),t=batch.asOf;
- const counts=Object.fromEntries(KINDS.map(k=>[k,{}])),bottomCounts={PULLBACK:{},SURGE_PULLBACK:{}},compressionCounts={};
+ const counts=Object.fromEntries(KINDS.map(k=>[k,{}])),bottomCounts={PULLBACK:{},SURGE_PULLBACK:{}},compressionCounts={},dailyPathCounts={};
  const increment=(o,k)=>o[k]=(o[k]??0)+1;
  for(const row of result.report.rows){
   const x=by.get(row.symbol);if(!x)throw Error('STRATEGY_INTEGRATION_SOURCE_MISSING');
@@ -50,6 +51,7 @@ export function attachStrategyDiagnostics(result,batch){
   const bottom=reviewBottoms({frames:sets,source,quality:q,asOf:t});
   const compression=inspectCompression(source,sets,t),flow=flowComparison(row.commonTradeShadow,source.approvedMinute,t);
   increment(compressionCounts,compression.status);
+  const dailyPath=dailyPathQuality(source,sets['15m'],t);increment(dailyPathCounts,dailyPath.reason);
   const scope=source.marketWarning==='NONE'&&['OK','PARTIAL','QUALIFIED'].includes(source.dataStatus)&&source.initialTicker?.status==='FRESH'&&source.turnover24h>=3e8;
   const routes={};
   for(const k of KINDS){
@@ -60,8 +62,8 @@ export function attachStrategyDiagnostics(result,batch){
    increment(counts[k],f.state);
    routes[k]={baselineGrade:b?.grade??null,baselineStatus:b?.status??null,sharedLegacyProfile:ref[k],profileStates:Object.fromEntries(Object.entries(b?.profiles??{}).map(([p,v])=>[p,v.state])),coreState:q.strategies[ref[k]]?.state??'CORE_UNVERIFIED',aux30m:q.frames['30m']?.state??null,flow:f,bottom:pattern,compressionRef:k==='MOMENTUM'?compression.status:null,...SAFE};
   }
-  row.strategyIntegrationShadow={policy:POLICY,asOf:t,bottom,compression,flow,routes,existingEvidenceRefs:['context.earlyStrengthResearch','context.dipReclaimResearch','context.geometry','context.wave','context.divergences'],...SAFE};
+  row.strategyIntegrationShadow={policy:POLICY,asOf:t,bottom,compression,flow,dailyPath,routes,existingEvidenceRefs:['context.earlyStrengthResearch','context.dipReclaimResearch','context.geometry','context.wave','context.divergences'],...SAFE};
  }
- result.report.strategyIntegrationShadow={policy:POLICY,scope:result.report.rows.length,flowStates:counts,bottomStates:bottomCounts,compressionStates:compressionCounts,actualPerformanceVerified:false,...SAFE};
+ result.report.strategyIntegrationShadow={policy:POLICY,scope:result.report.rows.length,flowStates:counts,bottomStates:bottomCounts,compressionStates:compressionCounts,dailyPathReasons:dailyPathCounts,actualPerformanceVerified:false,...SAFE};
  return result;
 }

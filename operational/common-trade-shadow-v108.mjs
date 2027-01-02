@@ -39,9 +39,9 @@ export function analyzeCommonTrade({market,bars,ticks,tape,asOf,normalizeTick}){
   const {a,s}=result,segments=Array.from({length:3},(_,i)=>{const start=b.time+i*FIVE;const v=stats(a.filter(x=>x.ts>=start&&x.ts<start+FIVE));return {start,end:start+FIVE,...v,state:v.trades===0?'NO_TRADES_IN_RECONCILED_TAPE':v.buyShare>=.55?'BUY':v.buyShare<.45?'SELL':'NEUTRAL'};});
   const active=segments.filter(x=>x.trades>0);
   const persistence=active.length<3?'INSUFFICIENT_ACTIVE_WINDOWS':active.every(x=>x.state==='BUY')?'CONSISTENT_BUY':active.every(x=>x.state==='SELL')?'CONSISTENT_SELL':'MIXED';
-  let cvd1h=null,prior=bars.slice(-4);if(prior.length===4&&prior.every((x,i)=>barValid(x,asOf-(3-i)*Q))&&Array.isArray(tape.cvd1h)&&tape.cvd1h.length===4){
+  let cvd1h=null,cvdBarProofs=null,prior=bars.slice(-4);if(prior.length===4&&prior.every((x,i)=>barValid(x,asOf-(3-i)*Q))&&Array.isArray(tape.cvd1h)&&tape.cvd1h.length===4){
    const each=prior.map(x=>{const old=tape.rows.filter(t=>t.end===x.end);return old.length===1?forBar(xs,x,old[0]):null;});
-   if(each.every(Boolean)){let delta=0;const values=each.map(x=>delta+=x.s.netVolume);if(values.every((x,i)=>finite(tape.cvd1h[i])&&Math.abs(x-tape.cvd1h[i])<=Math.max(each.slice(0,i+1).reduce((n,y)=>n+y.s.volume,0),1e-12)*1e-7))cvd1h=values;}
+   if(each.every(Boolean)){let delta=0;const values=each.map(x=>delta+=x.s.netVolume);if(values.every((x,i)=>finite(tape.cvd1h[i])&&Math.abs(x-tape.cvd1h[i])<=Math.max(each.slice(0,i+1).reduce((n,y)=>n+y.s.volume,0),1e-12)*1e-7)){cvd1h=values;cvdBarProofs=prior.map(x=>({end:x.end,proof:barProof(x)}));}}
   }
   // Prior 15m must reconcile independently; no new requests or synthetic ticks.
   const pb=bars.at(-2),po=tape.rows.filter(x=>x.end===asOf-Q);
@@ -54,7 +54,7 @@ export function analyzeCommonTrade({market,bars,ticks,tape,asOf,normalizeTick}){
    const observed=a.filter(x=>x.p*x.q>=5*m),l=stats(observed);largeTrade={basis:'EXPLORATORY_5X_MEDIAN_MIN20',thresholdKRW:5*m,count:l.trades,buyTurnover:l.buyTurnover,sellTurnover:l.sellTurnover,share:l.turnover/s.turnover};}
   const absorptionPossible=s.buyShare<.5&&b.close>=b.open&&Math.min(b.open,b.close)-b.low>Math.abs(b.close-b.open);
   const proof=barProof(b),evidenceId=hash([POLICY,market,asOf,proof,a.map(x=>[x.id,x.ts,x.p,x.q,x.side])]);
-  return {policy:POLICY,market,asOf,status:'VERIFIED_SHADOW',evidenceId,barProof:proof,latest:s,segments,persistence,cvd1h,comparison,largeTrade,absorptionHint:absorptionPossible?'POSSIBLE_SELL_ABSORPTION_HYPOTHESIS':null,...safe};
+  return {policy:POLICY,market,asOf,status:'VERIFIED_SHADOW',evidenceId,barProof:proof,latest:s,segments,persistence,cvd1h,cvdBarProofs,comparison,largeTrade,absorptionHint:absorptionPossible?'POSSIBLE_SELL_ABSORPTION_HYPOTHESIS':null,...safe};
  }catch{return fail('RAW_TRADE_VALIDATION_ERROR');}
 }
 export async function fetchFlowWithCommon({fetchFlow,normalizeTick,api,market,bars,guard,maxPages=3,asOf}){
@@ -68,7 +68,7 @@ export async function fetchFlowWithCommon({fetchFlow,normalizeTick,api,market,ba
 // The existing compact feed explicitly selects fields and ignores these new shadow fields.
 export function attachCommonFlowDiagnostics(result,source,archive){
  const by=new Map(source.results.map(r=>[r.symbol,r])),t=source.analysisAsOf;
- const counts={attempted:0,verified:0,unverified:0,notRequested:0,reasons:{}};
+ const counts={attempted:0,verified:0,unverified:0,notRequested:0,cvdInvalidated:0,reasons:{}};
  for(const row of result.report.rows){const original=by.get(row.symbol),e=original?.flow?.common;
   if(!e){counts.notRequested++;continue;}counts.attempted++;
   const last=archive.markets[row.symbol]?.['15m']?.at(-1),h=original.dataHealth?.find(v=>v.tf==='15m');
@@ -77,6 +77,13 @@ export function attachCommonFlowDiagnostics(result,source,archive){
   if(v.status==='VERIFIED_SHADOW'&&original.flow.tape?.status!=='VERIFIED')v=no(row.symbol,t,'FINAL_TAPE_NOT_VERIFIED');
   if(v.status==='VERIFIED_SHADOW'){counts.verified++;}else{counts.unverified++;counts.reasons[v.reason]=(counts.reasons[v.reason]??0)+1;}
   if(v.status==='VERIFIED_SHADOW'&&v.comparison?.previous){const prev=archive.markets[row.symbol]?.['15m']?.at(-2);if(!barValid(prev,t-Q)||v.comparison.previous.end!==t-Q||v.comparison.previous.barProof!==barProof(prev))v={...v,comparison:{...v.comparison,previous:null}};}
+  // CVD is derived from four bars, not only the last bar. Never retain it
+  // after a prior archived bar is repaired or replaced; current flow can survive.
+  if(v.status==='VERIFIED_SHADOW'&&v.cvd1h!==null&&v.cvd1h!==undefined){
+   const recent=archive.markets[row.symbol]?.['15m']?.slice(-4)??[];
+   const same=Array.isArray(v.cvd1h)&&v.cvd1h.length===4&&v.cvd1h.every(finite)&&Array.isArray(v.cvdBarProofs)&&v.cvdBarProofs.length===4&&recent.length===4&&recent.every((b,i)=>barValid(b,t-(3-i)*Q)&&v.cvdBarProofs[i]?.end===b.end&&v.cvdBarProofs[i]?.proof===barProof(b));
+   if(!same){counts.cvdInvalidated++;v={...v,cvd1h:null,cvdBarProofs:null,cvdQualityReason:'FINAL_CVD_BAR_PROVENANCE_MISMATCH'};}
+  }
   row.commonTradeShadow=v;
   for(const kind of KINDS){const b=row.approvedBranches?.[kind];if(b)b.commonTradeShadowRef={status:v.status,evidenceId:v.evidenceId??null,asOf:t,entryAllowed:false,gradeOverride:false};}
  }
