@@ -43,12 +43,18 @@ export function analyzeCommonTrade({market,bars,ticks,tape,asOf,normalizeTick}){
    const each=prior.map(x=>{const old=tape.rows.filter(t=>t.end===x.end);return old.length===1?forBar(xs,x,old[0]):null;});
    if(each.every(Boolean)){let delta=0;const values=each.map(x=>delta+=x.s.netVolume);if(values.every((x,i)=>finite(tape.cvd1h[i])&&Math.abs(x-tape.cvd1h[i])<=Math.max(each.slice(0,i+1).reduce((n,y)=>n+y.s.volume,0),1e-12)*1e-7))cvd1h=values;}
   }
+  // Prior 15m must reconcile independently; no new requests or synthetic ticks.
+  const pb=bars.at(-2),po=tape.rows.filter(x=>x.end===asOf-Q);
+  const prev=barValid(pb,asOf-Q)&&po.length===1?forBar(xs,pb,po[0]):null;
+  const minute=stats(a.filter(x=>x.ts>=asOf-60000));
+  const comparison={previous:prev?{...prev.s,barProof:barProof(pb),end:pb.end,evidenceId:hash([market,pb.end,barProof(pb),prev.a.map(x=>[x.id,x.ts,x.p,x.q,x.side])])}:null,
+   minute:{...minute,start:asOf-60000,end:asOf,basis:'RECONCILED_15M_TAPE_SUBWINDOW_NOT_INDEPENDENT_1M_OHLC'}};
   // Exploratory relative large prints; never label a wallet, whale or signal.
   let largeTrade=null;if(a.length>=20){const amounts=a.map(x=>x.p*x.q).sort((x,y)=>x-y),m=(amounts[Math.floor((amounts.length-1)/2)]+amounts[Math.ceil((amounts.length-1)/2)])/2;
    const observed=a.filter(x=>x.p*x.q>=5*m),l=stats(observed);largeTrade={basis:'EXPLORATORY_5X_MEDIAN_MIN20',thresholdKRW:5*m,count:l.trades,buyTurnover:l.buyTurnover,sellTurnover:l.sellTurnover,share:l.turnover/s.turnover};}
   const absorptionPossible=s.buyShare<.5&&b.close>=b.open&&Math.min(b.open,b.close)-b.low>Math.abs(b.close-b.open);
   const proof=barProof(b),evidenceId=hash([POLICY,market,asOf,proof,a.map(x=>[x.id,x.ts,x.p,x.q,x.side])]);
-  return {policy:POLICY,market,asOf,status:'VERIFIED_SHADOW',evidenceId,barProof:proof,latest:s,segments,persistence,cvd1h,largeTrade,absorptionHint:absorptionPossible?'POSSIBLE_SELL_ABSORPTION_HYPOTHESIS':null,...safe};
+  return {policy:POLICY,market,asOf,status:'VERIFIED_SHADOW',evidenceId,barProof:proof,latest:s,segments,persistence,cvd1h,comparison,largeTrade,absorptionHint:absorptionPossible?'POSSIBLE_SELL_ABSORPTION_HYPOTHESIS':null,...safe};
  }catch{return fail('RAW_TRADE_VALIDATION_ERROR');}
 }
 export async function fetchFlowWithCommon({fetchFlow,normalizeTick,api,market,bars,guard,maxPages=3,asOf}){
@@ -70,8 +76,10 @@ export function attachCommonFlowDiagnostics(result,source,archive){
   if(e.policy!==POLICY||e.market!==row.symbol||e.asOf!==t||!h?.sourceFresh||h.error||!h.latest||!barValid(last,t)||e.status==='VERIFIED_SHADOW'&&e.barProof!==barProof(last))v=no(row.symbol,t,'FINAL_SOURCE_IDENTITY_OR_QUALITY_MISMATCH');
   if(v.status==='VERIFIED_SHADOW'&&original.flow.tape?.status!=='VERIFIED')v=no(row.symbol,t,'FINAL_TAPE_NOT_VERIFIED');
   if(v.status==='VERIFIED_SHADOW'){counts.verified++;}else{counts.unverified++;counts.reasons[v.reason]=(counts.reasons[v.reason]??0)+1;}
+  if(v.status==='VERIFIED_SHADOW'&&v.comparison?.previous){const prev=archive.markets[row.symbol]?.['15m']?.at(-2);if(!barValid(prev,t-Q)||v.comparison.previous.end!==t-Q||v.comparison.previous.barProof!==barProof(prev))v={...v,comparison:{...v.comparison,previous:null}};}
   row.commonTradeShadow=v;
   for(const kind of KINDS){const b=row.approvedBranches?.[kind];if(b)b.commonTradeShadowRef={status:v.status,evidenceId:v.evidenceId??null,asOf:t,entryAllowed:false,gradeOverride:false};}
  }
  result.report.commonTradeShadow={policy:POLICY,...counts,...safe};return result;
 }
+
