@@ -47,7 +47,7 @@ async function main(){
  const base=await run(root,c.source,c.archive,tmp,validPrior);
  const evidence=await candidatePass({root,source:c.source,archive:c.archive,base,api:bounded,analyze:s=>run(root,s,c.archive,extraTmp,validPrior),limit:kind==='FULL'?12:6,priorSymbols:prior?.candidates?.map(x=>x.symbol)??[],alreadyRequested:flowSymbols,canProbe:()=>!halt&&calls<2500&&Date.now()<slot+Q-90000});
  const result=evidence.result,finalSource=evidence.source;
- console.log('DARK_COMMON_TRADE_SHADOW '+JSON.stringify(result.report.commonTradeShadow??{status:'NOT_AVAILABLE',entryAllowed:false}));finalSource.metrics.requests=calls;finalSource.metrics.requestErrors=errors;
+ console.log('DARK_COMMON_TRADE_SHADOW '+JSON.stringify(result.report.commonTradeShadow??{status:'NOT_AVAILABLE',entryAllowed:false}));console.log('DARK_STRATEGY_INTEGRATION_SHADOW '+JSON.stringify(result.report.strategyIntegrationShadow??{status:'NOT_AVAILABLE',entryAllowed:false}));finalSource.metrics.requests=calls;finalSource.metrics.requestErrors=errors;
  const end=Date.now();if(end>=slot+Q)throw Error('ANALYSIS_SLOT_EXPIRED');
  const report=compact(result,finalSource,selection,{universe:all.length,fresh:fresh.length,unverified:quality.unverified,qualityCounts:quality.counts,stage:kind,selectionMode:kind==='FULL'?'ALL_LISTED_MARKETS':'FOCUSED_CANDIDATE_AND_LIGHT_SCREEN',allDetail:kind==='FULL',deferred:picked.deferred.length},{calls,errors,detail:c.stats,flowRequested:flowSymbols},process.env.GITHUB_RUN_ID??'local',process.env.DARK_ENGINE_COMMIT??'local',end);
  report.gapAudit=c.stats.gapAudit;report.coreQuality=summarizeCore(report.rows);report.candidateEvidence=evidence.report;report.researchSelected=selection.filter(x=>x.reason==='SENSITIVE_RESEARCH_RECHECK').length;report.quality=summarizeFrameQuality(report.rows);report.scheduleTarget=plan.mode;report.sessionMode=mode;if(recovery)report.scheduleRecovery={...recovery,trigger:process.env.DARK_SCHEDULE??null};const bundle=pack(report,prior);
@@ -56,3 +56,4 @@ async function main(){
  console.log('DARK_DAILY_ACTUAL '+JSON.stringify({runId:report.runId,asOf:slot,finishedAt:end,scope:report.scope,fullMarketCoverage:report.fullMarketCoverage,discovery:report.discovery,quality:report.quality,coreQuality:report.coreQuality,candidateEvidence:report.candidateEvidence,researchSelected:report.researchSelected,api:report.api,counts:report.counts,candidates:bundle.session.candidates.length,watch:bundle.session.candidates.slice(0,20),pages:bundle.index.pages.length,bytes:bundle.index.pages.reduce((n,p)=>n+p.bytes,0),stateBytes:Buffer.byteLength(JSON.stringify(state)),ordersEnabled:false,alertsEnabled:false}));
 }
 main().catch(e=>{console.error('DARK_DAILY_FAILED '+String(e.message).slice(0,180));process.exitCode=1;});
+
