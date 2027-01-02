@@ -18,7 +18,7 @@ unzip -q "$zip" -d "$stage/r14"
 (cd "$stage/r14" && python3 verify-r14.py --verify-only)
 export DARK_R14_ROOT="$stage/r14/scanner"
 cd "$stage"
-node --test operational/test-strategy-integration-shadow-v108.mjs operational/test-historical-quality-shadow-v108.mjs
+node --test operational/test-strategy-integration-shadow-v108.mjs operational/test-historical-quality-shadow-v108.mjs operational/test-minute-cross-check-shadow-v108.mjs
 node operational/test-pullback-bottom-review.mjs
 node operational/test-momentum-compression.mjs
 for t in test-grade-approval test-approved-five-v108 test-core-quality-v108 test-sensitive-research-queue test-candidate-pass-v108 test-candidate-evidence-v108 test-daily-v108-session test-basic-discovery-v108 test-watch-retention-v108 test-daily-v108-recovery test-daily-v108-collector test-gap-audit-v108 test-v108-data-quality; do

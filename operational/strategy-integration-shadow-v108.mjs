@@ -2,6 +2,7 @@
 // L02/03 bottom geometry; L04/05 and L06 use only verified common L01 evidence.
 import {reviewBottoms,routeBottomReview} from './pullback-bottom-review.mjs';
 import {inspectCompression} from './momentum-compression-research.mjs';
+import {crossCheckMinute} from './minute-cross-check-shadow-v108.mjs';
 import {dailyPathQuality} from './daily-path-quality-shadow-v108.mjs';
 import {decisionQuality} from './core-quality-v108.mjs';
 export const KINDS=['PULLBACK','SURGE_PULLBACK','REBOUND','BREAKOUT','MOMENTUM'];
@@ -10,16 +11,17 @@ const SAFE={gradeOverride:false,entryAllowed:false,ordersEnabled:false,alertsEna
 const ref={PULLBACK:'PULLBACK',SURGE_PULLBACK:'PULLBACK',REBOUND:'REBOUND',BREAKOUT:'MOMENTUM',MOMENTUM:'MOMENTUM'};
 const valid=x=>typeof x==='number'&&Number.isFinite(x);
 const status=(state,reason)=>({state,reason,...SAFE});
-export function flowComparison(e,minute,t){
+export function flowComparison(e,minute,t,proof=null){
  if(e?.status!=='VERIFIED_SHADOW'||e.asOf!==t)return null;
  const c=e.latest,p=e.comparison?.previous,m=e.comparison?.minute;
  if(!c||!p||!m||p.end!==t-Q||m.end!==t||m.start!==t-60000||![c,p,m].every(x=>valid(x.buyTurnover)&&valid(x.sellTurnover)&&valid(x.turnover)&&x.turnover>0&&valid(x.buyShare)))return null;
+ const cross=crossCheckMinute(e,minute,proof,t);
  return {evidenceId:e.evidenceId,priorEvidenceId:p.evidenceId,basis:m.basis,
   buyShare:c.buyShare,priorBuyShare:p.buyShare,shareChange:c.buyShare-p.buyShare,
   bidUp:c.buyTurnover>p.buyTurnover,askDown:c.sellTurnover<p.sellTurnover,askUp:c.sellTurnover>p.sellTurnover,
   buyTurnover:c.buyTurnover,priorBuyTurnover:p.buyTurnover,sellTurnover:c.sellTurnover,priorSellTurnover:p.sellTurnover,
   activityRatio:c.turnover/p.turnover,minuteBuyShare:m.buyShare,minuteTurnover:m.turnover,minuteBelowWindowAverage:m.turnover<c.turnover/15,
-  minuteOHLCStatus:minute?.asOf===t&&minute.status==='RECONCILED'&&minute.lastEnd===t?'SEPARATE_1M_AGGREGATE_RECONCILED':'UNVERIFIED'};
+  minuteOHLCStatus:cross.status,minuteCrossCheck:cross};
 }
 export function routeFlow(k,b,geom,f,ready,compression){
  if(!ready)return status('UNVERIFIED','CORE_OR_SCOPE_UNVERIFIED');
@@ -49,7 +51,7 @@ export function attachStrategyDiagnostics(result,batch){
   const x=by.get(row.symbol);if(!x)throw Error('STRATEGY_INTEGRATION_SOURCE_MISSING');
   const {source,sets}=x,q=decisionQuality(source,sets,t);
   const bottom=reviewBottoms({frames:sets,source,quality:q,asOf:t});
-  const compression=inspectCompression(source,sets,t),flow=flowComparison(row.commonTradeShadow,source.approvedMinute,t);
+  const compression=inspectCompression(source,sets,t),flow=flowComparison(row.commonTradeShadow,source.approvedMinute,t,source.approvedMinuteProof);
   increment(compressionCounts,compression.status);
   const dailyPath=dailyPathQuality(source,sets['15m'],t);increment(dailyPathCounts,dailyPath.reason);
   const scope=source.marketWarning==='NONE'&&['OK','PARTIAL','QUALIFIED'].includes(source.dataStatus)&&source.initialTicker?.status==='FRESH'&&source.turnover24h>=3e8;

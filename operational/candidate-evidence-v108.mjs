@@ -1,4 +1,5 @@
 // Current V108 only. Add actual evidence to the same closed-candle snapshot, never relax grades.
+import {captureMinuteProof} from './minute-cross-check-shadow-v108.mjs';
 import {fetchFlowWithCommon} from './common-trade-shadow-v108.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -46,7 +47,7 @@ export async function enrichEvidence(root,{source,archive,preliminary,api,now=Da
   const observed=reused?{tape:b.flow?.tape??{status:'UNVERIFIED'},common:b.flow?.common}:await fetchFlowWithCommon({fetchFlow,normalizeTick,api:call,market:x.symbol,bars:archive.markets[x.symbol]['15m'],guard,maxPages:3,asOf:slot});
   const tape=observed.tape;info.requested++;const row={...b,flow:{...b.flow,tape,...(observed.common?{common:observed.common}:{})}};
   if((x.approved||source.qualityPolicy==='V108_RECENT_CORE_V1')&&now()<deadline-2500&&canProbe()){
-   info.minuteRequested++;try{const bars=await requestClosed(call,x.symbol,1,slot,15,slot);row.approvedMinute=minuteEvidence(bars,archive.markets[x.symbol]['15m'].at(-1),slot);if(row.approvedMinute.status==='RECONCILED')info.minuteReconciled++;}catch{row.approvedMinute={status:'UNVERIFIED',asOf:slot,entryAllowed:false};}
+   info.minuteRequested++;try{const bars=await requestClosed(call,x.symbol,1,slot,15,slot);const parent=archive.markets[x.symbol]['15m'].at(-1);row.approvedMinute=minuteEvidence(bars,parent,slot);row.approvedMinuteProof=captureMinuteProof(x.symbol,bars,parent,slot);if(row.approvedMinute.status==='RECONCILED')info.minuteReconciled++;}catch{row.approvedMinute={status:'UNVERIFIED',asOf:slot,entryAllowed:false};delete row.approvedMinuteProof;}
   }
   changed.set(x.symbol,row);
   const match=tape.rows?.filter(r=>r.end===slot&&r.complete===true)??[];

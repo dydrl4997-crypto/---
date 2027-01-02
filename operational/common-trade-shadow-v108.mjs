@@ -9,7 +9,7 @@ const pos=x=>finite(x)&&x>0;
 const near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b),1e-12)*1e-7;
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const no=(market,asOf,reason)=>({policy:POLICY,market,asOf,status:'UNVERIFIED',reason,...safe});
-const barProof=b=>hash([b.time,b.end,b.open,b.high,b.low,b.close,b.volume,b.turnover]);
+export const barProof=b=>hash([b.time,b.end,b.open,b.high,b.low,b.close,b.volume,b.turnover]);
 function barValid(b,t){return b&&Number.isSafeInteger(t)&&t%Q===0&&b.end===t&&b.time===t-Q&&['open','high','low','close','volume','turnover'].every(k=>pos(b[k]))&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close);}
 function stats(a){let buyTurnover=0,sellTurnover=0,buyVolume=0,sellVolume=0,buyTrades=0,sellTrades=0;
  for(const x of a){if(x.side==='BID'){buyTurnover+=x.p*x.q;buyVolume+=x.q;buyTrades++;}else{sellTurnover+=x.p*x.q;sellVolume+=x.q;sellTrades++;}}
@@ -46,9 +46,15 @@ export function analyzeCommonTrade({market,bars,ticks,tape,asOf,normalizeTick}){
   // Prior 15m must reconcile independently; no new requests or synthetic ticks.
   const pb=bars.at(-2),po=tape.rows.filter(x=>x.end===asOf-Q);
   const prev=barValid(pb,asOf-Q)&&po.length===1?forBar(xs,pb,po[0]):null;
-  const minute=stats(a.filter(x=>x.ts>=asOf-60000));
+  const minuteTicks=a.filter(x=>x.ts>=asOf-60000),minute=stats(minuteTicks);
+  const minuteOHLC=minuteTicks.length?{
+   open:minuteTicks[0].p,close:minuteTicks.at(-1).p,
+   high:Math.max(...minuteTicks.map(x=>x.p)),low:Math.min(...minuteTicks.map(x=>x.p)),
+   openOrderUnambiguous:minuteTicks.every(x=>x.ts!==minuteTicks[0].ts||x.p===minuteTicks[0].p),
+   closeOrderUnambiguous:minuteTicks.every(x=>x.ts!==minuteTicks.at(-1).ts||x.p===minuteTicks.at(-1).p)
+  }:null;
   const comparison={previous:prev?{...prev.s,barProof:barProof(pb),end:pb.end,evidenceId:hash([market,pb.end,barProof(pb),prev.a.map(x=>[x.id,x.ts,x.p,x.q,x.side])])}:null,
-   minute:{...minute,start:asOf-60000,end:asOf,basis:'RECONCILED_15M_TAPE_SUBWINDOW_NOT_INDEPENDENT_1M_OHLC'}};
+   minute:{...minute,ohlc:minuteOHLC,start:asOf-60000,end:asOf,basis:'RECONCILED_15M_TAPE_SUBWINDOW_NOT_INDEPENDENT_1M_OHLC'}};
   // Exploratory relative large prints; never label a wallet, whale or signal.
   let largeTrade=null;if(a.length>=20){const amounts=a.map(x=>x.p*x.q).sort((x,y)=>x-y),m=(amounts[Math.floor((amounts.length-1)/2)]+amounts[Math.ceil((amounts.length-1)/2)])/2;
    const observed=a.filter(x=>x.p*x.q>=5*m),l=stats(observed);largeTrade={basis:'EXPLORATORY_5X_MEDIAN_MIN20',thresholdKRW:5*m,count:l.trades,buyTurnover:l.buyTurnover,sellTurnover:l.sellTurnover,share:l.turnover/s.turnover};}
