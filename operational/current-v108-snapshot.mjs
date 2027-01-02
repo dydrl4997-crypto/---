@@ -3,6 +3,7 @@
 import {readFile,writeFile,mkdtemp,rm,rename} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';import {tmpdir} from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';import {spawnSync} from 'node:child_process';
 import {attachCommonFlowDiagnostics} from './common-trade-shadow-v108.mjs';
+import {attachStrategyDiagnostics} from './strategy-integration-shadow-v108.mjs';
 import {approvedGrades} from './approved-grades-v108.mjs';
 import {decisionQuality,profileInput} from './core-quality-v108.mjs';
 const here=dirname(fileURLToPath(import.meta.url)), Q=900000, DAY=86400000;
@@ -63,7 +64,7 @@ export async function run(root,source,archive,output,prior=null,extra=null,posit
  const batch=await prepare(root,source,archive,prior,extra),dir=await mkdtemp(join(tmpdir(),'dark-v108-'));
  try{const inPath=join(dir,'input.json'),outPath=join(dir,'output.json'),priorPath=join(dir,'prior.json');await writeFile(inPath,JSON.stringify(batch));if(prior)await writeFile(priorPath,JSON.stringify(prior));
   const ret=spawnSync('python3',[join(here,'current-v108-research.py'),root,inPath,outPath,...(prior?['--previous',priorPath]:[])],{stdio:'inherit'});if(ret.status!==0)throw Error('CURRENT_RESEARCH_FAILED');
-  const result=attachCommonFlowDiagnostics(approvedGrades(batch,JSON.parse(await readFile(outPath,'utf8')),prior),source,archive);const {buildPositionReview}=await import(pathToFileURL(resolve(root,'server/position-review-v115.mjs')).href);
+  const result=attachStrategyDiagnostics(attachCommonFlowDiagnostics(approvedGrades(batch,JSON.parse(await readFile(outPath,'utf8')),prior),source,archive),batch);const {buildPositionReview}=await import(pathToFileURL(resolve(root,'server/position-review-v115.mjs')).href);
   // Position rotation must use only current A/B review gate; never B- or risk-blocked B.
   const reviewed={asOf:batch.asOf,sourceComplete:batch.fullMarketCoverage,ordersEnabled:false,alertsEnabled:false,rows:result.report.rows.map(r=>({symbol:r.symbol,branches:Object.fromEntries(Object.entries(r.branches).filter(([,b])=>b.review&&['A','B'].includes(b.currentValidGrade)).map(([k,b])=>[k,{corePass:b.corePass,policies:[b.review],hard:b.sourceHard,executionGates:b.executionGates,quotePlan:b.quotePlan}]))}))};
   result.report.positionContext=buildPositionReview({...source,finishedAt:batch.finishedAt},batch.exitContext,reviewed,positions);
@@ -75,3 +76,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  const [root,sourceDir,out,previous='-',extra='-',positions='-']=process.argv.slice(2);if(!root||!sourceDir||!out)throw Error('usage: current-v108-snapshot.mjs SCANNER_ROOT SOURCE_DIR OUTPUT [PREVIOUS_BUNDLE|-] [EXTRA_EVIDENCE|-] [EXPLICIT_POSITIONS|-]');
  const read=p=>readFile(p,'utf8').then(JSON.parse);const result=await run(root,await read(join(sourceDir,'latest.json')),await read(join(sourceDir,'candles.json')),out,previous==='-'?null:(await read(previous)).tracking,extra==='-'?null:await read(extra),positions==='-'?null:await read(positions));console.log('DARK_CURRENT_UNIFIED '+JSON.stringify({scope:result.report.scope,counts:result.report.counts,market:result.report.market.decision,positions:result.report.positionContext.inputStatus,legacyScannerUsed:false}));
 }
+
